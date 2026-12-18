@@ -1,19 +1,18 @@
 ---
-id: '0009'
-title: identity-client FastAPI SDK (Zero-DB Cached JWKS Verifier and Signed Webhook Verifier)
-status: Refined
-created: 2026-12-17
-dependencies: []
+id: 0009
+title: identity-client FastAPI SDK (Zero-DB Cached JWKS Verifier and Signed Webhook
+  Verifier)
+status: Complete
 governing_adrs:
-  - ADR-0002
-  - ADR-0003
-  - ADR-0007
-  - ADR-0014
-  - ADR-0016
+- ADR-0002
+- ADR-0003
+- ADR-0007
+- ADR-0014
+- ADR-0016
 governing_prds:
-  - PRD-0001
+- PRD-0001
 governing_stories:
-  - US-0005
+- US-0005
 target_bc: sdk
 ---
 

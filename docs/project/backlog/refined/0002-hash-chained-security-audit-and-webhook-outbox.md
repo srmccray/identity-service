@@ -1,20 +1,19 @@
 ---
 id: '0002'
 title: Hash-Chained Security Audit Store and Transactional Webhook Outbox
-status: Proposed
-created: 2026-12-17
+status: Refined
 dependencies:
-  - TASK-0001
+- TASK-0001
 governing_adrs:
-  - ADR-0002
-  - ADR-0003
-  - ADR-0007
-  - ADR-0015
-  - ADR-0016
+- ADR-0002
+- ADR-0003
+- ADR-0007
+- ADR-0015
+- ADR-0016
 governing_prds:
-  - PRD-0001
+- PRD-0001
 governing_stories:
-  - US-0006
+- US-0006
 target_bc: audit
 ---
 

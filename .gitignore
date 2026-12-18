@@ -13,3 +13,5 @@ mutants/
 HANDOVER.md
 .specops/*
 !.specops/grandfathered_debt.json
+.spec-ops/
+.local_dev.db*

@@ -2,9 +2,9 @@
 
 Strict sequential order of execution for engineering tasks.
 
-- **TASK-0001 (Refined)**: [`0001-serverless-hexagonal-foundation-postgres-ssm-and-openapi`](refined/0001-serverless-hexagonal-foundation-postgres-ssm-and-openapi.md)
-- **TASK-0009 (Refined)**: [`0009-identity-client-fastapi-jwks-and-webhook-sdk`](refined/0009-identity-client-fastapi-jwks-and-webhook-sdk.md)
-- **TASK-0002 (Proposed)**: [`0002-hash-chained-security-audit-and-webhook-outbox`](proposed/0002-hash-chained-security-audit-and-webhook-outbox.md)
+- **TASK-0001 (Complete)**: [`0001-serverless-hexagonal-foundation-postgres-ssm-and-openapi`](complete/0001-serverless-hexagonal-foundation-postgres-ssm-and-openapi.md)
+- **TASK-0009 (Complete)**: [`0009-identity-client-fastapi-jwks-and-webhook-sdk`](complete/0009-identity-client-fastapi-jwks-and-webhook-sdk.md)
+- **TASK-0002 (Refined)**: [`0002-hash-chained-security-audit-and-webhook-outbox`](refined/0002-hash-chained-security-audit-and-webhook-outbox.md)
 - **TASK-0003 (Proposed)**: [`0003-global-user-registration-argon2id-bcrypt-migration`](proposed/0003-global-user-registration-argon2id-bcrypt-migration.md)
 - **TASK-0004 (Proposed)**: [`0004-password-lifecycle-and-account-deletion-webhooks`](proposed/0004-password-lifecycle-and-account-deletion-webhooks.md)
 - **TASK-0005 (Proposed)**: [`0005-ed25519-jwks-keyring-and-oidc-discovery`](proposed/0005-ed25519-jwks-keyring-and-oidc-discovery.md)
