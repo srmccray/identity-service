@@ -1,0 +1,64 @@
+[project]
+name = "identity-service"
+version = "0.1.0"
+description = "Serverless OIDC identity provider, hosted auth portal (auth.stephenmccray.com), social linking, and workspace RBAC service."
+readme = "docs/index.md"
+requires-python = ">=3.13"
+license = { text = "MIT" }
+dependencies = [
+    "aiosqlite>=0.20.0",
+    "alembic>=1.14.0",
+    "argon2-cffi>=23.1.0",
+    "asyncpg>=0.30.0",
+    "bcrypt>=4.2.0",
+    "boto3>=1.35.0",
+    "cryptography>=44.0.0",
+    "email-validator>=2.2.0",
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "identity-client",
+    "mangum>=0.19.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "pyjwt[crypto]>=2.10.0",
+    "python-multipart>=0.0.20",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "uvicorn>=0.34.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.0",
+    "hypothesis>=6.120.0",
+    "mutmut>=3.2.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "pytest-bdd>=8.1.0",
+]
+
+[tool.uv.workspace]
+members = ["packages/identity-client"]
+
+[tool.uv.sources]
+identity-client = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "src/core",
+    "src/identity",
+    "src/authn",
+    "src/authz",
+    "src/tenants",
+    "src/audit",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests", "packages/identity-client/tests"]
+pythonpath = ["src", "packages/identity-client/src"]
+addopts = "-q --strict-markers"

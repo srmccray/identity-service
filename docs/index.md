@@ -1,0 +1,85 @@
+# identity-service Documentation
+
+Welcome to **identity-service**, managed via **SpecOps**—the autonomous Project Management as Code (PMaC) engine.
+
+This documentation follows the 4-quadrant **Diataxis framework**:
+
+- **Tutorials**: Step-by-step onboarding walkthroughs.
+- **How-To Guides**: Practical recipes solving everyday operational challenges.
+- **Technical Reference**: Authoritative documentation of CLI interfaces and architecture.
+- **Explanation**: In-depth design philosophy, domain boundaries, and hard invariants.
+
+---
+
+## Interactive 2D Graph Visualizer
+
+Explore our living project dependency graph in real time:
+
+👉 **[Launch Interactive 2D Graph Visualizer](visualizer/)**
+
+---
+
+## Bounded Contexts
+
+### AWS CDK Serverless Infrastructure (`infra`)
+- [Tutorials](tutorials/infra/index.md)
+- [How-To Guides](how-to/infra/index.md)
+- [Reference](reference/infra/index.md)
+- [Explanation](explanation/infra/index.md)
+- 👉 **[Launch Visualizer for AWS CDK Serverless Infrastructure](visualizer/?focus=infra#tab=canvas&focus=infra)**
+
+
+### Python & FastAPI Resource-Server SDK (`sdk`)
+- [Tutorials](tutorials/sdk/index.md)
+- [How-To Guides](how-to/sdk/index.md)
+- [Reference](reference/sdk/index.md)
+- [Explanation](explanation/sdk/index.md)
+- 👉 **[Launch Visualizer for Python & FastAPI Resource-Server SDK](visualizer/?focus=sdk#tab=canvas&focus=sdk)**
+
+
+### Hosted Auth & Account Portal (auth.stephenmccray.com) (`portal`)
+- [Tutorials](tutorials/portal/index.md)
+- [How-To Guides](how-to/portal/index.md)
+- [Reference](reference/portal/index.md)
+- [Explanation](explanation/portal/index.md)
+- 👉 **[Launch Visualizer for Hosted Auth & Account Portal (auth.stephenmccray.com)](visualizer/?focus=portal#tab=canvas&focus=portal)**
+
+
+### Security Events & Audit Trail (`audit`)
+- [Tutorials](tutorials/audit/index.md)
+- [How-To Guides](how-to/audit/index.md)
+- [Reference](reference/audit/index.md)
+- [Explanation](explanation/audit/index.md)
+- 👉 **[Launch Visualizer for Security Events & Audit Trail](visualizer/?focus=audit#tab=canvas&focus=audit)**
+
+
+### Tenants & Organization Memberships (`tenants`)
+- [Tutorials](tutorials/tenants/index.md)
+- [How-To Guides](how-to/tenants/index.md)
+- [Reference](reference/tenants/index.md)
+- [Explanation](explanation/tenants/index.md)
+- 👉 **[Launch Visualizer for Tenants & Organization Memberships](visualizer/?focus=tenants#tab=canvas&focus=tenants)**
+
+
+### Authorization & RBAC Policies (`authz`)
+- [Tutorials](tutorials/authz/index.md)
+- [How-To Guides](how-to/authz/index.md)
+- [Reference](reference/authz/index.md)
+- [Explanation](explanation/authz/index.md)
+- 👉 **[Launch Visualizer for Authorization & RBAC Policies](visualizer/?focus=authz#tab=canvas&focus=authz)**
+
+
+### Authentication, Sessions & Federation (`authn`)
+- [Tutorials](tutorials/authn/index.md)
+- [How-To Guides](how-to/authn/index.md)
+- [Reference](reference/authn/index.md)
+- [Explanation](explanation/authn/index.md)
+- 👉 **[Launch Visualizer for Authentication, Sessions & Federation](visualizer/?focus=authn#tab=canvas&focus=authn)**
+
+
+### Identity & User Lifecycle (`identity`)
+- [Tutorials](tutorials/identity/index.md)
+- [How-To Guides](how-to/identity/index.md)
+- [Reference](reference/identity/index.md)
+- [Explanation](explanation/identity/index.md)
+- 👉 **[Launch Visualizer for Identity & User Lifecycle](visualizer/?focus=identity#tab=canvas&focus=identity)**

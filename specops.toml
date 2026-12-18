@@ -1,0 +1,58 @@
+[project]
+name = "identity-service"
+repo = "https://github.com/srmccray/identity-service.git"
+docs_dir = "docs/project"
+site_output = "dist/site"
+
+[architecture]
+file_length_limit = 500
+buffer_target = 10
+buffer_warning_threshold = 6
+
+components = [
+  { id = "core", name = "Core Platform, Hexagonal Ports & Lambda/HTTP Frontdoor", path = "src/core" },
+  { id = "identity", name = "Global User Accounts, Credentials & Migration", path = "src/identity" },
+  { id = "authn", name = "OIDC/PKCE Provider, EdDSA JWKS, Sessions & Social Linking", path = "src/authn" },
+  { id = "authz", name = "Client App Scopes, Workspace RBAC & Policy Evaluation", path = "src/authz" },
+  { id = "tenants", name = "Optional Shared Workspaces, Groups & Memberships", path = "src/tenants" },
+  { id = "audit", name = "Hash-Chained Security Audit & Webhook Outbox", path = "src/audit" },
+  { id = "portal", name = "Hosted Login & Account Portal UI (auth.stephenmccray.com)", path = "portal" },
+  { id = "sdk", name = "Python/FastAPI Resource-Server Verifier SDK", path = "packages/identity-client/src/identity_client" },
+  { id = "infra", name = "AWS CDK Serverless Infrastructure (CloudFront, Lambda, SSM)", path = "infra" }
+]
+
+[vertical_slices]
+slices = [
+  { type = "spike", name = "Architectural Spike", prefix = "SPIKE:", requires_adr = true },
+  { type = "domain", name = "Domain Model & State Handlers" },
+  { type = "api", name = "Public API Contracts" },
+  { type = "ui", name = "User Interface & Component Stories" },
+  { type = "test", name = "Blackbox Frontdoor Test Suite" }
+]
+
+[quality]
+testing_style = "blackbox-frontdoor"
+require_bdd = true
+preflight = [
+  "uv run pytest"
+]
+
+[execution]
+agent_command = "agy --dangerously-skip-permissions -p {prompt}"
+agent_max_attempts = 3
+git_branch_prefix = "feat/"
+backlog_isolation = true
+
+target_agents = ["antigravity", "claude", "cursor"]
+
+[profiles]
+installed = ["core", "bdd", "ddd", "security"]
+version = "0.1.0"
+
+[security]
+secret_scanning = true
+lockfile_immutability = true
+enforce_lockfile = true
+sandbox_enabled = true
+allowed_commands = ["pytest", "git", "uv"]
+reporting_contact = "security@example.com"

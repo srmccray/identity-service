@@ -1,0 +1,20 @@
+[project]
+name = "identity-client"
+version = "0.1.0"
+description = "Zero-DB FastAPI/Python resource-server SDK for verifying EdDSA JWKS tokens and signed webhooks from identity-service."
+requires-python = ">=3.13"
+license = { text = "MIT" }
+dependencies = [
+    "cryptography>=44.0.0",
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "pydantic>=2.10.0",
+    "pyjwt[crypto]>=2.10.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/identity_client"]

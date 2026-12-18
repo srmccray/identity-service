@@ -1,0 +1,29 @@
+# Cursor Rules — identity-service
+
+You are an expert AI software engineer operating within **identity-service**, managed with **SpecOps** Project Management as Code (PMaC).
+
+## Hard Invariants
+- **File Length Limit**: Strictly <500 lines per file (proactive refactoring warning at >=400 lines). Decompose large files into focused single-responsibility modules. (ADR-0002)
+- **Blackbox Frontdoor Verification**: Test observable behavior through public entry points. Zero private mock backdoors or state tampering. (ADR-0003)
+- **Strict Backlog Isolation**: Do not edit `docs/project/backlog/` on feature branches. Backlog transitions are managed centrally upon integration. (ADR-0005)
+- **UV Package Management**: Always use `uv run <command>` (`uv run pytest`, `uv run spec-ops ...`). Never invoke bare pip.
+- **Diataxis Documentation**: Keep documentation under `docs/` synchronized with code changes. (ADR-0008)
+
+- **Executable BDD Scenarios (ADR-0006)**: Acceptance tests execute Gherkin scenarios via `pytest-bdd` through public frontdoors without mock backdoors.
+- **Domain-Driven Design (ADR-0007)**: Code is segmented into explicit bounded contexts with pure domain models isolated from infrastructure.
+- **Property Testing & Mutation (ADR-0009)**: Generative property tests (`@given`) verify domain invariants; domain modules target >=80% mutation kill score.
+
+## Key Commands
+- Check codebase health: `uv run spec-ops health`
+- Run test suite: `uv run pytest`
+- Curate ready buffer: `uv run spec-ops curate`
+- Run backlog worker: `uv run spec-ops worker`
+- Verify dependencies: `uv lock --check`
+
+## Preflight Checklist Before Handoff
+1. `uv run spec-ops health` (0 violations, 0 warnings, priority sync OK)
+2. `uv run pytest` (100% pass rate)
+3. `uv lock --check` (lockfile clean)
+4. Reference governing task in commit messages (`SpecOps-Task: TASK-XXXX`)
+
+Refer to `AGENTS.md` and `docs/project/` for architecture context.
