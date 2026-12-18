@@ -12,6 +12,8 @@ from fastapi.responses import JSONResponse
 
 from audit.router import create_audit_router
 from audit.service import AuditOutboxService
+from authn.keyring import Ed25519Keyring
+from authn.router_well_known import create_well_known_router
 from core.admin import require_admin_api_key
 from core.config import Settings
 from core.database import check_db_ready, create_engine_and_sessionmaker, get_db_session
@@ -27,15 +29,27 @@ async def _get_webhook_http_client(request: Request) -> AsyncIterator[httpx.Asyn
         yield client
 
 
+def _get_keyring(request: Request) -> Ed25519Keyring:
+    return request.app.state.keyring
+
+
+def _get_issuer(request: Request) -> str:
+    return str(request.app.state.keyring.issuer)
+
+
 def create_app(
     settings: Settings | None = None,
     *,
     routers: Sequence[APIRouter] = (),
     lifespan_hooks: Sequence[LifespanHook] = (),
     webhook_http_transport: httpx.AsyncBaseTransport | None = None,
+    keyring: Ed25519Keyring | None = None,
 ) -> FastAPI:
     """Construct and return the FastAPI public frontdoor application."""
     resolved_settings = settings if settings is not None else Settings()
+    resolved_keyring = (
+        keyring if keyring is not None else Ed25519Keyring.from_settings(resolved_settings)
+    )
     engine, sessionmaker = create_engine_and_sessionmaker(resolved_settings)
 
     @asynccontextmanager
@@ -60,6 +74,7 @@ def create_app(
     )
 
     application.state.settings = resolved_settings
+    application.state.keyring = resolved_keyring
     application.state.engine = engine
     application.state.sessionmaker = sessionmaker
     application.state.audit_service = AuditOutboxService()
@@ -106,6 +121,9 @@ def create_app(
             content={"status": "ok", "service": "identity-service", "db": "ok"},
         )
 
+    application.include_router(
+        create_well_known_router(_get_keyring, _get_issuer)
+    )
     application.include_router(
         create_audit_router(
             get_db_session,
