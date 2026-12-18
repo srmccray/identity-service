@@ -338,4 +338,4 @@ def test_alembic_upgrade_head_on_temp_sqlite(
 
     with sqlite3.connect(db_path) as conn:
         rows = conn.execute("SELECT version_num FROM alembic_version").fetchall()
-    assert rows == [("0001_baseline",)]
+    assert rows == [("0002_audit_and_webhook_outbox",)]

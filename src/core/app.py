@@ -5,16 +5,26 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 
+import httpx
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from audit.router import create_audit_router
+from audit.service import AuditOutboxService
+from core.admin import require_admin_api_key
 from core.config import Settings
-from core.database import check_db_ready, create_engine_and_sessionmaker
+from core.database import check_db_ready, create_engine_and_sessionmaker, get_db_session
 from core.errors import register_exception_handlers
 from core.logging_middleware import RequestIDMiddleware
 
 LifespanHook = Callable[[FastAPI], AbstractAsyncContextManager[None]]
+
+
+async def _get_webhook_http_client(request: Request) -> AsyncIterator[httpx.AsyncClient]:
+    transport = getattr(request.app.state, "webhook_http_transport", None)
+    async with httpx.AsyncClient(transport=transport, timeout=10.0) as client:
+        yield client
 
 
 def create_app(
@@ -22,6 +32,7 @@ def create_app(
     *,
     routers: Sequence[APIRouter] = (),
     lifespan_hooks: Sequence[LifespanHook] = (),
+    webhook_http_transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     """Construct and return the FastAPI public frontdoor application."""
     resolved_settings = settings if settings is not None else Settings()
@@ -51,6 +62,8 @@ def create_app(
     application.state.settings = resolved_settings
     application.state.engine = engine
     application.state.sessionmaker = sessionmaker
+    application.state.audit_service = AuditOutboxService()
+    application.state.webhook_http_transport = webhook_http_transport
 
     application.add_middleware(
         CORSMiddleware,
@@ -92,6 +105,14 @@ def create_app(
             status_code=200,
             content={"status": "ok", "service": "identity-service", "db": "ok"},
         )
+
+    application.include_router(
+        create_audit_router(
+            get_db_session,
+            require_admin_api_key,
+            _get_webhook_http_client,
+        )
+    )
 
     for router in routers:
         application.include_router(router)
