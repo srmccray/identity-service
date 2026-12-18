@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable, Sequence
+import inspect
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 
 import httpx
@@ -17,10 +18,13 @@ from authn.router_well_known import create_well_known_router
 from core.admin import require_admin_api_key
 from core.config import Settings
 from core.database import check_db_ready, create_engine_and_sessionmaker, get_db_session
-from core.errors import register_exception_handlers
+from core.errors import UnauthorizedError, register_exception_handlers
 from core.logging_middleware import RequestIDMiddleware
+from identity.router import create_identity_router
+from identity.service import IdentityService
 
 LifespanHook = Callable[[FastAPI], AbstractAsyncContextManager[None]]
+BearerVerifier = Callable[[str], str | None | Awaitable[str | None]]
 
 
 async def _get_webhook_http_client(request: Request) -> AsyncIterator[httpx.AsyncClient]:
@@ -37,6 +41,47 @@ def _get_issuer(request: Request) -> str:
     return str(request.app.state.keyring.issuer)
 
 
+async def _get_current_user_id(request: Request) -> str:
+    auth_header = request.headers.get("authorization", "")
+    scheme, _, token = auth_header.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        raise UnauthorizedError("Missing or invalid Bearer token.")
+    raw_token = token.strip()
+
+    verifier = getattr(request.app.state, "bearer_verifier", None)
+    if verifier is not None:
+        try:
+            subject = verifier(raw_token)
+            if inspect.isawaitable(subject):
+                subject = await subject
+        except UnauthorizedError:
+            raise
+        except Exception as exc:
+            raise UnauthorizedError("Invalid or expired Bearer token.") from exc
+        if not isinstance(subject, str) or not subject:
+            raise UnauthorizedError("Invalid or expired Bearer token.")
+        return subject
+
+    keyring = getattr(request.app.state, "keyring", None)
+    verify_fn = (
+        getattr(keyring, "verify_token", None)
+        or getattr(keyring, "verify_access_token", None)
+        if keyring is not None
+        else None
+    )
+    if verify_fn is not None:
+        try:
+            claims = verify_fn(raw_token)
+            subject = claims.get("sub") if isinstance(claims, dict) else getattr(claims, "sub", None)
+        except Exception as exc:
+            raise UnauthorizedError("Invalid or expired Bearer token.") from exc
+        if isinstance(subject, str) and subject:
+            return subject
+        raise UnauthorizedError("Invalid or expired Bearer token.")
+
+    raise UnauthorizedError("Bearer token verification is not configured.")
+
+
 def create_app(
     settings: Settings | None = None,
     *,
@@ -44,6 +89,7 @@ def create_app(
     lifespan_hooks: Sequence[LifespanHook] = (),
     webhook_http_transport: httpx.AsyncBaseTransport | None = None,
     keyring: Ed25519Keyring | None = None,
+    bearer_verifier: BearerVerifier | None = None,
 ) -> FastAPI:
     """Construct and return the FastAPI public frontdoor application."""
     resolved_settings = settings if settings is not None else Settings()
@@ -78,7 +124,11 @@ def create_app(
     application.state.engine = engine
     application.state.sessionmaker = sessionmaker
     application.state.audit_service = AuditOutboxService()
+    application.state.identity_service = IdentityService(
+        audit_service=application.state.audit_service
+    )
     application.state.webhook_http_transport = webhook_http_transport
+    application.state.bearer_verifier = bearer_verifier
 
     application.add_middleware(
         CORSMiddleware,
@@ -129,6 +179,13 @@ def create_app(
             get_db_session,
             require_admin_api_key,
             _get_webhook_http_client,
+        )
+    )
+    application.include_router(
+        create_identity_router(
+            get_db_session,
+            require_admin_api_key,
+            _get_current_user_id,
         )
     )
 

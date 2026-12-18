@@ -16,6 +16,7 @@ from sqlalchemy.pool import NullPool, StaticPool
 import pytest
 from alembic import command as alembic_command
 from alembic.config import Config as AlembicConfig
+from alembic.script import ScriptDirectory
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
@@ -334,8 +335,9 @@ def test_alembic_upgrade_head_on_temp_sqlite(
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{db_path}")
 
     cfg = AlembicConfig(str(REPO_ROOT / "alembic.ini"))
+    expected_head = ScriptDirectory.from_config(cfg).get_current_head()
     alembic_command.upgrade(cfg, "head")
 
     with sqlite3.connect(db_path) as conn:
         rows = conn.execute("SELECT version_num FROM alembic_version").fetchall()
-    assert rows == [("0002_audit_and_webhook_outbox",)]
+    assert rows == [(expected_head,)]
