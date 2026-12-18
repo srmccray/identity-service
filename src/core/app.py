@@ -20,7 +20,10 @@ from core.config import Settings
 from core.database import check_db_ready, create_engine_and_sessionmaker, get_db_session
 from core.errors import UnauthorizedError, register_exception_handlers
 from core.logging_middleware import RequestIDMiddleware
+from identity.email_port import EmailSender, InMemoryEmailSender
+from identity.password_service import PasswordLifecycleService, SessionRevocationPort
 from identity.router import create_identity_router
+from identity.router_lifecycle import create_identity_lifecycle_router
 from identity.service import IdentityService
 
 LifespanHook = Callable[[FastAPI], AbstractAsyncContextManager[None]]
@@ -90,6 +93,8 @@ def create_app(
     webhook_http_transport: httpx.AsyncBaseTransport | None = None,
     keyring: Ed25519Keyring | None = None,
     bearer_verifier: BearerVerifier | None = None,
+    email_sender: EmailSender | None = None,
+    revoke_sessions_fn: SessionRevocationPort | None = None,
 ) -> FastAPI:
     """Construct and return the FastAPI public frontdoor application."""
     resolved_settings = settings if settings is not None else Settings()
@@ -126,6 +131,15 @@ def create_app(
     application.state.audit_service = AuditOutboxService()
     application.state.identity_service = IdentityService(
         audit_service=application.state.audit_service
+    )
+    resolved_email_sender = (
+        email_sender if email_sender is not None else InMemoryEmailSender()
+    )
+    application.state.email_sender = resolved_email_sender
+    application.state.password_service = PasswordLifecycleService(
+        audit_service=application.state.audit_service,
+        email_sender=resolved_email_sender,
+        revoke_sessions_fn=revoke_sessions_fn,
     )
     application.state.webhook_http_transport = webhook_http_transport
     application.state.bearer_verifier = bearer_verifier
@@ -185,6 +199,12 @@ def create_app(
         create_identity_router(
             get_db_session,
             require_admin_api_key,
+            _get_current_user_id,
+        )
+    )
+    application.include_router(
+        create_identity_lifecycle_router(
+            get_db_session,
             _get_current_user_id,
         )
     )
