@@ -11,6 +11,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 import audit.models  # noqa: F401
+import identity.models  # noqa: F401
 from core.config import Settings
 from core.database import Base
 
