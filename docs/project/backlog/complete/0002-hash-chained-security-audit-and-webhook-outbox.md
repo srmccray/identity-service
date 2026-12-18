@@ -1,7 +1,7 @@
 ---
 id: '0002'
 title: Hash-Chained Security Audit Store and Transactional Webhook Outbox
-status: Refined
+status: Complete
 dependencies:
 - TASK-0001
 governing_adrs:

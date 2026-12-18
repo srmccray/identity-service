@@ -1,22 +1,22 @@
 ---
 id: '0003'
-title: Global User Registration, Argon2id + Bcrypt Upgrade, and Movie-Ranking v1 Migration API
-status: Proposed
-created: 2026-12-17
+title: Global User Registration, Argon2id + Bcrypt Upgrade, and Movie-Ranking v1 Migration
+  API
+status: Refined
 dependencies:
-  - TASK-0001
-  - TASK-0002
+- TASK-0001
+- TASK-0002
 governing_adrs:
-  - ADR-0002
-  - ADR-0003
-  - ADR-0006
-  - ADR-0007
-  - ADR-0014
-  - ADR-0016
+- ADR-0002
+- ADR-0003
+- ADR-0006
+- ADR-0007
+- ADR-0014
+- ADR-0016
 governing_prds:
-  - PRD-0001
+- PRD-0001
 governing_stories:
-  - US-0001
+- US-0001
 target_bc: identity
 ---
 
