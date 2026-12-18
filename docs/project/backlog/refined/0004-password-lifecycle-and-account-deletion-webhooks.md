@@ -1,22 +1,21 @@
 ---
 id: '0004'
 title: Password Lifecycle (Set, Change, Single-Use Reset) and Account Deletion Webhooks
-status: Proposed
-created: 2026-12-17
+status: Refined
 dependencies:
-  - TASK-0003
+- TASK-0003
 governing_adrs:
-  - ADR-0002
-  - ADR-0003
-  - ADR-0006
-  - ADR-0014
-  - ADR-0015
-  - ADR-0016
+- ADR-0002
+- ADR-0003
+- ADR-0006
+- ADR-0014
+- ADR-0015
+- ADR-0016
 governing_prds:
-  - PRD-0001
+- PRD-0001
 governing_stories:
-  - US-0001
-  - US-0006
+- US-0001
+- US-0006
 target_bc: identity
 ---
 

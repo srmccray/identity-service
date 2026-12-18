@@ -2,7 +2,7 @@
 id: '0003'
 title: Global User Registration, Argon2id + Bcrypt Upgrade, and Movie-Ranking v1 Migration
   API
-status: Refined
+status: Complete
 dependencies:
 - TASK-0001
 - TASK-0002

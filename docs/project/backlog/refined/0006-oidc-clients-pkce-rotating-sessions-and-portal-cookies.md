@@ -1,23 +1,23 @@
 ---
 id: '0006'
-title: Registered OIDC Clients, S256 PKCE Authorization Flow, Rotating Refresh Families, and Portal Session Cookies
-status: Proposed
-created: 2026-12-17
+title: Registered OIDC Clients, S256 PKCE Authorization Flow, Rotating Refresh Families,
+  and Portal Session Cookies
+status: Refined
 dependencies:
-  - TASK-0003
-  - TASK-0005
+- TASK-0003
+- TASK-0005
 governing_adrs:
-  - ADR-0002
-  - ADR-0003
-  - ADR-0006
-  - ADR-0013
-  - ADR-0014
-  - ADR-0015
+- ADR-0002
+- ADR-0003
+- ADR-0006
+- ADR-0013
+- ADR-0014
+- ADR-0015
 governing_prds:
-  - PRD-0001
+- PRD-0001
 governing_stories:
-  - US-0002
-  - US-0004
+- US-0002
+- US-0004
 target_bc: authn
 ---
 

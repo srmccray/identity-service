@@ -1,7 +1,7 @@
 ---
 id: '0005'
 title: Ed25519 (EdDSA) Signing Keyring, Edge-Cached JWKS, and OIDC Discovery Metadata
-status: Refined
+status: Complete
 dependencies:
 - TASK-0001
 - TASK-0002
