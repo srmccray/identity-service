@@ -73,19 +73,20 @@ def evaluate_branch_protection(
     required_checks: Sequence[str] = DEFAULT_REQUIRED_CHECKS,
 ) -> BranchProtectionReport:
     """Evaluate a GitHub branch protection API payload against required checks."""
+    normalized_required = [check.strip() for check in required_checks if check.strip()]
     if not payload or not isinstance(payload, dict):
         return BranchProtectionReport(
             compliant=False,
             protected=False,
             enforce_admins=False,
             configured_checks=[],
-            missing_checks=list(required_checks),
+            missing_checks=normalized_required,
             issues=["Branch is not protected or protection metadata is unavailable."],
         )
 
     configured = _extract_contexts(payload)
     configured_set = set(configured)
-    missing = [check for check in required_checks if check not in configured_set]
+    missing = [check for check in normalized_required if check not in configured_set]
 
     enforce_raw = payload.get("enforce_admins")
     enforce_admins = (

@@ -64,9 +64,15 @@ def given_infra_and_workflows(guard_ctx: dict[str, Any]) -> None:
 
 @when('"npm test" runs inside "infra/" and workflow YAML is checked')
 def when_run_infra_tests(guard_ctx: dict[str, Any]) -> None:
+    if (REPO_ROOT / "infra" / "node_modules").is_dir():
+        cmd = ["npm", "test"]
+        cwd = REPO_ROOT / "infra"
+    else:
+        cmd = ["node", "--test", str(REPO_ROOT / "infra" / "tests" / "stack.test.mjs")]
+        cwd = REPO_ROOT
     guard_ctx["infra_res"] = subprocess.run(
-        ["npm", "test"],
-        cwd=REPO_ROOT / "infra",
+        cmd,
+        cwd=cwd,
         check=True,
         capture_output=True,
         text=True,
@@ -92,9 +98,17 @@ def given_hooks_and_smoke(guard_ctx: dict[str, Any]) -> None:
 
 
 @when("hooks are verified and smoke checks run against healthy and unhealthy responses")
-def when_verify_hooks_and_smoke(guard_ctx: dict[str, Any]) -> None:
+def when_verify_hooks_and_smoke(guard_ctx: dict[str, Any], tmp_path: Path) -> None:
+    hook_repo = tmp_path / "hook_repo"
+    subprocess.run(["git", "init", "-b", "main", str(hook_repo)], check=True, capture_output=True)
+    subprocess.run(
+        ["bash", str(guard_ctx["install_sh"]), "--repo", str(hook_repo)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
     guard_ctx["hook_res"] = subprocess.run(
-        ["bash", str(guard_ctx["install_sh"]), "--check"],
+        ["bash", str(guard_ctx["install_sh"]), "--repo", str(hook_repo), "--check"],
         check=True,
         capture_output=True,
         text=True,

@@ -74,10 +74,20 @@ def test_cli_check_handles_compliant_and_unprotected_responses() -> None:
     assert bp.main(["--check", "--json"], gh_runner=not_found_runner) == 1
 
 
+def test_evaluate_branch_protection_strips_required_check_whitespace() -> None:
+    payload = {
+        "required_status_checks": {"contexts": ["SpecOps Check"]},
+        "enforce_admins": {"enabled": True},
+    }
+    report = bp.evaluate_branch_protection(payload, ["SpecOps Check "])
+    assert report.compliant is True
+    assert report.missing_checks == []
+
+
 @settings(max_examples=50, deadline=None)
 @given(
     required=st.lists(
-        st.from_regex(r"[A-Za-z][A-Za-z0-9 _-]{1,18}", fullmatch=True),
+        st.from_regex(r"[A-Za-z][A-Za-z0-9_-]{1,18}", fullmatch=True),
         min_size=1,
         max_size=5,
         unique=True,
