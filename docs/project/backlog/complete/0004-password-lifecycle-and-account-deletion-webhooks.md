@@ -1,7 +1,7 @@
 ---
 id: '0004'
 title: Password Lifecycle (Set, Change, Single-Use Reset) and Account Deletion Webhooks
-status: Refined
+status: Complete
 dependencies:
 - TASK-0003
 governing_adrs:

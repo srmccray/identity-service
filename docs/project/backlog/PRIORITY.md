@@ -6,7 +6,7 @@ Strict sequential order of execution for engineering tasks.
 - **TASK-0009 (Complete)**: [`0009-identity-client-fastapi-jwks-and-webhook-sdk`](complete/0009-identity-client-fastapi-jwks-and-webhook-sdk.md)
 - **TASK-0002 (Complete)**: [`0002-hash-chained-security-audit-and-webhook-outbox`](complete/0002-hash-chained-security-audit-and-webhook-outbox.md)
 - **TASK-0003 (Complete)**: [`0003-global-user-registration-argon2id-bcrypt-migration`](complete/0003-global-user-registration-argon2id-bcrypt-migration.md)
-- **TASK-0004 (Refined)**: [`0004-password-lifecycle-and-account-deletion-webhooks`](refined/0004-password-lifecycle-and-account-deletion-webhooks.md)
+- **TASK-0004 (Complete)**: [`0004-password-lifecycle-and-account-deletion-webhooks`](complete/0004-password-lifecycle-and-account-deletion-webhooks.md)
 - **TASK-0005 (Complete)**: [`0005-ed25519-jwks-keyring-and-oidc-discovery`](complete/0005-ed25519-jwks-keyring-and-oidc-discovery.md)
 - **TASK-0006 (Refined)**: [`0006-oidc-clients-pkce-rotating-sessions-and-portal-cookies`](refined/0006-oidc-clients-pkce-rotating-sessions-and-portal-cookies.md)
 - **TASK-0007 (Proposed)**: [`0007-google-social-signin-and-browser-bound-account-linking`](proposed/0007-google-social-signin-and-browser-bound-account-linking.md)
