@@ -14,6 +14,7 @@ import { attachAliasRecords, resolveCustomDomain } from "./domain";
 import { ApiMonitoring } from "./monitoring";
 
 export interface IdentityServiceStackProps extends cdk.StackProps {
+  stage?: string;
   domainName: string;
   hostedZoneName: string;
   githubRepo: string;
@@ -59,6 +60,9 @@ export class IdentityServiceStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props: IdentityServiceStackProps) {
     super(scope, id, props);
 
+    const stage = (props.stage || "prod").trim().toLowerCase() || "prod";
+    const nameSuffix = stage === "prod" ? "" : `-${stage}`;
+
     this.portalBucket = new s3.Bucket(this, "PortalBucket", {
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
@@ -67,7 +71,7 @@ export class IdentityServiceStack extends cdk.Stack {
     });
 
     this.apiRepository = new ecr.Repository(this, "ApiRepository", {
-      repositoryName: "identity-service-api",
+      repositoryName: `identity-service-api${nameSuffix}`,
       imageScanOnPush: true,
       removalPolicy: cdk.RemovalPolicy.RETAIN,
       lifecycleRules: [
@@ -79,7 +83,7 @@ export class IdentityServiceStack extends cdk.Stack {
     });
 
     this.apiFunction = new lambda.DockerImageFunction(this, "ApiFunction", {
-      functionName: "identity-service-api-img",
+      functionName: `identity-service-api-img${nameSuffix}`,
       architecture: lambda.Architecture.ARM_64,
       memorySize: 512,
       timeout: cdk.Duration.seconds(30),
@@ -195,7 +199,7 @@ export class IdentityServiceStack extends cdk.Stack {
       this.liveAlias
     );
     this.httpApi = new apigatewayv2.HttpApi(this, "HttpApi", {
-      apiName: "identity-service-api",
+      apiName: `identity-service-api${nameSuffix}`,
       corsPreflight: undefined,
       defaultIntegration: lambdaIntegration,
     });
@@ -322,6 +326,7 @@ export class IdentityServiceStack extends cdk.Stack {
     );
 
     const deployRole = createGitHubDeployRole(this, {
+      stage,
       account: this.account,
       region: this.region,
       stackName: this.stackName,
@@ -334,6 +339,7 @@ export class IdentityServiceStack extends cdk.Stack {
     });
 
     new ApiMonitoring(this, "Monitoring", {
+      stage,
       apiFunction: this.apiFunction,
       httpApi: this.httpApi,
       alertEmail: props.alertEmail,

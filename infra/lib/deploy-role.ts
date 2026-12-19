@@ -5,6 +5,7 @@ import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 
 export interface DeployRoleProps {
+  stage?: string;
   account: string;
   region: string;
   stackName: string;
@@ -28,8 +29,10 @@ export function createGitHubDeployRole(
     );
 
   const [githubOwner, githubRepoName] = props.githubRepo.split("/", 2);
+  const stage = (props.stage || "prod").trim().toLowerCase() || "prod";
+  const nameSuffix = stage === "prod" ? "" : `-${stage}`;
   const deployRole = new iam.Role(scope, "GitHubActionsDeployRole", {
-    roleName: "identity-service-deploy",
+    roleName: `identity-service-deploy${nameSuffix}`,
     assumedBy: new iam.FederatedPrincipal(
       githubOidcProvider.openIdConnectProviderArn,
       {

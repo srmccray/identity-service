@@ -22,7 +22,10 @@ BASE = "https://auth.stephenmccray.com"
 def _healthy_handler(request: httpx.Request) -> httpx.Response:
     path = request.url.path
     if path == "/healthz":
-        return httpx.Response(200, json={"status": "ok", "service": "identity-service"})
+        payload: dict[str, str] = {"status": "ok", "service": "identity-service"}
+        if request.url.params.get("check_db") == "true":
+            payload["db"] = "ok"
+        return httpx.Response(200, json=payload)
     if path == "/.well-known/jwks.json":
         return httpx.Response(200, json={"keys": [{"kty": "OKP", "crv": "Ed25519", "kid": "k1"}]})
     if path == "/.well-known/openid-configuration":
@@ -56,9 +59,27 @@ def test_run_smoke_checks_detects_broken_endpoint() -> None:
     with httpx.Client(transport=httpx.MockTransport(broken)) as client:
         results = smoke_check.run_smoke_checks(BASE, retries=2, retry_delay=0, client=client)
     by_path = {r.path: r for r in results}
-    assert by_path["/healthz"].ok is True
+    assert by_path["/healthz?check_db=true"].ok is True
     assert by_path["/.well-known/openid-configuration"].ok is False
     assert "issuer mismatch" in by_path["/.well-known/openid-configuration"].detail
+
+
+def test_run_smoke_checks_fails_when_db_unhealthy() -> None:
+    def db_down(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/healthz":
+            return httpx.Response(503, json={"status": "error", "db": "unavailable"})
+        return _healthy_handler(request)
+
+    with httpx.Client(transport=httpx.MockTransport(db_down)) as client:
+        results = smoke_check.run_smoke_checks(BASE, retries=1, retry_delay=0, client=client)
+    by_path = {r.path: r for r in results}
+    assert by_path["/healthz?check_db=true"].ok is False
+
+    ok, detail = smoke_check.validate_healthz(
+        200, json.dumps({"status": "ok"}), require_db=True
+    )
+    assert ok is False
+    assert "database readiness failed" in detail
 
 
 def test_deploy_workflow_wires_alias_promotion_and_rollback() -> None:

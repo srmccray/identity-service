@@ -2,16 +2,24 @@ import * as cdk from "aws-cdk-lib";
 import { IdentityServiceStack } from "../lib/identity-service-stack";
 
 const app = new cdk.App();
+const rawStage = String(app.node.tryGetContext("stage") || "prod").trim().toLowerCase();
+const stage = rawStage || "prod";
+const isProd = stage === "prod";
+const stackId = isProd ? "IdentityServiceStack" : `IdentityServiceStack-${stage}`;
+const domainName =
+  app.node.tryGetContext("domainName") ||
+  (isProd ? "auth.stephenmccray.com" : `auth-${stage}.stephenmccray.com`);
+const ssmParameterPrefix = `/identity-service/${stage}/`;
 
-new IdentityServiceStack(app, "IdentityServiceStack", {
-  domainName: "auth.stephenmccray.com",
+new IdentityServiceStack(app, stackId, {
+  stage,
+  domainName,
   hostedZoneName: "stephenmccray.com",
   githubRepo: "srmccray/identity-service",
-  allowedAppOrigins: [
-    "https://movies.stephenmccray.com",
-    "https://auth.stephenmccray.com",
-  ],
-  ssmParameterPrefix: "/identity-service/prod/",
+  allowedAppOrigins: isProd
+    ? ["https://movies.stephenmccray.com", "https://auth.stephenmccray.com"]
+    : [`https://${domainName}`],
+  ssmParameterPrefix,
   alertEmail: app.node.tryGetContext("alertEmail"),
   certificateArn:
     app.node.tryGetContext("certificateArn") ||

@@ -22,8 +22,13 @@ class SmokeResult:
     detail: str
 
 
-def validate_healthz(status_code: int, body: str) -> tuple[bool, str]:
-    """Validate GET /healthz response contract."""
+def validate_healthz(
+    status_code: int,
+    body: str,
+    *,
+    require_db: bool = False,
+) -> tuple[bool, str]:
+    """Validate GET /healthz response contract (and db=='ok' when require_db=True)."""
     if status_code != 200:
         return False, f"expected HTTP 200, got {status_code}"
     try:
@@ -32,7 +37,9 @@ def validate_healthz(status_code: int, body: str) -> tuple[bool, str]:
         return False, "response body is not valid JSON"
     if not isinstance(data, dict) or data.get("status") != "ok":
         return False, f"unexpected healthz payload: {data!r}"
-    return True, "ok"
+    if require_db and data.get("db") != "ok":
+        return False, f"database readiness failed: {data.get('db')!r}"
+    return True, "ok (db=ok)" if require_db else "ok"
 
 
 def validate_jwks(status_code: int, body: str) -> tuple[bool, str]:
@@ -115,13 +122,15 @@ def run_smoke_checks(
     *,
     retries: int = 3,
     retry_delay: float = 2.0,
-    timeout: float = 10.0,
+    timeout: float = 20.0,
+    check_db: bool = True,
     client: httpx.Client | None = None,
 ) -> list[SmokeResult]:
     """Run all post-deploy smoke checks against base_url."""
     normalized_base = base_url.rstrip("/")
+    health_path = "/healthz?check_db=true" if check_db else "/healthz"
     checks: list[tuple[str, Callable[[int, str], tuple[bool, str]]]] = [
-        ("/healthz", validate_healthz),
+        (health_path, lambda code, body: validate_healthz(code, body, require_db=check_db)),
         ("/.well-known/jwks.json", validate_jwks),
         (
             "/.well-known/openid-configuration",
@@ -155,7 +164,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base-url", default="https://auth.stephenmccray.com")
     parser.add_argument("--retries", type=int, default=3)
     parser.add_argument("--retry-delay", type=float, default=2.0)
-    parser.add_argument("--timeout", type=float, default=10.0)
+    parser.add_argument("--timeout", type=float, default=20.0)
+    parser.add_argument("--no-check-db", action="store_true")
     parser.add_argument("--json", dest="as_json", action="store_true")
     args = parser.parse_args(argv)
 
@@ -164,6 +174,7 @@ def main(argv: list[str] | None = None) -> int:
         retries=args.retries,
         retry_delay=args.retry_delay,
         timeout=args.timeout,
+        check_db=not args.no_check_db,
     )
     all_ok = all(r.ok for r in results)
 
