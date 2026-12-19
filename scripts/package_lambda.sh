@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG_DIR="/opt/package"
 REQ_FILE=""
 OUT_ZIP=""
+MAX_ZIP_MB=""
 CHECK_ONLY=false
 FILTER_FILE=""
 
@@ -53,6 +54,10 @@ while [[ $# -gt 0 ]]; do
       OUT_ZIP="$2"
       shift 2
       ;;
+    --max-zip-mb)
+      MAX_ZIP_MB="$2"
+      shift 2
+      ;;
     *)
       echo "Unknown argument: $1" >&2
       exit 2
@@ -65,6 +70,7 @@ REQUIRED_FILES=(
   "${ROOT_DIR}/packages/identity-client/pyproject.toml"
   "${ROOT_DIR}/lambda_handler.py"
   "${ROOT_DIR}/alembic.ini"
+  "${ROOT_DIR}/scripts/lambda_smoke.py"
 )
 
 for required in "${REQUIRED_FILES[@]}"; do
@@ -125,5 +131,31 @@ for dirpath, dirnames, filenames in os.walk(root):
 PY
 
 if [[ -n "$OUT_ZIP" ]]; then
-  (cd "$PKG_DIR" && zip -qr "$OUT_ZIP" .)
+  python3 - "$PKG_DIR" "$OUT_ZIP" <<'PY'
+import os
+import stat
+import sys
+import zipfile
+
+pkg_dir, out_zip = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+    for dirpath, dirnames, filenames in os.walk(pkg_dir):
+        dirnames.sort()
+        for fname in sorted(filenames):
+            full_path = os.path.join(dirpath, fname)
+            rel_path = os.path.relpath(full_path, pkg_dir)
+            info = zipfile.ZipInfo.from_file(full_path, arcname=rel_path)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            mode = os.lstat(full_path).st_mode
+            if stat.S_ISLNK(mode):
+                info.external_attr = (mode & 0xFFFF) << 16
+                zf.writestr(info, os.readlink(full_path))
+            else:
+                info.external_attr = (mode & 0xFFFF) << 16
+                with open(full_path, "rb") as fh:
+                    zf.writestr(info, fh.read())
+PY
+  if [[ -n "$MAX_ZIP_MB" ]]; then
+    python3 "${ROOT_DIR}/scripts/lambda_smoke.py" --zip "$OUT_ZIP" --max-zip-mb "$MAX_ZIP_MB" --skip-handler
+  fi
 fi

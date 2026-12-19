@@ -14,7 +14,6 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import Depends, FastAPI, Request
 from fastapi.testclient import TestClient
-
 from identity_client import (
     IdentityClientConfig,
     JWKSClient,

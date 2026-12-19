@@ -8,7 +8,8 @@ import uuid
 
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
-from hypothesis import given, settings as hypothesis_settings
+from hypothesis import given
+from hypothesis import settings as hypothesis_settings
 from hypothesis import strategies as st
 from pydantic import BaseModel
 

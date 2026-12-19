@@ -19,7 +19,6 @@ from sqlalchemy.pool import NullPool, StaticPool
 
 from core.config import Settings
 
-
 _SSL_REQUIRE_MODES = frozenset({"require", "verify-ca", "verify-full", "prefer"})
 _ASYNC_PG_STRIP_PARAMS = frozenset({"sslmode", "channel_binding"})
 

@@ -11,15 +11,21 @@ from pathlib import Path
 import bcrypt
 import jwt
 import pytest
-from alembic import command as alembic_command
 from alembic.config import Config as AlembicConfig
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
+from alembic import command as alembic_command
 from core.app import BearerVerifier, create_app
 from core.config import Settings
-from core.errors import ConflictError, ForbiddenError, NotFoundError, UnauthorizedError, ValidationDomainError
+from core.errors import (
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    UnauthorizedError,
+    ValidationDomainError,
+)
 from identity.models import UserModel
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

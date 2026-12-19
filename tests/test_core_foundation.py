@@ -11,17 +11,16 @@ import sys
 import uuid
 from pathlib import Path
 
-from sqlalchemy.pool import NullPool, StaticPool
-
 import pytest
-from alembic import command as alembic_command
 from alembic.config import Config as AlembicConfig
 from alembic.script import ScriptDirectory
 from fastapi import APIRouter
 from fastapi.testclient import TestClient
 from httpx import ASGITransport, AsyncClient
 from pydantic import BaseModel
+from sqlalchemy.pool import NullPool, StaticPool
 
+from alembic import command as alembic_command
 from core.app import create_app
 from core.config import Settings
 from core.database import create_engine_and_sessionmaker, prepare_async_database_url

@@ -10,16 +10,16 @@ from pathlib import Path
 
 import httpx
 import pytest
-from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from identity_client import verify_webhook_signature
 
+from alembic import command
 from authn.keyring import Ed25519Keyring
 from core.app import create_app
 from core.config import Settings
 from identity.email_port import InMemoryEmailSender
 from identity.service import IdentityService
-from identity_client import verify_webhook_signature
 
 
 def _run_migrations(database_url: str) -> None:

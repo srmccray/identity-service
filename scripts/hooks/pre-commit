@@ -1,0 +1,108 @@
+#!/bin/sh
+# SpecOps managed pre-commit hook (ADR-0002, ADR-0003, ADR-0005, ADR-0011, ADR-0012, ADR-0017)
+set -e
+
+# 1. Backlog Isolation Gate (ADR-0005)
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null || git rev-parse --abbrev-ref HEAD 2>/dev/null || true)
+case "$BRANCH" in
+    main|master|chore/backlog*|sync/*)
+        ;;
+    *)
+        STAGED_BACKLOG=$(git diff --cached --name-only 2>/dev/null | grep '^docs/project/backlog/' || true)
+        if [ -n "$STAGED_BACKLOG" ]; then
+            echo "Invariant Violation (ADR-0005): Feature branches are strictly forbidden from modifying docs/project/backlog/. Backlog transitions are managed automatically upon merge to main." >&2
+            exit 1
+        fi
+        ;;
+esac
+
+# 2. Supply-Chain Lockfile Verification (ADR-0011)
+if git diff --cached --name-only 2>/dev/null | grep -q -E '^(uv\.lock|pyproject\.toml)$'; then
+    if command -v uv >/dev/null 2>&1; then
+        if ! uv lock --check >/dev/null 2>&1; then
+            echo "Security Violation (ADR-0011): Lockfile out of sync with pyproject.toml. Run 'uv lock' to synchronize." >&2
+            exit 1
+        fi
+    fi
+fi
+
+# 3. Shell Script Syntax & Optional ShellCheck Gate (ADR-0017)
+STAGED_SH=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null | grep -E '\.sh$|^scripts/hooks/' || true)
+if [ -n "$STAGED_SH" ]; then
+    for sh_file in $STAGED_SH; do
+        if [ -f "$sh_file" ]; then
+            bash -n "$sh_file" || {
+                echo "Shell Syntax Violation (ADR-0017): bash -n failed for $sh_file" >&2
+                exit 1
+            }
+            if command -v shellcheck >/dev/null 2>&1; then
+                shellcheck -x "$sh_file" || {
+                    echo "ShellCheck Violation (ADR-0017): shellcheck failed for $sh_file" >&2
+                    exit 1
+                }
+            fi
+        fi
+    done
+fi
+
+# 4. Ruff Lint Gate on Staged Python Files (ADR-0017)
+STAGED_PY=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null | grep -E '\.py$' || true)
+if [ -n "$STAGED_PY" ]; then
+    if command -v uvx >/dev/null 2>&1; then
+        # shellcheck disable=SC2086
+        uvx ruff check $STAGED_PY || {
+            echo "Lint Violation (ADR-0017): ruff check failed on staged Python files." >&2
+            exit 1
+        }
+    elif command -v ruff >/dev/null 2>&1; then
+        # shellcheck disable=SC2086
+        ruff check $STAGED_PY || {
+            echo "Lint Violation (ADR-0017): ruff check failed on staged Python files." >&2
+            exit 1
+        }
+    fi
+fi
+
+# 5. Anti-Mock Frontdoor Verification (ADR-0003)
+STAGED_TESTS=$(git diff --cached --name-only --diff-filter=ACM 2>/dev/null | grep -E '^tests/.*\.py$' || true)
+if [ -n "$STAGED_TESTS" ]; then
+    for test_file in $STAGED_TESTS; do
+        if [ -f "$test_file" ]; then
+            if command -v spec-ops >/dev/null 2>&1; then
+                spec-ops test audit-anti-mock "$test_file" >/dev/null 2>&1 || {
+                    echo "Anti-Mock Violation (ADR-0003): Private mock backdoor detected in staged test file: $test_file" >&2
+                    exit 1
+                }
+            elif command -v uv >/dev/null 2>&1; then
+                uv run spec-ops test audit-anti-mock "$test_file" >/dev/null 2>&1 || {
+                    echo "Anti-Mock Violation (ADR-0003): Private mock backdoor detected in staged test file: $test_file" >&2
+                    exit 1
+                }
+            fi
+        fi
+    done
+fi
+
+# 6. Real-Time Secret Scanning Gate (ADR-0012)
+if command -v spec-ops >/dev/null 2>&1; then
+    spec-ops security scan-secrets --staged >/dev/null 2>&1 || {
+        echo "Security Violation (ADR-0012): Exposed secrets or credentials detected in staged diff." >&2
+        spec-ops security scan-secrets --staged
+        exit 1
+    }
+elif command -v uv >/dev/null 2>&1; then
+    uv run spec-ops security scan-secrets --staged >/dev/null 2>&1 || {
+        echo "Security Violation (ADR-0012): Exposed secrets or credentials detected in staged diff." >&2
+        uv run spec-ops security scan-secrets --staged
+        exit 1
+    }
+fi
+
+# 7. SpecOps Invariant & Health Gate (<500 lines per ADR-0002)
+if command -v uv >/dev/null 2>&1; then
+    exec uv run spec-ops health
+elif command -v spec-ops >/dev/null 2>&1; then
+    exec spec-ops health
+else
+    exec python3 -m spec_ops.cli.main health
+fi
