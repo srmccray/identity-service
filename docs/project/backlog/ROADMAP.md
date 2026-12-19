@@ -14,3 +14,5 @@ Expand `auth.stephenmccray.com` with collaborative workspaces and step-up authen
 - **Workspace & App RBAC (`authz`)**: Built-in (`owner`, `admin`, `editor`, `viewer`) and custom `resource:action` roles, token role/permission claims, and `/v1/authz/evaluate` policy checks.
 - **WebAuthn Passkeys & TOTP MFA (`authn`, `portal`)**: Passkey registration/sign-in and TOTP MFA step-up inside the Hosted Portal with `amr` claim propagation.
 - **M2M Service Accounts & Upstream Enterprise OIDC (`authn`)**: OAuth2 Client Credentials + rotatable scoped API keys and generic upstream OIDC federation.
+
+- Milestone completion date: 2026-12-18 (Horizon closed for PRD-0001 — Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration — Complete with 100% delivery).

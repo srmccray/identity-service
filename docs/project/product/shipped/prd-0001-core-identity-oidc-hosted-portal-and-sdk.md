@@ -1,7 +1,8 @@
 ---
 id: '0001'
 title: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration
-status: Accepted
+status: Shipped
+shipped_date: 2026-12-18
 created: 2026-12-17
 target_persona: Elena, Priya, Devon
 component: core

@@ -15,3 +15,9 @@ Feature: Global User Registration and Legacy Bcrypt Migration
     When the user authenticates with their original v1 password
     Then authentication succeeds with matching UUID "11111111-2222-3333-4444-555555555555"
     And the stored hash upgrades to Argon2id and subsequent logins verify against Argon2id
+
+  Scenario: Set a password on a Google-born passwordless account and reset via single-use token
+    Given an authenticated Google-born user whose GET "/v1/users/me" reports "has_password": false
+    When the user sends POST "/v1/users/me/password" with a valid new password
+    Then GET "/v1/users/me" reports "has_password": true and POST "/v1/auth/login" succeeds with that password
+    And requesting POST "/v1/auth/password-reset/request" issues a single-use token that updates the password once and returns 400 on replay

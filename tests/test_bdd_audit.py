@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import secrets
 import sqlite3
+import subprocess
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -20,6 +22,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from core.app import create_app
 from core.config import Settings
+from core.openapi_export import render_openapi_json
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -227,3 +230,47 @@ def assert_webhook_secret_redacted(ctx: AuditScenarioContext) -> None:
     assert ctx.signing_secret not in resp.text
     for item in resp.json()["items"]:
         assert "signing_secret" not in item
+
+
+@given("the repository configuration and FastAPI application", target_fixture="infra_bdd")
+def given_repo_and_app() -> dict[str, str]:
+    return {}
+
+
+@when("offline OpenAPI export and CDK stack checks run in CI")
+def when_offline_openapi_and_cdk(infra_bdd: dict[str, str]) -> None:
+    schema_a = render_openapi_json()
+    schema_b = render_openapi_json()
+    assert schema_a == schema_b
+    infra_bdd["openapi_json"] = schema_a
+    res = subprocess.run(
+        ["node", "--test", str(REPO_ROOT / "infra" / "tests" / "stack.test.mjs")],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    infra_bdd["cdk_test_stdout"] = res.stdout
+
+
+@then('deterministic "openapi.json" is emitted without a live database')
+def then_deterministic_openapi(infra_bdd: dict[str, str]) -> None:
+    parsed = json.loads(infra_bdd["openapi_json"])
+    assert parsed["info"]["title"] == "Identity Service"
+    assert "/.well-known/jwks.json" in parsed["paths"]
+    assert "/oauth/token" in parsed["paths"]
+
+
+@then(
+    'the CDK stack defines S3 OAC for "portal/", CloudFront caching on "/.well-known/*", '
+    "and ARM64 Python 3.13 Lambda with SSM parameters"
+)
+def then_cdk_stack_verified(infra_bdd: dict[str, str]) -> None:
+    stack_ts = (REPO_ROOT / "infra" / "lib" / "identity-service-stack.ts").read_text(
+        encoding="utf-8"
+    )
+    assert "S3OriginAccessControl" in stack_ts
+    assert "/.well-known/*" in stack_ts
+    assert "PYTHON_3_13" in stack_ts
+    assert "ARM_64" in stack_ts
+    assert "SSM_PARAMETER_PREFIX" in stack_ts
+    assert "fail 0" in infra_bdd["cdk_test_stdout"]

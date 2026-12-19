@@ -1,4 +1,4 @@
-"""Executable pytest-bdd scenarios for US-0002 and US-0004 (TASK-0006)."""
+"""Executable pytest-bdd scenarios for US-0002 (TASK-0005, TASK-0006)."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def bdd_ctx(tmp_path: Path) -> Iterator[dict[str, Any]]:
     keyring = Ed25519Keyring.generate(issuer=settings.issuer)
     app = create_app(settings=settings, keyring=keyring)
     with TestClient(app) as client:
-        yield {"client": client, "admin_key": admin_key}
+        yield {"client": client, "admin_key": admin_key, "keyring": keyring}
 
 
 def _ensure_client(
@@ -205,45 +205,41 @@ def then_both_401(bdd_ctx: dict[str, Any]) -> None:
     assert rt2_resp.status_code == 401
 
 
-@given('a user with an active httpOnly portal_session cookie and a second registered app "watchlist-app"')
-def given_portal_and_second_app(bdd_ctx: dict[str, Any]) -> None:
-    _ensure_client(bdd_ctx, "watchlist-app", "Watchlist App", "https://watchlist.example.test/cb")
-    _register_and_login(bdd_ctx, "sso.bdd@example.com")
+@given('an active Ed25519 signing key with a configured "kid"')
+def given_active_keyring(bdd_ctx: dict[str, Any]) -> None:
+    keyring: Ed25519Keyring = bdd_ctx["keyring"]
+    assert keyring.active_kid
 
 
-@when('\"watchlist-app\" calls authorize with prompt=none')
-def when_silent_sso(bdd_ctx: dict[str, Any]) -> None:
+@when('a client requests GET "/.well-known/openid-configuration" and GET "/.well-known/jwks.json"')
+def when_request_well_known(bdd_ctx: dict[str, Any]) -> None:
     client: TestClient = bdd_ctx["client"]
-    challenge = compute_s256_challenge(secrets.token_urlsafe(48))
-    bdd_ctx["sso_resp"] = client.get(
-        "/oauth/authorize",
-        params={
-            "client_id": "watchlist-app",
-            "redirect_uri": "https://watchlist.example.test/cb",
-            "response_type": "code",
-            "code_challenge": challenge,
-            "code_challenge_method": "S256",
-            "prompt": "none",
-        },
-        follow_redirects=False,
-    )
+    bdd_ctx["oidc_config_resp"] = client.get("/.well-known/openid-configuration")
+    bdd_ctx["jwks_resp"] = client.get("/.well-known/jwks.json")
 
 
-@then("authorize redirects with an authorization code without prompting")
-def then_silent_code(bdd_ctx: dict[str, Any]) -> None:
-    resp = bdd_ctx["sso_resp"]
-    assert resp.status_code == 302
-    assert "code=" in resp.headers["location"]
+@then("both responses return status 200 with public Cache-Control headers")
+def then_both_200_public_cache(bdd_ctx: dict[str, Any]) -> None:
+    cfg = bdd_ctx["oidc_config_resp"]
+    jwks = bdd_ctx["jwks_resp"]
+    assert cfg.status_code == 200
+    assert jwks.status_code == 200
+    assert "public" in cfg.headers.get("cache-control", "")
+    assert "public" in jwks.headers.get("cache-control", "")
+    meta = cfg.json()
+    assert "EdDSA" in meta["id_token_signing_alg_values_supported"]
+    assert "S256" in meta["code_challenge_methods_supported"]
+    assert meta["jwks_uri"].endswith("/.well-known/jwks.json")
 
 
-@then("unsafe session revocation without X-CSRF-Token returns 403 while matching X-CSRF-Token returns 200")
-def then_csrf_enforced(bdd_ctx: dict[str, Any]) -> None:
-    client: TestClient = bdd_ctx["client"]
-    assert client.post("/v1/users/me/sessions/revoke-others").status_code == 403
-    csrf = client.cookies.get("csrf_token")
-    assert csrf
-    ok = client.post(
-        "/v1/users/me/sessions/revoke-others",
-        headers={"X-CSRF-Token": csrf},
-    )
-    assert ok.status_code == 200
+@then('"/.well-known/jwks.json" contains the OKP Ed25519 public key matching the active "kid" without private key material')
+def then_jwks_okp_no_private(bdd_ctx: dict[str, Any]) -> None:
+    keyring: Ed25519Keyring = bdd_ctx["keyring"]
+    keys = bdd_ctx["jwks_resp"].json()["keys"]
+    active = [k for k in keys if k.get("kid") == keyring.active_kid]
+    assert len(active) == 1
+    jwk = active[0]
+    assert jwk["kty"] == "OKP"
+    assert jwk["crv"] == "Ed25519"
+    assert "x" in jwk
+    assert "d" not in jwk

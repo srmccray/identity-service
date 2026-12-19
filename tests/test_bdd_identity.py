@@ -22,6 +22,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 
 from core.app import create_app
 from core.config import Settings
+from identity.email_port import InMemoryEmailSender
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,6 +42,10 @@ class IdentityScenarioContext:
     response: httpx.Response | None = None
     authenticated_id: str = ""
     migrated_email: str = "elena.v1@example.com"
+    email_sender: InMemoryEmailSender = field(default_factory=InMemoryEmailSender)
+    google_user_id: str = ""
+    google_email: str = "elena.google@example.com"
+    bearer_headers: dict[str, str] = field(default_factory=dict)
 
 
 def _build_ctx(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> IdentityScenarioContext:
@@ -57,6 +62,7 @@ def _build_ctx(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> IdentityScena
         return str(claims["sub"])
 
     admin_key = secrets.token_urlsafe(24)
+    email_sender = InMemoryEmailSender()
     app = create_app(
         Settings(
             _env_file=None,
@@ -65,6 +71,7 @@ def _build_ctx(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> IdentityScena
             use_null_pool=True,
         ),
         bearer_verifier=verify_bearer,
+        email_sender=email_sender,
     )
     return IdentityScenarioContext(
         db_path=db_path,
@@ -72,6 +79,7 @@ def _build_ctx(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> IdentityScena
         private_key=private_key,
         app=app,
         client=TestClient(app),
+        email_sender=email_sender,
     )
 
 
@@ -216,3 +224,100 @@ def assert_upgraded_to_argon2id(ctx: IdentityScenarioContext) -> None:
     )
     assert audit_resp.status_code == 200
     assert audit_resp.json()["total"] == 1
+
+
+@given(
+    'an authenticated Google-born user whose GET "/v1/users/me" reports "has_password": false',
+    target_fixture="ctx",
+)
+def google_born_passwordless_user(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> IdentityScenarioContext:
+    ctx = _build_ctx(tmp_path, monkeypatch)
+    user_id = str(uuid.uuid4())
+    ctx.google_user_id = user_id
+    ctx.google_email = "google.elena@example.com"
+    import_resp = ctx.client.post(
+        "/v1/admin/migrations/users",
+        headers={"X-Admin-Key": ctx.admin_key},
+        json={
+            "users": [
+                {
+                    "id": user_id,
+                    "email": ctx.google_email,
+                    "hashed_password": None,
+                    "google_id": "g-sub-bdd-1",
+                    "email_verified": True,
+                }
+            ]
+        },
+    )
+    assert import_resp.status_code == 200
+    tok = jwt.encode({"sub": user_id}, ctx.private_key, algorithm="EdDSA")
+    ctx.bearer_headers = {"Authorization": f"Bearer {tok}"}
+    me_resp = ctx.client.get("/v1/users/me", headers=ctx.bearer_headers)
+    assert me_resp.status_code == 200
+    assert me_resp.json()["has_password"] is False
+    return ctx
+
+
+@when('the user sends POST "/v1/users/me/password" with a valid new password')
+def set_initial_password(ctx: IdentityScenarioContext) -> None:
+    ctx.raw_password = f"GoogleSet-{secrets.token_urlsafe(10)}"
+    ctx.response = ctx.client.post(
+        "/v1/users/me/password",
+        headers=ctx.bearer_headers,
+        json={"new_password": ctx.raw_password},
+    )
+    assert ctx.response.status_code == 200
+
+
+@then(
+    'GET "/v1/users/me" reports "has_password": true and POST "/v1/auth/login" succeeds with that password'
+)
+def verify_password_set_and_login(ctx: IdentityScenarioContext) -> None:
+    me_resp = ctx.client.get("/v1/users/me", headers=ctx.bearer_headers)
+    assert me_resp.status_code == 200
+    assert me_resp.json()["has_password"] is True
+    login_resp = ctx.client.post(
+        "/v1/auth/login",
+        json={"email": ctx.google_email, "password": ctx.raw_password},
+    )
+    assert login_resp.status_code == 200
+
+
+@then(
+    'requesting POST "/v1/auth/password-reset/request" issues a single-use token that updates the password once and returns 400 on replay'
+)
+def verify_single_use_password_reset(ctx: IdentityScenarioContext) -> None:
+    req_resp = ctx.client.post(
+        "/v1/auth/password-reset/request",
+        json={"email": ctx.google_email},
+    )
+    assert req_resp.status_code == 202
+    assert len(ctx.email_sender.sent_messages) == 1
+    reset_token = ctx.email_sender.sent_messages[-1]["reset_token"]
+
+    updated_pw = f"ResetPass-{secrets.token_urlsafe(10)}"
+    confirm_resp = ctx.client.post(
+        "/v1/auth/password-reset/confirm",
+        json={"token": reset_token, "new_password": updated_pw},
+    )
+    assert confirm_resp.status_code == 200
+
+    old_login = ctx.client.post(
+        "/v1/auth/login",
+        json={"email": ctx.google_email, "password": ctx.raw_password},
+    )
+    assert old_login.status_code == 401
+    new_login = ctx.client.post(
+        "/v1/auth/login",
+        json={"email": ctx.google_email, "password": updated_pw},
+    )
+    assert new_login.status_code == 200
+
+    replay_resp = ctx.client.post(
+        "/v1/auth/password-reset/confirm",
+        json={"token": reset_token, "new_password": f"Replay-{secrets.token_urlsafe(10)}"},
+    )
+    assert replay_resp.status_code == 400
