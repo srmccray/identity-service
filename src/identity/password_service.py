@@ -7,9 +7,9 @@ import secrets
 import uuid
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
-from typing import Any, Protocol, TypeAlias
+from typing import Any, Protocol, TypeAlias, cast
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import CursorResult, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -249,7 +249,7 @@ class PasswordLifecycleService:
             )
             .values(consumed_at=current_time)
         )
-        result = await session.execute(consume_stmt)
+        result = cast(CursorResult[Any], await session.execute(consume_stmt))
         if result.rowcount != 1:
             raise BadRequestError("Invalid, expired, or already used password reset token.")
 

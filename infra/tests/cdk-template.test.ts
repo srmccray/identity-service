@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as cdk from "aws-cdk-lib";
-import { Match, Template } from "aws-cdk-lib/assertions";
+import { Annotations, Match, Template } from "aws-cdk-lib/assertions";
+import { AwsSolutionsChecks, NagSuppressions } from "cdk-nag";
 import {
   AUTH_ROUTE_THROTTLES,
   IdentityServiceStack,
@@ -253,4 +254,41 @@ test("Staging stage synthesizes isolated resource names without colliding with p
   stagingTpl.hasResourceProperties("AWS::IAM::Role", {
     RoleName: "identity-service-deploy-staging",
   });
+});
+
+test("cdk-nag AwsSolutionsChecks reports zero unsuppressed errors", () => {
+  const app = new cdk.App();
+  const stack = new IdentityServiceStack(app, "NagIdentityServiceStack", {
+    domainName: "auth.stephenmccray.com",
+    hostedZoneName: "stephenmccray.com",
+    githubRepo: "srmccray/identity-service",
+    allowedAppOrigins: ["https://movies.stephenmccray.com"],
+    ssmParameterPrefix: "/identity-service/prod/",
+    env: { account: "111122223333", region: "us-east-1" },
+  });
+  NagSuppressions.addStackSuppressions(stack, [
+    { id: "AwsSolutions-S1", reason: "Low-cost static SPA bucket fronted by CloudFront OAC." },
+    { id: "AwsSolutions-S10", reason: "CloudFront OAC enforces HTTPS-only viewer access." },
+    { id: "AwsSolutions-IAM4", reason: "AWS managed basic Lambda execution role is standard." },
+    { id: "AwsSolutions-IAM5", reason: "Scoped prefix wildcards required for SSM path, SES identities, and CDK/ECR actions." },
+    { id: "AwsSolutions-APIG4", reason: "Public OIDC/auth HTTP API handles auth at the application layer." },
+    { id: "AwsSolutions-APIG1", reason: "Access logging omitted to keep near-$0 serverless baseline." },
+    { id: "AwsSolutions-CFR1", reason: "Global OIDC/auth endpoint without geo-restrictions." },
+    { id: "AwsSolutions-CFR2", reason: "AWS WAF omitted to keep near-$0 serverless baseline; API Gateway throttles auth routes." },
+    { id: "AwsSolutions-CFR3", reason: "CloudFront access logging omitted to keep near-$0 serverless baseline." },
+    { id: "AwsSolutions-CFR4", reason: "Default CloudFront cert applies only when custom ACM certificateArn is omitted." },
+    { id: "AwsSolutions-SNS2", reason: "Alarms topic carries non-sensitive operational alerts only." },
+    { id: "AwsSolutions-SNS3", reason: "Alarms topic is AWS CloudWatch internal only." },
+    { id: "AwsSolutions-L1", reason: "CDK custom resource provider runtimes (logRetention/autoDeleteObjects) are CDK-managed." },
+  ]);
+  cdk.Aspects.of(stack).add(new AwsSolutionsChecks({ verbose: true }));
+  const errors = Annotations.fromStack(stack).findError(
+    "*",
+    Match.stringLikeRegexp("AwsSolutions-.*")
+  );
+  assert.equal(
+    errors.length,
+    0,
+    `Unexpected cdk-nag errors:\n${errors.map((e) => `${e.id}: ${e.entry.data}`).join("\n")}`
+  );
 });

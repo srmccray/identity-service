@@ -63,6 +63,15 @@ jobs:
             -v "$(pwd)/scripts/lambda_smoke.py:/tmp/lambda_smoke.py:ro" \
             identity-service-lambda:ci \
             /tmp/lambda_smoke.py
+      - name: Scan ARM64 Lambda container image for fixable CRITICAL CVEs
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.58.2 image \
+            --severity CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            identity-service-lambda:ci
 
   postgres-migrations:
     name: PostgreSQL Alembic Migration Gate

@@ -31,6 +31,11 @@ for sh_file in scripts/*.sh scripts/hooks/*; do
     fi
 done
 
+# 4.5. Static type checking gate (mypy)
+if command -v uvx >/dev/null 2>&1 && [ -x .venv/bin/python ]; then
+    uvx mypy --python-executable .venv/bin/python src packages/identity-client/src scripts
+fi
+
 # 5. Full Python blackbox test suite
 if command -v uv >/dev/null 2>&1; then
     uv run pytest

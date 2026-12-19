@@ -9,10 +9,10 @@ import secrets
 import uuid
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlsplit
 
-from sqlalchemy import select, update
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from authn.keyring import Ed25519Keyring
@@ -312,12 +312,12 @@ class OidcService:
         if not verify_pkce_s256(code_verifier, row.code_challenge):
             raise BadRequestError("PKCE code_verifier does not match code_challenge.")
 
-        consume_res = await session.execute(
+        consume_stmt = (
             update(AuthorizationCodeModel)
             .where(AuthorizationCodeModel.id == row.id, AuthorizationCodeModel.consumed_at.is_(None))
             .values(consumed_at=now)
         )
-        if consume_res.rowcount != 1:
+        if cast(CursorResult[Any], await session.execute(consume_stmt)).rowcount != 1:
             raise BadRequestError("Authorization code has already been consumed.")
 
         try:

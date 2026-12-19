@@ -37,7 +37,8 @@ preflight = [
   "uv lock --check",
   "uv run spec-ops health",
   "uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links",
-  "uvx ruff check src tests scripts packages alembic",
+  "uvx ruff check src tests scripts packages alembic examples",
+  "uvx mypy --python-executable .venv/bin/python src packages/identity-client/src scripts",
   "uv run pytest",
   "node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs"
 ]

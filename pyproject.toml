@@ -64,3 +64,12 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests", "packages/identity-client/tests"]
 pythonpath = ["src", "packages/identity-client/src"]
 addopts = "-q --strict-markers"
+
+[tool.mypy]
+python_version = "3.13"
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+no_implicit_optional = true
+check_untyped_defs = true
+mypy_path = ["src", "packages/identity-client/src"]
