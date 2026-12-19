@@ -2,7 +2,7 @@
 id: '0006'
 title: Registered OIDC Clients, S256 PKCE Authorization Flow, Rotating Refresh Families,
   and Portal Session Cookies
-status: Refined
+status: Complete
 dependencies:
 - TASK-0003
 - TASK-0005
