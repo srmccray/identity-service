@@ -2,7 +2,7 @@
 id: 0008
 title: Hosted Login and Account Portal UI (auth.stephenmccray.com) with Per-Client
   Branding
-status: Refined
+status: Complete
 dependencies:
 - TASK-0006
 - TASK-0007

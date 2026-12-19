@@ -1,20 +1,20 @@
 ---
 id: '0010'
-title: AWS CDK Serverless Stack (auth.stephenmccray.com, Edge-Cached JWKS, S3 Portal, and Mangum Lambda)
-status: Proposed
-created: 2026-12-17
+title: AWS CDK Serverless Stack (auth.stephenmccray.com, Edge-Cached JWKS, S3 Portal,
+  and Mangum Lambda)
+status: Refined
 dependencies:
-  - TASK-0001
-  - TASK-0008
+- TASK-0001
+- TASK-0008
 governing_adrs:
-  - ADR-0002
-  - ADR-0003
-  - ADR-0010
-  - ADR-0015
+- ADR-0002
+- ADR-0003
+- ADR-0010
+- ADR-0015
 governing_prds:
-  - PRD-0001
+- PRD-0001
 governing_stories:
-  - US-0006
+- US-0006
 target_bc: infra
 ---
 
