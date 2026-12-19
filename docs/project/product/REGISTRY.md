@@ -6,3 +6,4 @@
 | [PRD-0002](shipped/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md) | Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials | Shipped |
 | [PRD-0003](shipped/prd-0003-auth-domain-go-live-and-cicd.md) | Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline | Shipped |
 | [PRD-0004](shipped/prd-0004-pre-deploy-guardrails-and-release-reliability.md) | Pre-Deploy Guardrails, Artifact & Migration Verification, and Release Hygiene | Shipped |
+| [PRD-0005](accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md) | Lambda Container Images, Downstream Integration Kit & Admin Operations Console | Accepted |

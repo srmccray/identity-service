@@ -26,6 +26,12 @@ Expand `auth.stephenmccray.com` with collaborative workspaces and step-up authen
 - **WebAuthn Passkeys & TOTP MFA (`authn`, `portal`)**: Passkey registration/sign-in and TOTP MFA step-up inside the Hosted Portal with `amr` claim propagation.
 - **M2M Service Accounts & Upstream Enterprise OIDC (`authn`)**: OAuth2 Client Credentials + rotatable scoped API keys and generic upstream OIDC federation.
 
+## Milestone 3: Lambda Container Images, Downstream Integration Kit & Admin Operations Console (`PRD-0005`)
+Executed in **Track C → Track A → Track B** order to modernize deployment packaging and CI/docs first, deliver a turnkey downstream integration contract ahead of `movie-ranking` v2, and add day-two admin and key-rotation tooling:
+- **Track C — Platform & Infrastructure Modernization (`infra`, `docs`)**: Multi-stage ARM64 Lambda container image (`Dockerfile`), CDK-managed ECR repository (10-image lifecycle rule) with zero-downtime `Zip` → `Image` cutover (`ADR-0018`), Node 24 GitHub Actions upgrades, full `portal/tests/*.test.mjs` CI/hook wiring, and self-contained GitHub Pages Diataxis docs build.
+- **Track A — Downstream Integration Kit & Browser E2E (`authn`, `sdk`, `portal`)**: OIDC client CRUD APIs & idempotent `scripts/seed_clients.py` with `movie-ranking` manifest, `identity-client` `0.2.0` packaging + standalone `examples/reference-app/`, and headless Chromium Playwright E2E tests against the real Hosted Portal SPA (`ADR-0006`).
+- **Track B — Admin & Security Operations (`audit`, `identity`, `authn`, `portal`)**: Filtered audit search & webhook DLQ replay APIs, admin user disable/enable & emergency session revocation (no DB migration), overlapping `Ed25519` key rotation & pruning CLI, and the Hosted `/admin` Operations Console with `sessionStorage`-only credentials.
+
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0001 — Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration — Complete with 100% delivery).
 
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0003 — Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline — Complete with 100% delivery).

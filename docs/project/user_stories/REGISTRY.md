@@ -16,3 +16,6 @@
 | [US-0012](accepted/us-0012-pre-deploy-container-cdk-synth-and-postgres-ci-gates.md) | Pre-Deploy Container Smoke, CDK Synthesis, and PostgreSQL Migration CI Gates | Devon | `infra` | `PRD-0004` | Accepted |
 | [US-0013](accepted/us-0013-local-preflight-hooks-and-post-deploy-rollback-safety.md) | Local Preflight Hooks and Post-Deploy Lambda Alias Rollback Safety | Devon | `infra` | `PRD-0004` | Accepted |
 | [US-0014](accepted/us-0014-specops-portfolio-hygiene-and-access-policy-traceability.md) | SpecOps Portfolio Hygiene and Access-Policy Traceability | Devon | `core` | `PRD-0004` | Accepted |
+| [US-0015](accepted/us-0015-lambda-container-images-node24-ci-and-live-docs.md) | Lambda Container Images, Node 24 CI Workflows, and Live Diataxis Docs | Devon | `infra` | `PRD-0005` | Accepted |
+| [US-0016](accepted/us-0016-downstream-integration-kit-client-seeding-and-playwright-e2e.md) | Downstream Integration Kit, Declarative Client Seeding, and Playwright E2E | Priya | `sdk` | `PRD-0005` | Accepted |
+| [US-0017](accepted/us-0017-admin-ops-console-dlq-replay-and-ed25519-key-rotation.md) | Admin Operations Console, Webhook DLQ Replay, and Ed25519 Key Rotation | Devon | `audit` | `PRD-0005` | Accepted |
