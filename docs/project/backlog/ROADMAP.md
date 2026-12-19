@@ -13,6 +13,12 @@ Harden AWS deployment automation, custom domain TLS, SES email delivery, and SSM
 - **Production SES Email Wiring (`identity`)**: Auto-select `SESEmailSender` when `SES_SOURCE_EMAIL` is set and format clickable `{issuer}/reset-password?token=...` reset links.
 - **Custom Domain TLS, Route 53 & CI/CD Automation (`infra`)**: CloudFront custom domain + ACM certificate + optional Route 53 Alias records, offline UV workspace Lambda packaging (`identity-client`), automated Alembic migrations, and dry-runnable SSM bootstrap + Go-Live runbook.
 
+## Milestone 1c: Pre-Deploy Guardrails, Artifact & Migration Verification & Release Hygiene (`PRD-0004`)
+Close the pre-merge deployment verification blind spot ahead of Milestone 2 so container, CDK, PostgreSQL migration, concurrency, hook, and SpecOps drift failures are caught before `main`:
+- **P0 Pre-Merge Deploy Gates (`infra`, `core`)**: Real ARM64 Lambda container build + `lambda_handler.handler` smoke invocation + zip size budget in PR CI; `tsc --noEmit`, offline `cdk synth`, and `aws-cdk-lib/assertions` template verification; PostgreSQL 16 Alembic `upgrade`/`downgrade`/`upgrade` CI gate + `<= 32` char single-head revision invariants; `deploy.yml` `concurrency` lock, widened `ci.yml` path filters, and `main` branch protection verification.
+- **P1 Local Hook Parity & Rollback Safety (`infra`)**: Version-controlled `pre-commit`/`pre-push` hook installer matching `specops.toml` `preflight` (`ruff`, `bash -n`/optional `shellcheck`, `pytest`, Node tests, conditional `tsc`/`cdk synth`), plus deep multi-endpoint post-deploy smoke checks (`/healthz`, `/.well-known/jwks.json`, `/.well-known/openid-configuration`, Portal `/`) with Lambda `live` alias rollback.
+- **P2 SpecOps Hygiene & Traceability (`core`)**: Automated `REGISTRY.md` completeness and relative Markdown link checks in `scripts/ci_invariants.py`, stale `PRD-0001` link repairs, backfilled BDD traceability for `ALLOW_PASSWORD_AUTH`/`ALLOWED_EMAILS`, and updated Diataxis infra docs for hooks, gates, and rollback.
+
 ## Milestone 2: Shared Workspaces/Groups, RBAC, Passkeys/MFA & M2M Credentials (`PRD-0002`)
 Expand `auth.stephenmccray.com` with collaborative workspaces and step-up authentication—automatically inherited by `movie-ranking` v2 and future apps:
 - **Optional Workspaces & Memberships (`tenants`)**: Create/manage shared workspaces/groups (e.g., Household Watchlist, Movie Club, B2B Org), member invitations, and workspace context switching without forcing org creation on personal users.
@@ -23,3 +29,5 @@ Expand `auth.stephenmccray.com` with collaborative workspaces and step-up authen
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0001 — Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration — Complete with 100% delivery).
 
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0003 — Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline — Complete with 100% delivery).
+
+- Milestone completion date: 2026-12-18 (Horizon closed for PRD-0004 — Pre-Deploy Guardrails, Artifact & Migration Verification, and Release Hygiene — Complete with 100% delivery).
