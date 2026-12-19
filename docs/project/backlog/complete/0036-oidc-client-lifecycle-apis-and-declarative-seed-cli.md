@@ -1,7 +1,7 @@
 ---
 id: '0036'
 title: OIDC Client Lifecycle APIs and Declarative Seed CLI
-status: Refined
+status: Complete
 dependencies:
 - TASK-0006
 governing_adrs:

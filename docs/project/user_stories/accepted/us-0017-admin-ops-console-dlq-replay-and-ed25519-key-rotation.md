@@ -17,7 +17,7 @@ scenarios:
 # US-0017 — Admin Operations Console, Webhook DLQ Replay, and Ed25519 Key Rotation
 
 ## Governing PRD
-- [`PRD-0005: Lambda Container Images, Downstream Integration Kit & Admin Operations Console`](../../product/accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- [`PRD-0005: Lambda Container Images, Downstream Integration Kit & Admin Operations Console`](../../product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
 
 ## User Story
 

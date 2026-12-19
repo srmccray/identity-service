@@ -59,5 +59,5 @@ curl -X POST -H "X-Admin-Key: $ADMIN_KEY" \
 Disabling a user immediately revokes active sessions and blocks password login, refresh token exchange, and `/oauth/authorize` until re-enabled (using the existing `users.is_active` column—no migration needed).
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0005](../../project/product/accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- **Governing PRD**: [PRD-0005](../../project/product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
 - **User Story**: [US-0017](../../project/user_stories/accepted/us-0017-admin-ops-console-dlq-replay-and-ed25519-key-rotation.md)

@@ -16,7 +16,7 @@ scenarios:
 # US-0016 — Downstream Integration Kit, Declarative Client Seeding, and Playwright E2E
 
 ## Governing PRD
-- [`PRD-0005: Lambda Container Images, Downstream Integration Kit & Admin Operations Console`](../../product/accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- [`PRD-0005: Lambda Container Images, Downstream Integration Kit & Admin Operations Console`](../../product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
 
 ## User Story
 

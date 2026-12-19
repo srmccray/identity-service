@@ -1,7 +1,7 @@
 ---
 id: '0041'
 title: Overlapping Ed25519 Key Rotation and Pruning CLI
-status: Refined
+status: Complete
 dependencies:
 - TASK-0005
 - TASK-0018

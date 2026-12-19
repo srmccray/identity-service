@@ -1,7 +1,7 @@
 ---
 id: '0035'
 title: GitHub Actions Node 24 Upgrades, Full Portal Tests, and GitHub Pages Docs
-status: Refined
+status: Complete
 dependencies:
 - TASK-0034
 governing_adrs:

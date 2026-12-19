@@ -1,7 +1,7 @@
 ---
 id: '0038'
 title: Playwright Headless Browser E2E Suite for Portal and OIDC Flows
-status: Refined
+status: Complete
 dependencies:
 - TASK-0035
 - TASK-0037

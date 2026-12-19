@@ -1,7 +1,7 @@
 ---
 id: '0042'
 title: Hosted Admin Operations Console Portal UI (/admin)
-status: Refined
+status: Complete
 dependencies:
 - TASK-0036
 - TASK-0039

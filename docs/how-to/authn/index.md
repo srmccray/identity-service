@@ -47,5 +47,5 @@ uv run python scripts/seed_clients.py \
 Re-run with `--apply` (with `IDENTITY_ADMIN_API_KEY` set) for idempotent creates and updates.
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0005](../../project/product/accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- **Governing PRD**: [PRD-0005](../../project/product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
 - **User Stories**: [US-0016](../../project/user_stories/accepted/us-0016-downstream-integration-kit-client-seeding-and-playwright-e2e.md), [US-0017](../../project/user_stories/accepted/us-0017-admin-ops-console-dlq-replay-and-ed25519-key-rotation.md)

@@ -1,7 +1,7 @@
 ---
 id: '0037'
 title: identity-client 0.2.0 Packaging and Reference Relying-Party App
-status: Refined
+status: Complete
 dependencies:
 - TASK-0028
 - TASK-0036
