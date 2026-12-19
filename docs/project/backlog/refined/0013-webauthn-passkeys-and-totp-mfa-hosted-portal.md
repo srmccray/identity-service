@@ -1,15 +1,16 @@
 ---
 id: '0013'
-title: WebAuthn Passkeys and TOTP MFA Step-Up in Hosted Portal
+title: RFC 6238 TOTP MFA Backend, Recovery Codes, and amr Propagation
 status: Refined
 dependencies:
 - TASK-0006
-- TASK-0008
 governing_adrs:
 - ADR-0002
 - ADR-0003
 - ADR-0006
+- ADR-0007
 - ADR-0013
+- ADR-0014
 - ADR-0015
 governing_prds:
 - PRD-0002
@@ -18,28 +19,30 @@ governing_stories:
 target_bc: authn
 ---
 
-# TASK-0013: WebAuthn Passkeys and TOTP MFA Step-Up in Hosted Portal
+# TASK-0013: RFC 6238 TOTP MFA Backend, Recovery Codes, and amr Propagation
 
 ## Summary
-Add phishing-resistant FIDO2/WebAuthn Passkeys (`/v1/auth/passkeys/register/*`, `/authenticate/*`) and RFC 6238 TOTP MFA + single-use recovery codes (`/v1/auth/mfa/totp/*`) to `src/authn/` and `portal/`, propagating `amr` (`pwd`, `otp`, `hwk`) claims into issued OIDC tokens so `movie-ranking` v2 and all connected apps inherit Passkey and MFA login with zero downstream code changes.
+Implement zero-dependency (Python stdlib `hmac`/`hashlib`/`struct`/`base64`) RFC 6238 TOTP MFA in `src/authn/` with Alembic migration `0007_authn_mfa_and_passkeys` (<= 32 chars): enrollment (`/v1/auth/mfa/totp/enroll`, `/confirm`), verification challenge (`/v1/auth/mfa/totp/verify`), single-use hashed recovery codes, Postgres-backed time-step replay prevention, factor disable/status endpoints, and `amr` (`pwd`, `otp`) claim propagation on issued `EdDSA` tokens.
 
 ## Definition of Done (Blackbox Frontdoor TDD)
-1. WebAuthn registration and assertion ceremonies store Postgres-backed challenges, verify origin/RP ID (`auth.stephenmccray.com`) and signature counters, and allow passwordless or second-factor sign-in.
-2. TOTP MFA enrollment issues recovery codes once, enforces step-up verification prior to minting full-assurance tokens, and prevents TOTP code replay within the same time step.
-3. Hosted Portal UI renders Passkey & MFA enrollment/challenge views seamlessly during OIDC login.
-4. Verified via `pytest-bdd` scenarios for `US-0009` and Hypothesis TOTP/counter replay tests (`<500` lines per file).
+1. Alembic revision `0007_authn_mfa_and_passkeys` (`<= 32` chars) creates TOTP, recovery code, and WebAuthn credential/challenge tables cleanly on SQLite and PostgreSQL 16.
+2. Enrollment returns the base32 secret and `otpauth://` URI once plus single-use recovery codes shown once (stored only as hashes).
+3. Verifying a valid TOTP code succeeds and mints/upgrades tokens containing `amr` with `"otp"`; replaying the same code in the same time step or supplying an invalid code returns `401 Unauthorized`.
+4. Consuming a recovery code works strictly once and rejects reuse with `401 Unauthorized`.
+5. Verified via `pytest-bdd` scenarios for `US-0009` and Hypothesis RFC 6238 window/replay tests (`<400` lines target per file).
 
 ## Acceptance Criteria
 
 ```gherkin
-Scenario: Complete Passkey or TOTP step-up in Hosted Portal and emit amr claims
-  Given a user with an enrolled TOTP factor or WebAuthn Passkey
-  When the user completes the challenge on auth.stephenmccray.com
-  Then the minted EdDSA token includes "amr" reflecting the verified factor and rejects replayed or invalid assertions with 401
+Scenario: Enroll and verify a TOTP MFA factor with replay protection and amr propagation
+  Given Elena enrolls and confirms a TOTP factor on her account
+  When Elena signs in and completes the TOTP challenge with a valid code
+  Then the issued EdDSA token includes "amr" containing "otp"
+  And replaying the same TOTP code or submitting an invalid code returns 401 Unauthorized
 ```
 
 ## Hypothesis Invariant Properties
-- `@given(...)`: Non-monotonic WebAuthn `sign_count` regressions and replayed TOTP time-step digests are strictly rejected.
+- `@given(...)`: RFC 6238 code generation is deterministic for `(secret, time_step)`, accepts only within the configured skew window, and strictly rejects any previously accepted time-step digest.
 
 ## Mutation Testing Scope
-- `src/authn/` TOTP window/replay validator and WebAuthn challenge/counter state machine (`>=80%` mutant kill target).
+- `src/authn/totp.py` RFC 6238 verifier, replay guard, and recovery-code consumer (`>=80%` mutant kill target under `mutmut`).

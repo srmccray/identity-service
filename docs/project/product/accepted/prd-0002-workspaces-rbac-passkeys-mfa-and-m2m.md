@@ -24,8 +24,8 @@ component: tenants
 
 ## What good looks like
 
-1. **Optional Shared Workspaces & Invitations (`tenants`)**:
-   - Users remain frictionless global principals by default and can optionally create workspaces (`POST /v1/workspaces`), invite/accept/remove members, and request workspace-scoped tokens without duplicating accounts.
+1. **Optional Shared Workspaces, Invitations & Portal Switcher (`tenants`, `portal`)**:
+   - Users remain frictionless global principals by default and can optionally create workspaces (`POST /v1/workspaces`), invite/accept/remove members, request workspace-scoped tokens, and switch between Personal and workspace contexts in the Hosted Portal without duplicating accounts.
 2. **Workspace & Application RBAC Policy Engine (`authz`)**:
    - Built-in (`owner`, `admin`, `editor`, `viewer`) and custom `resource:action` roles scoped per workspace or client application, embedded as compact JWT claims and queryable via `POST /v1/authz/evaluate`.
 3. **WebAuthn Passkeys & TOTP MFA in Hosted Portal (`authn`, `portal`)**:
@@ -55,7 +55,14 @@ component: tenants
 
 ## Implementing Backlog Tasks
 
-- `TASK-0011`: Optional Shared Workspaces, Single-Use Invitations, and Membership Isolation (`tenants`)
+- `TASK-0011`: Optional Shared Workspaces, Memberships, and Isolation (`tenants`)
+- `TASK-0027`: Workspace Single-Use Invitations, Audit Events, and Removal Webhooks (`tenants`)
 - `TASK-0012`: Workspace and Application RBAC Roles and Deterministic Policy Evaluation (`authz`)
-- `TASK-0013`: WebAuthn Passkeys and TOTP MFA Step-Up in Hosted Portal (`authn`)
-- `TASK-0014`: Scoped M2M Service Accounts, Rotatable API Keys, and Workspace Upstream OIDC Federation (`authn`)
+- `TASK-0028`: Workspace-Scoped JWT Claims and SDK Offline RBAC Verifier (`sdk`)
+- `TASK-0029`: Hosted Portal Workspace Switcher and Invitations UI (`portal`)
+- `TASK-0013`: RFC 6238 TOTP MFA Backend, Recovery Codes, and `amr` Propagation (`authn`)
+- `TASK-0030`: WebAuthn Passkeys Backend and `amr` Propagation (`authn`)
+- `TASK-0031`: Hosted Portal TOTP and Passkey Enrollment and Step-Up UI (`portal`)
+- `TASK-0014`: Scoped M2M Service Accounts and Rotatable API Keys (`authn`)
+- `TASK-0032`: Workspace Upstream Enterprise OIDC Federation (`authn`)
+- `TASK-0033`: Milestone 2 Diataxis Docs and End-to-End `PRD-0002` BDD Verification (`core`)
