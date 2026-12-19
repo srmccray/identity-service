@@ -40,10 +40,11 @@ class AuditPort(Protocol):
     ) -> Any: ...
 
 
-def _to_user_profile_dto(
+def to_user_profile_dto(
     user: UserModel,
     linked_identities: Sequence[LinkedIdentityModel],
 ) -> UserProfileDTO:
+    """Project a UserModel and its linked identities into a hash-free profile DTO."""
     return UserProfileDTO(
         id=user.id,
         email=user.email,
@@ -151,7 +152,7 @@ class IdentityService:
             subject_id=user.id,
             metadata={"method": "password"},
         )
-        return _to_user_profile_dto(user, ())
+        return to_user_profile_dto(user, ())
 
     async def authenticate_password(
         self,
@@ -220,7 +221,7 @@ class IdentityService:
             )
 
         await session.flush()
-        return _to_user_profile_dto(user, user.linked_identities)
+        return to_user_profile_dto(user, user.linked_identities)
 
     async def get_user_profile(
         self,
@@ -237,7 +238,7 @@ class IdentityService:
         user = (await session.execute(stmt)).scalar_one_or_none()
         if user is None or not user.is_active:
             raise NotFoundError("User account was not found.")
-        return _to_user_profile_dto(user, user.linked_identities)
+        return to_user_profile_dto(user, user.linked_identities)
 
     async def import_v1_users(
         self,
