@@ -2,21 +2,73 @@
 title: "Python & FastAPI Resource-Server SDK How-To Guides"
 bounded_context: "sdk"
 quadrant: "how-to"
-status: "Draft"
-governing_prd: "PRD-0005"
-governing_story: "US-0071"
+status: "Accepted"
+governing_prd: "PRD-0001"
+governing_story: "US-0005"
 ---
 
-# Python & FastAPI Resource-Server SDK How-To Guides
+# Python & FastAPI Resource-Server SDK (`identity-client`)
 
-Practical, goal-oriented recipes for the **Python & FastAPI Resource-Server SDK** bounded context (`sdk`).
+Integrate downstream FastAPI services (such as `movie-ranking` v2) with `identity-service` (`https://auth.stephenmccray.com`) using **zero database queries per API request** and **signed `user.deleted` lifecycle webhooks**.
 
-## Operational Guides
+## 1. Zero-DB Token Verification (`CurrentPrincipal`)
 
-Find operational recipes and workflows for configuring and maintaining Python & FastAPI Resource-Server SDK.
+```python
+from fastapi import Depends, FastAPI
+from identity_client import (
+    IdentityClientConfig,
+    JWKSClient,
+    JWTVerifier,
+    Principal,
+    create_principal_dependency,
+)
 
-👉 **[Explore Python & FastAPI Resource-Server SDK in Interactive 2D Visualizer](../../visualizer/?focus=sdk#tab=canvas&focus=sdk)**
+config = IdentityClientConfig(
+    issuer="https://auth.stephenmccray.com",
+    audience="movie-ranking-web",
+)
+jwks_client = JWKSClient(config)
+verifier = JWTVerifier(config, jwks_client=jwks_client)
+CurrentPrincipal = create_principal_dependency(verifier)
 
-## Specifications & Requirements
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
-- **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)
+app = FastAPI()
+
+@app.get("/api/v1/rankings/")
+async def list_rankings(principal: Principal = Depends(CurrentPrincipal)) -> dict[str, str]:
+    return {"user_id": principal.sub, "email": principal.email or ""}
+```
+
+- `JWKSClient` caches `/.well-known/jwks.json` in memory (`cache_ttl_seconds=300`) and performs a single-flight refresh on unknown `kid` rotation gated by `refresh_cooldown_seconds`.
+- `JWTVerifier` enforces `alg == "EdDSA"`, `iss`, `aud`, and `exp` offline with zero SQL queries.
+
+## 2. Handling Signed `user.deleted` Webhooks
+
+```python
+from fastapi import Header, HTTPException, Request
+from identity_client import WebhookVerificationError, verify_webhook_signature
+
+@app.post("/webhooks/identity")
+async def on_identity_webhook(
+    request: Request,
+    x_identity_signature: str = Header(...),
+) -> dict[str, bool]:
+    body = await request.body()
+    try:
+        event = verify_webhook_signature(
+            webhook_secret,
+            body,
+            x_identity_signature,
+            tolerance_seconds=300,
+        )
+    except WebhookVerificationError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+
+    if event.event_type == "user.deleted":
+        deleted_user_id = event.data["sub"]
+        # Delete rankings/watches owned by deleted_user_id
+    return {"ok": True}
+```
+
+## Specifications & Traceability
+- **Governing PRD**: [PRD-0001](../../project/product/accepted/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
+- **User Story**: [US-0005](../../project/user_stories/accepted/us-0005-zero-db-jwks-and-webhook-verification-fastapi-sdk.md)
