@@ -10,8 +10,14 @@ import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
 import { createGitHubDeployRole } from "./deploy-role";
-import { attachAliasRecords, resolveCustomDomain } from "./domain";
+import {
+  AUTH_ROUTE_THROTTLES,
+  SPA_REWRITE_CODE,
+  createEdgeRouting,
+} from "./edge-routing";
 import { ApiMonitoring } from "./monitoring";
+
+export { AUTH_ROUTE_THROTTLES, SPA_REWRITE_CODE };
 
 export interface IdentityServiceStackProps extends cdk.StackProps {
   stage?: string;
@@ -27,27 +33,53 @@ export interface IdentityServiceStackProps extends cdk.StackProps {
   reservedConcurrentExecutions?: number;
 }
 
-export const AUTH_ROUTE_THROTTLES: Record<
-  string,
-  { rateLimit: number; burstLimit: number }
-> = {
-  "POST /v1/auth/login": { rateLimit: 5, burstLimit: 10 },
-  "POST /v1/auth/password-reset/request": { rateLimit: 2, burstLimit: 5 },
-  "POST /oauth/token": { rateLimit: 10, burstLimit: 20 },
-  "GET /v1/auth/google/login": { rateLimit: 5, burstLimit: 10 },
-  "GET /v1/auth/google/callback": { rateLimit: 5, burstLimit: 10 },
-};
-
-export const SPA_REWRITE_CODE = [
-  "function handler(event) {",
-  "  var request = event.request;",
-  "  var uri = request.uri;",
-  "  if (uri === '/' || uri.indexOf('.') === -1) {",
-  "    request.uri = '/index.html';",
-  "  }",
-  "  return request;",
-  "}",
-].join("\n");
+const DOCKER_ASSET_EXCLUDES = [
+  "portal",
+  "portal/**",
+  "infra",
+  "infra/**",
+  "infra/.cdk.out",
+  "infra/.cdk.out/**",
+  "infra/node_modules",
+  "infra/node_modules/**",
+  "tests",
+  "tests/**",
+  "docs",
+  "docs/**",
+  "site",
+  "site/**",
+  "dist",
+  "dist/**",
+  "examples",
+  "examples/**",
+  "config",
+  "config/**",
+  "node_modules",
+  "node_modules/**",
+  ".venv",
+  ".venv/**",
+  ".worktrees",
+  ".worktrees/**",
+  ".git",
+  ".git/**",
+  ".specops",
+  ".specops/**",
+  ".spec-ops",
+  ".spec-ops/**",
+  ".pytest_cache",
+  ".pytest_cache/**",
+  ".hypothesis",
+  ".hypothesis/**",
+  ".mutmut-cache",
+  ".mutmut-cache/**",
+  ".cdk.out",
+  ".cdk.out/**",
+  ".neon",
+  "*.md",
+  ".env*",
+  "**/__pycache__",
+  "**/__pycache__/**",
+];
 
 export class IdentityServiceStack extends cdk.Stack {
   public readonly portalBucket: s3.Bucket;
@@ -96,53 +128,7 @@ export class IdentityServiceStack extends cdk.Stack {
         path.join(__dirname, "../.."),
         {
           platform: ecr_assets.Platform.LINUX_ARM64,
-          exclude: [
-            "portal",
-            "portal/**",
-            "infra",
-            "infra/**",
-            "infra/.cdk.out",
-            "infra/.cdk.out/**",
-            "infra/node_modules",
-            "infra/node_modules/**",
-            "tests",
-            "tests/**",
-            "docs",
-            "docs/**",
-            "site",
-            "site/**",
-            "dist",
-            "dist/**",
-            "examples",
-            "examples/**",
-            "config",
-            "config/**",
-            "node_modules",
-            "node_modules/**",
-            ".venv",
-            ".venv/**",
-            ".worktrees",
-            ".worktrees/**",
-            ".git",
-            ".git/**",
-            ".specops",
-            ".specops/**",
-            ".spec-ops",
-            ".spec-ops/**",
-            ".pytest_cache",
-            ".pytest_cache/**",
-            ".hypothesis",
-            ".hypothesis/**",
-            ".mutmut-cache",
-            ".mutmut-cache/**",
-            ".cdk.out",
-            ".cdk.out/**",
-            ".neon",
-            "*.md",
-            ".env*",
-            "**/__pycache__",
-            "**/__pycache__/**",
-          ],
+          exclude: DOCKER_ASSET_EXCLUDES,
         }
       ),
       environment: {
@@ -171,9 +157,7 @@ export class IdentityServiceStack extends cdk.Stack {
       new iam.PolicyStatement({
         effect: iam.Effect.ALLOW,
         actions: ["ses:SendEmail", "ses:SendRawEmail"],
-        resources: [
-          `arn:aws:ses:${this.region}:${this.account}:identity/*`,
-        ],
+        resources: [`arn:aws:ses:${this.region}:${this.account}:identity/*`],
       })
     );
     this.apiRepository.grantPull(this.apiFunction);
@@ -194,136 +178,17 @@ export class IdentityServiceStack extends cdk.Stack {
       version: this.apiFunction.currentVersion,
     });
 
-    const lambdaIntegration = new cdk.aws_apigatewayv2_integrations.HttpLambdaIntegration(
-      "LambdaIntegration",
-      this.liveAlias
-    );
-    this.httpApi = new apigatewayv2.HttpApi(this, "HttpApi", {
-      apiName: `identity-service-api${nameSuffix}`,
-      corsPreflight: undefined,
-      defaultIntegration: lambdaIntegration,
-    });
-
-    const throttledRoutes: apigatewayv2.HttpRoute[] = [];
-    for (const routeKey of Object.keys(AUTH_ROUTE_THROTTLES)) {
-      const [methodName, routePath] = routeKey.split(" ", 2);
-      const httpMethod =
-        apigatewayv2.HttpMethod[
-          methodName as keyof typeof apigatewayv2.HttpMethod
-        ];
-      throttledRoutes.push(
-        ...this.httpApi.addRoutes({
-          path: routePath,
-          methods: [httpMethod],
-          integration: lambdaIntegration,
-        })
-      );
-    }
-
-    const defaultStage = this.httpApi.defaultStage?.node
-      .defaultChild as apigatewayv2.CfnStage;
-    if (defaultStage) {
-      for (const route of throttledRoutes) {
-        const cfnRoute = route.node.defaultChild as cdk.CfnResource;
-        if (cfnRoute) {
-          defaultStage.addDependency(cfnRoute);
-        }
-      }
-      defaultStage.defaultRouteSettings = {
-        throttlingRateLimit: 100,
-        throttlingBurstLimit: 200,
-      };
-      defaultStage.routeSettings = Object.fromEntries(
-        Object.entries(AUTH_ROUTE_THROTTLES).map(([routeKey, limits]) => [
-          routeKey,
-          {
-            ThrottlingRateLimit: limits.rateLimit,
-            ThrottlingBurstLimit: limits.burstLimit,
-          },
-        ])
-      );
-    }
-
-    const oac = new cloudfront.S3OriginAccessControl(this, "PortalOAC", {
-      signing: cloudfront.Signing.SIGV4_ALWAYS,
-    });
-    const portalOrigin = cdk.aws_cloudfront_origins.S3BucketOrigin.withOriginAccessControl(
-      this.portalBucket,
-      { originAccessControl: oac }
-    );
-    const apiOrigin = new cdk.aws_cloudfront_origins.HttpOrigin(
-      `${this.httpApi.httpApiId}.execute-api.${this.region}.amazonaws.com`
-    );
-
-    const spaRewriteFn = new cloudfront.Function(this, "SpaRewriteFunction", {
-      code: cloudfront.FunctionCode.fromInline(SPA_REWRITE_CODE),
-    });
-
-    const jwksCachePolicy = new cloudfront.CachePolicy(
-      this,
-      "JwksEdgeCachePolicy",
-      {
-        minTtl: cdk.Duration.seconds(60),
-        defaultTtl: cdk.Duration.seconds(300),
-        maxTtl: cdk.Duration.seconds(3600),
-        enableAcceptEncodingGzip: true,
-        enableAcceptEncodingBrotli: true,
-      }
-    );
-
-    const uncachedApiBehavior: cloudfront.BehaviorOptions = {
-      origin: apiOrigin,
-      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-      allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
-      cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
-      originRequestPolicy:
-        cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
-    };
-
-    const domainRouting = resolveCustomDomain(this, {
+    const edge = createEdgeRouting(this, {
+      nameSuffix,
       domainName: props.domainName,
       hostedZoneName: props.hostedZoneName,
       certificateArn: props.certificateArn,
       hostedZoneId: props.hostedZoneId,
+      portalBucket: this.portalBucket,
+      liveAlias: this.liveAlias,
     });
-
-    this.distribution = new cloudfront.Distribution(this, "Distribution", {
-      defaultRootObject: "index.html",
-      domainNames: domainRouting.domainNames,
-      certificate: domainRouting.certificate,
-      defaultBehavior: {
-        origin: portalOrigin,
-        viewerProtocolPolicy:
-          cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-        functionAssociations: [
-          {
-            function: spaRewriteFn,
-            eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
-          },
-        ],
-      },
-      additionalBehaviors: {
-        "/.well-known/*": {
-          origin: apiOrigin,
-          viewerProtocolPolicy:
-            cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-          allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD_OPTIONS,
-          cachePolicy: jwksCachePolicy,
-        },
-        "/v1/*": uncachedApiBehavior,
-        "/oauth/*": uncachedApiBehavior,
-        "/healthz": uncachedApiBehavior,
-        "/openapi.json": uncachedApiBehavior,
-      },
-    });
-
-    attachAliasRecords(
-      this,
-      this.distribution,
-      props.domainName,
-      domainRouting.hostedZone
-    );
+    this.httpApi = edge.httpApi;
+    this.distribution = edge.distribution;
 
     const deployRole = createGitHubDeployRole(this, {
       stage,

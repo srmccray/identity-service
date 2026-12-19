@@ -31,6 +31,9 @@ def given_cdk_sources(go_live_bdd: dict[str, Any]) -> None:
     go_live_bdd["stack_ts"] = (
         REPO_ROOT / "infra" / "lib" / "identity-service-stack.ts"
     ).read_text(encoding="utf-8")
+    go_live_bdd["edge_ts"] = (
+        REPO_ROOT / "infra" / "lib" / "edge-routing.ts"
+    ).read_text(encoding="utf-8")
     go_live_bdd["domain_ts"] = (
         REPO_ROOT / "infra" / "lib" / "domain.ts"
     ).read_text(encoding="utf-8")
@@ -53,9 +56,10 @@ def when_run_cdk_node_tests(go_live_bdd: dict[str, Any]) -> None:
 )
 def then_cdk_custom_domain_verified(go_live_bdd: dict[str, Any]) -> None:
     stack_ts: str = go_live_bdd["stack_ts"]
+    edge_ts: str = go_live_bdd["edge_ts"]
     domain_ts: str = go_live_bdd["domain_ts"]
-    assert "domainNames: domainRouting.domainNames" in stack_ts
-    assert "certificate: domainRouting.certificate" in stack_ts
+    assert "domainNames: domainRouting.domainNames" in edge_ts
+    assert "certificate: domainRouting.certificate" in edge_ts
     assert "ses:SendEmail" in stack_ts
     assert "ARecord" in domain_ts
     assert "AaaaRecord" in domain_ts
