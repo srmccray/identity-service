@@ -1,7 +1,7 @@
 ---
 id: '0007'
 title: Google OIDC Social Sign-In and Browser-Bound Account Linking and Safe Unlinking
-status: Refined
+status: Complete
 dependencies:
 - TASK-0006
 governing_adrs:

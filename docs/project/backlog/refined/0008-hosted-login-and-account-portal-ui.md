@@ -1,20 +1,20 @@
 ---
-id: '0008'
-title: Hosted Login and Account Portal UI (auth.stephenmccray.com) with Per-Client Branding
-status: Proposed
-created: 2026-12-17
+id: 0008
+title: Hosted Login and Account Portal UI (auth.stephenmccray.com) with Per-Client
+  Branding
+status: Refined
 dependencies:
-  - TASK-0006
-  - TASK-0007
+- TASK-0006
+- TASK-0007
 governing_adrs:
-  - ADR-0002
-  - ADR-0003
-  - ADR-0006
-  - ADR-0013
+- ADR-0002
+- ADR-0003
+- ADR-0006
+- ADR-0013
 governing_prds:
-  - PRD-0001
+- PRD-0001
 governing_stories:
-  - US-0004
+- US-0004
 target_bc: portal
 ---
 
