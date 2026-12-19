@@ -1,0 +1,79 @@
+name: Deploy Identity Service (AWS Serverless)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  test-and-verify:
+    name: Test & SpecOps Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+          enable-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Python dependencies
+        run: uv sync --locked
+      - name: Run Python test suite
+        run: uv run pytest
+      - name: Run Portal & Infra Node tests
+        run: node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs
+      - name: Verify deterministic OpenAPI export
+        run: uv run python scripts/export_openapi.py --out /tmp/openapi.json
+
+  deploy:
+    name: Deploy Portal & Lambda
+    needs: test-and-verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Sync Hosted Portal to S3
+        run: |
+          aws s3 sync portal/ "s3://${{ secrets.S3_BUCKET_NAME }}/" \
+            --exclude "tests/*" --exclude "*.html" \
+            --cache-control "public,max-age=31536000,immutable" --delete
+          aws s3 cp portal/index.html "s3://${{ secrets.S3_BUCKET_NAME }}/index.html" \
+            --cache-control "public,max-age=300"
+      - name: Package ARM64 Lambda artifact
+        run: |
+          mkdir -p package
+          docker run --rm --entrypoint "" \
+            -v "$(pwd)":/var/task -v "$(pwd)/package":/opt/package \
+            --platform linux/arm64 \
+            public.ecr.aws/lambda/python:3.13 \
+            bash -c "pip install --no-cache-dir /var/task/packages/identity-client /var/task -t /opt/package && cp /var/task/lambda_handler.py /opt/package/"
+          cd package && zip -qr ../lambda.zip .
+      - name: Update Lambda function code
+        run: |
+          aws lambda update-function-code \
+            --function-name "${{ secrets.LAMBDA_FUNCTION_NAME }}" \
+            --zip-file fileb://lambda.zip \
+            --publish
+          aws lambda wait function-updated \
+            --function-name "${{ secrets.LAMBDA_FUNCTION_NAME }}"
+      - name: Invalidate CloudFront distribution
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/*"

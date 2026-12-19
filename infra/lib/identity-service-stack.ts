@@ -1,0 +1,259 @@
+import * as path from "node:path";
+import * as cdk from "aws-cdk-lib";
+import * as apigatewayv2 from "aws-cdk-lib/aws-apigatewayv2";
+import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
+import * as iam from "aws-cdk-lib/aws-iam";
+import * as lambda from "aws-cdk-lib/aws-lambda";
+import * as logs from "aws-cdk-lib/aws-logs";
+import * as s3 from "aws-cdk-lib/aws-s3";
+import { Construct } from "constructs";
+import { ApiMonitoring } from "./monitoring";
+
+export interface IdentityServiceStackProps extends cdk.StackProps {
+  domainName: string;
+  hostedZoneName: string;
+  githubRepo: string;
+  allowedAppOrigins: string[];
+  ssmParameterPrefix: string;
+  alertEmail?: string;
+}
+
+export const AUTH_ROUTE_THROTTLES: Record<
+  string,
+  { rateLimit: number; burstLimit: number }
+> = {
+  "POST /v1/auth/login": { rateLimit: 5, burstLimit: 10 },
+  "POST /v1/auth/password-reset/request": { rateLimit: 2, burstLimit: 5 },
+  "POST /oauth/token": { rateLimit: 10, burstLimit: 20 },
+  "GET /v1/auth/google/login": { rateLimit: 5, burstLimit: 10 },
+  "GET /v1/auth/google/callback": { rateLimit: 5, burstLimit: 10 },
+};
+
+export const SPA_REWRITE_CODE = [
+  "function handler(event) {",
+  "  var request = event.request;",
+  "  var uri = request.uri;",
+  "  if (uri === '/' || uri.indexOf('.') === -1) {",
+  "    request.uri = '/index.html';",
+  "  }",
+  "  return request;",
+  "}",
+].join("\n");
+
+export class IdentityServiceStack extends cdk.Stack {
+  public readonly portalBucket: s3.Bucket;
+  public readonly apiFunction: lambda.Function;
+  public readonly httpApi: apigatewayv2.HttpApi;
+  public readonly distribution: cloudfront.Distribution;
+
+  constructor(scope: Construct, id: string, props: IdentityServiceStackProps) {
+    super(scope, id, props);
+
+    this.portalBucket = new s3.Bucket(this, "PortalBucket", {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+
+    this.apiFunction = new lambda.Function(this, "ApiFunction", {
+      functionName: "identity-service-api",
+      runtime: lambda.Runtime.PYTHON_3_13,
+      architecture: lambda.Architecture.ARM_64,
+      handler: "lambda_handler.handler",
+      memorySize: 256,
+      timeout: cdk.Duration.seconds(30),
+      tracing: lambda.Tracing.ACTIVE,
+      logRetention: logs.RetentionDays.ONE_MONTH,
+      reservedConcurrentExecutions: 10,
+      code: lambda.Code.fromAsset(path.join(__dirname, "../.."), {
+        exclude: [
+          "portal/**",
+          "infra/**",
+          "tests/**",
+          "docs/**",
+          ".venv/**",
+          ".worktrees/**",
+          ".git/**",
+          "*.md",
+          ".env*",
+        ],
+      }),
+      environment: {
+        SSM_PARAMETER_PREFIX: props.ssmParameterPrefix,
+        USE_NULL_POOL: "true",
+        COOKIE_SECURE: "true",
+        ISSUER: `https://${props.domainName}`,
+        CORS_ORIGINS: JSON.stringify(props.allowedAppOrigins),
+      },
+    });
+
+    const cleanPrefix = props.ssmParameterPrefix.replace(/^\/+|\/+$/g, "");
+    this.apiFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        effect: iam.Effect.ALLOW,
+        actions: ["ssm:GetParametersByPath", "ssm:GetParameters"],
+        resources: [
+          `arn:aws:ssm:${this.region}:${this.account}:parameter/${cleanPrefix}/*`,
+        ],
+      })
+    );
+
+    const lambdaIntegration = new cdk.aws_apigatewayv2_integrations.HttpLambdaIntegration(
+      "LambdaIntegration",
+      this.apiFunction
+    );
+    this.httpApi = new apigatewayv2.HttpApi(this, "HttpApi", {
+      apiName: "identity-service-api",
+      corsPreflight: undefined,
+      defaultIntegration: lambdaIntegration,
+    });
+
+    const defaultStage = this.httpApi.defaultStage?.node
+      .defaultChild as apigatewayv2.CfnStage;
+    if (defaultStage) {
+      defaultStage.defaultRouteSettings = {
+        throttlingRateLimit: 100,
+        throttlingBurstLimit: 200,
+      };
+      defaultStage.routeSettings = Object.fromEntries(
+        Object.entries(AUTH_ROUTE_THROTTLES).map(([routeKey, limits]) => [
+          routeKey,
+          {
+            throttlingRateLimit: limits.rateLimit,
+            throttlingBurstLimit: limits.burstLimit,
+          },
+        ])
+      );
+    }
+
+    const oac = new cloudfront.S3OriginAccessControl(this, "PortalOAC", {
+      signing: cloudfront.Signing.SIGV4_ALWAYS,
+    });
+    const portalOrigin = cdk.aws_cloudfront_origins.S3BucketOrigin.withOriginAccessControl(
+      this.portalBucket,
+      { originAccessControl: oac }
+    );
+    const apiOrigin = new cdk.aws_cloudfront_origins.HttpOrigin(
+      `${this.httpApi.httpApiId}.execute-api.${this.region}.amazonaws.com`
+    );
+
+    const spaRewriteFn = new cloudfront.Function(this, "SpaRewriteFunction", {
+      code: cloudfront.FunctionCode.fromInline(SPA_REWRITE_CODE),
+    });
+
+    const jwksCachePolicy = new cloudfront.CachePolicy(
+      this,
+      "JwksEdgeCachePolicy",
+      {
+        minTtl: cdk.Duration.seconds(60),
+        defaultTtl: cdk.Duration.seconds(300),
+        maxTtl: cdk.Duration.seconds(3600),
+        enableAcceptEncodingGzip: true,
+        enableAcceptEncodingBrotli: true,
+      }
+    );
+
+    const uncachedApiBehavior: cloudfront.BehaviorOptions = {
+      origin: apiOrigin,
+      viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+      allowedMethods: cloudfront.AllowedMethods.ALLOW_ALL,
+      cachePolicy: cloudfront.CachePolicy.CACHING_DISABLED,
+      originRequestPolicy:
+        cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+    };
+
+    this.distribution = new cloudfront.Distribution(this, "Distribution", {
+      defaultRootObject: "index.html",
+      defaultBehavior: {
+        origin: portalOrigin,
+        viewerProtocolPolicy:
+          cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        functionAssociations: [
+          {
+            function: spaRewriteFn,
+            eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
+          },
+        ],
+      },
+      additionalBehaviors: {
+        "/.well-known/*": {
+          origin: apiOrigin,
+          viewerProtocolPolicy:
+            cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          allowedMethods: cloudfront.AllowedMethods.ALLOW_GET_HEAD_OPTIONS,
+          cachePolicy: jwksCachePolicy,
+        },
+        "/v1/*": uncachedApiBehavior,
+        "/oauth/*": uncachedApiBehavior,
+        "/healthz": uncachedApiBehavior,
+        "/openapi.json": uncachedApiBehavior,
+      },
+    });
+
+    const githubOidcProvider =
+      iam.OpenIdConnectProvider.fromOpenIdConnectProviderArn(
+        this,
+        "GitHubOidcProvider",
+        `arn:aws:iam::${this.account}:oidc-provider/token.actions.githubusercontent.com`
+      );
+
+    const deployRole = new iam.Role(this, "GitHubActionsDeployRole", {
+      roleName: "identity-service-deploy",
+      assumedBy: new iam.FederatedPrincipal(
+        githubOidcProvider.openIdConnectProviderArn,
+        {
+          StringEquals: {
+            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          },
+          StringLike: {
+            "token.actions.githubusercontent.com:sub": `repo:${props.githubRepo}:*`,
+          },
+        },
+        "sts:AssumeRoleWithWebIdentity"
+      ),
+    });
+    this.portalBucket.grantReadWrite(deployRole);
+    deployRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ["cloudfront:CreateInvalidation"],
+        resources: [
+          `arn:aws:cloudfront::${this.account}:distribution/${this.distribution.distributionId}`,
+        ],
+      })
+    );
+    deployRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: [
+          "lambda:UpdateFunctionCode",
+          "lambda:GetFunction",
+          "lambda:GetFunctionConfiguration",
+        ],
+        resources: [this.apiFunction.functionArn],
+      })
+    );
+
+    new ApiMonitoring(this, "Monitoring", {
+      apiFunction: this.apiFunction,
+      httpApi: this.httpApi,
+      alertEmail: props.alertEmail,
+    });
+
+    new cdk.CfnOutput(this, "PortalBucketName", {
+      value: this.portalBucket.bucketName,
+    });
+    new cdk.CfnOutput(this, "DistributionId", {
+      value: this.distribution.distributionId,
+    });
+    new cdk.CfnOutput(this, "LambdaFunctionName", {
+      value: this.apiFunction.functionName,
+    });
+    new cdk.CfnOutput(this, "HttpApiUrl", {
+      value: this.httpApi.apiEndpoint,
+    });
+    new cdk.CfnOutput(this, "DeployRoleArn", {
+      value: deployRole.roleArn,
+    });
+  }
+}
