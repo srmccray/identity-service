@@ -8,6 +8,11 @@ Deliver everything required to run `auth.stephenmccray.com` on AWS serverless in
 - **Hosted Login & Account Portal (`portal`)**: S3/CloudFront web UI at `auth.stephenmccray.com` (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/account`) with per-client app branding (*"Sign in to Movie Ranking"*).
 - **Downstream FastAPI SDK & AWS CDK Stack (`sdk`, `infra`)**: Installable `identity-client` Python package (`CurrentPrincipal` offline JWKS verifier + webhook signature verifier) and AWS CDK serverless stack (CloudFront + S3 OAC + edge-cached `/.well-known/*` + HTTP API + ARM64 Python 3.13 Lambda + SSM SecureString).
 
+## Milestone 1b: Production Go-Live on `auth.stephenmccray.com` & Automated CI/CD Pipeline (`PRD-0003`)
+Harden AWS deployment automation, custom domain TLS, SES email delivery, and SSM parameter bootstrapping so merging to `main` deploys cleanly to `https://auth.stephenmccray.com`:
+- **Production SES Email Wiring (`identity`)**: Auto-select `SESEmailSender` when `SES_SOURCE_EMAIL` is set and format clickable `{issuer}/reset-password?token=...` reset links.
+- **Custom Domain TLS, Route 53 & CI/CD Automation (`infra`)**: CloudFront custom domain + ACM certificate + optional Route 53 Alias records, offline UV workspace Lambda packaging (`identity-client`), automated Alembic migrations, and dry-runnable SSM bootstrap + Go-Live runbook.
+
 ## Milestone 2: Shared Workspaces/Groups, RBAC, Passkeys/MFA & M2M Credentials (`PRD-0002`)
 Expand `auth.stephenmccray.com` with collaborative workspaces and step-up authentication—automatically inherited by `movie-ranking` v2 and future apps:
 - **Optional Workspaces & Memberships (`tenants`)**: Create/manage shared workspaces/groups (e.g., Household Watchlist, Movie Club, B2B Org), member invitations, and workspace context switching without forcing org creation on personal users.
