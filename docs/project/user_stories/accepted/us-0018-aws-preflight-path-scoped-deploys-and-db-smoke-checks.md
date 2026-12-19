@@ -16,7 +16,7 @@ scenarios:
 # US-0018 — AWS Preflight, Path-Scoped Deploys, and DB-Aware Smoke Checks
 
 ## Governing PRD
-- [`PRD-0006: Autonomous Delivery Hardening, AWS Preflight & Quality Gates`](../../product/accepted/prd-0006-autonomous-delivery-hardening-and-aws-preflight.md)
+- [`PRD-0006: Autonomous Delivery Hardening, AWS Preflight & Quality Gates`](../../product/shipped/prd-0006-autonomous-delivery-hardening-and-aws-preflight.md)
 
 ## User Story
 

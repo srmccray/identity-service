@@ -47,3 +47,5 @@ Close the remaining AWS control-plane, quality-gate, and operational-hygiene gap
 - Milestone completion date: 2026-12-19 (Horizon closed for PRD-0002 — Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials — Complete with 100% delivery).
 
 - Milestone completion date: 2026-12-19 (Horizon closed for PRD-0005 — Lambda Container Images, Downstream Integration Kit & Admin Operations Console — Complete with 100% delivery).
+
+- Milestone completion date: 2026-12-19 (Horizon closed for PRD-0006 — Autonomous Delivery Hardening, AWS Preflight & Quality Gates — Complete with 100% delivery).

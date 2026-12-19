@@ -1,7 +1,8 @@
 ---
 id: '0006'
 title: Autonomous Delivery Hardening, AWS Preflight & Quality Gates
-status: Accepted
+status: Shipped
+shipped_date: 2026-12-19
 created: 2026-12-19
 target_persona: Devon, Priya
 component: infra

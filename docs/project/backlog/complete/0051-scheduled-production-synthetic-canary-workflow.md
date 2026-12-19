@@ -1,7 +1,7 @@
 ---
 id: '0051'
 title: Scheduled Production Synthetic Canary Workflow
-status: Refined
+status: Complete
 dependencies:
 - TASK-0044
 governing_adrs:

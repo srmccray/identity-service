@@ -1,7 +1,7 @@
 ---
 id: '0050'
 title: Proactive Modular Decomposition of Near-Limit Modules
-status: Refined
+status: Complete
 dependencies:
 - TASK-0036
 - TASK-0034

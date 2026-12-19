@@ -1,7 +1,7 @@
 ---
 id: '0048'
 title: Automated mutmut Mutation Testing CI Gate
-status: Refined
+status: Complete
 dependencies:
 - TASK-0047
 governing_adrs:

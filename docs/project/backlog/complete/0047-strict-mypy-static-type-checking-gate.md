@@ -1,7 +1,7 @@
 ---
 id: '0047'
 title: Strict mypy Static Type Checking Gate
-status: Refined
+status: Complete
 dependencies:
 - TASK-0023
 governing_adrs:

@@ -1,7 +1,7 @@
 ---
 id: '0052'
 title: Small-PR Governance, Hardening Diataxis Docs, and M3b BDD Capstone
-status: Refined
+status: Complete
 dependencies:
 - TASK-0046
 - TASK-0048
