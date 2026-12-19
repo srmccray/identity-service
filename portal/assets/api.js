@@ -1,3 +1,4 @@
+import { createMilestone2Api } from "./api_m2.js";
 import { readCsrfToken } from "./security.js";
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -105,5 +106,6 @@ export function createPortalApi({
         method: "DELETE",
       }),
     deleteAccount: () => request("/v1/users/me", { method: "DELETE" }),
+    ...createMilestone2Api(request),
   };
 }
