@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import sys
 from pathlib import Path
+from typing import Any
 
 from mangum import Mangum
 
@@ -13,5 +15,16 @@ if str(_SRC_DIR) not in sys.path:
 
 from core.app import app  # noqa: E402
 
-handler = Mangum(app, lifespan="off")
+_mangum = Mangum(app, lifespan="off")
+
+
+def handler(event: dict[str, Any], context: Any) -> Any:
+    """Invoke the Mangum ASGI adapter, ensuring a Python 3.13 thread event loop exists."""
+    try:
+        asyncio.get_event_loop()
+    except RuntimeError:
+        asyncio.set_event_loop(asyncio.new_event_loop())
+    return _mangum(event, context)
+
+
 lambda_handler = handler

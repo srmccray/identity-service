@@ -1,0 +1,20 @@
+{
+  "name": "identity-service-infra",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/stack.test.mjs",
+    "synth": "npx cdk synth",
+    "diff": "npx cdk diff",
+    "deploy": "npx cdk deploy"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.170.0",
+    "constructs": "^10.4.2"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.170.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.2"
+  }
+}
