@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime, timezone
 from typing import Any, Protocol, runtime_checkable
+from urllib.parse import urlencode
 
 import boto3
 
@@ -48,12 +49,42 @@ class InMemoryEmailSender:
         )
 
 
+def build_password_reset_link(issuer: str, reset_token: str) -> str:
+    """Build a URL-encoded Hosted Portal password reset link for the given issuer."""
+    base = issuer.strip().rstrip("/")
+    query = urlencode({"token": reset_token})
+    return f"{base}/reset-password?{query}"
+
+
+def build_password_reset_message(
+    *,
+    issuer: str,
+    reset_token: str,
+    expires_in_minutes: int,
+) -> tuple[str, str]:
+    """Return the subject and plain-text body for a password reset notification."""
+    reset_link = build_password_reset_link(issuer, reset_token)
+    subject = "Reset your password"
+    body = (
+        f"Reset your password within {expires_in_minutes} minutes by visiting:\n"
+        f"{reset_link}\n\n"
+        f"If the link does not open, use this single-use token: {reset_token}"
+    )
+    return subject, body
+
+
 class SESEmailSender:
     """AWS SES email adapter for sending password reset notifications."""
 
-    def __init__(self, region_name: str, source_email: str) -> None:
+    def __init__(
+        self,
+        region_name: str,
+        source_email: str,
+        issuer: str = "https://auth.stephenmccray.com",
+    ) -> None:
         self._region_name = region_name
         self._source_email = source_email
+        self._issuer = issuer
         self._client: Any | None = None
 
     def _get_client(self) -> Any:
@@ -69,21 +100,22 @@ class SESEmailSender:
         expires_in_minutes: int,
     ) -> None:
         client = self._get_client()
+        subject, body = build_password_reset_message(
+            issuer=self._issuer,
+            reset_token=reset_token,
+            expires_in_minutes=expires_in_minutes,
+        )
         client.send_email(
             Source=self._source_email,
             Destination={"ToAddresses": [to_email]},
             Message={
                 "Subject": {
-                    "Data": "Reset your password",
+                    "Data": subject,
                     "Charset": "UTF-8",
                 },
                 "Body": {
                     "Text": {
-                        "Data": (
-                            "Use the following single-use token within "
-                            f"{expires_in_minutes} minutes to reset your password: "
-                            f"{reset_token}"
-                        ),
+                        "Data": body,
                         "Charset": "UTF-8",
                     }
                 },
