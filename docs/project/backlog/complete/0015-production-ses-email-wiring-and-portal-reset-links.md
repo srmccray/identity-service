@@ -1,7 +1,7 @@
 ---
 id: '0015'
 title: Production SES Email Wiring and Portal Reset Links
-status: Refined
+status: Complete
 dependencies:
 - TASK-0004
 governing_adrs:

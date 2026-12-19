@@ -15,7 +15,7 @@ scenarios:
 # US-0010 — Production SES Password Reset Email Delivery and Clickable Portal Links
 
 ## Governing PRD
-- [`PRD-0003: Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline`](../../product/accepted/prd-0003-auth-domain-go-live-and-cicd.md)
+- [`PRD-0003: Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline`](../../product/shipped/prd-0003-auth-domain-go-live-and-cicd.md)
 
 ## User Story
 

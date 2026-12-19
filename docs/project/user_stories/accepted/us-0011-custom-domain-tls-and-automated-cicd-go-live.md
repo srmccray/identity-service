@@ -16,7 +16,7 @@ scenarios:
 # US-0011 — Custom Domain TLS, Offline Workspace Packaging, and Automated CI/CD Go-Live
 
 ## Governing PRD
-- [`PRD-0003: Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline`](../../product/accepted/prd-0003-auth-domain-go-live-and-cicd.md)
+- [`PRD-0003: Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline`](../../product/shipped/prd-0003-auth-domain-go-live-and-cicd.md)
 
 ## User Story
 

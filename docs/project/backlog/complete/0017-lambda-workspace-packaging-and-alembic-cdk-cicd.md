@@ -1,7 +1,7 @@
 ---
 id: '0017'
 title: Offline-Workspace Lambda Packaging Script and Alembic + CDK CI/CD Pipeline
-status: Refined
+status: Complete
 dependencies:
 - TASK-0016
 governing_adrs:

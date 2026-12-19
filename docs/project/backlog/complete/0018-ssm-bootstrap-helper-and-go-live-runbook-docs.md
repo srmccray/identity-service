@@ -1,7 +1,7 @@
 ---
-id: '0018'
+id: 0018
 title: SSM Bootstrap Helper and Go-Live Runbook Documentation
-status: Refined
+status: Complete
 dependencies:
 - TASK-0015
 - TASK-0017

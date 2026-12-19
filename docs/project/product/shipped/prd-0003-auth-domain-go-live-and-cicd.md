@@ -1,7 +1,8 @@
 ---
 id: '0003'
 title: Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline
-status: Accepted
+status: Shipped
+shipped_date: 2026-12-18
 created: 2026-12-18
 target_persona: Devon, Elena
 component: infra

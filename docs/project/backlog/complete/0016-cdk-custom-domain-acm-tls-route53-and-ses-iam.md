@@ -1,7 +1,8 @@
 ---
 id: '0016'
-title: CDK Custom Domain, ACM TLS Certificate, Optional Route 53 Alias, and SES/CDK IAM
-status: Refined
+title: CDK Custom Domain, ACM TLS Certificate, Optional Route 53 Alias, and SES/CDK
+  IAM
+status: Complete
 dependencies:
 - TASK-0010
 governing_adrs:

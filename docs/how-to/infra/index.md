@@ -66,5 +66,5 @@ Once `AWS_DEPLOY_ROLE_ARN` is set, every push to `main` validates `uv lock --che
 2. Wait for the `/.well-known/jwks.json` CloudFront cache TTL (`60s`–`300s`); downstream `identity-client` verifiers refresh automatically on encountering the new `kid`.
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0003](../../project/product/accepted/prd-0003-auth-domain-go-live-and-cicd.md)
+- **Governing PRD**: [PRD-0003](../../project/product/shipped/prd-0003-auth-domain-go-live-and-cicd.md)
 - **User Story**: [US-0011](../../project/user_stories/accepted/us-0011-custom-domain-tls-and-automated-cicd-go-live.md)

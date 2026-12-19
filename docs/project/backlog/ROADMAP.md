@@ -21,3 +21,5 @@ Expand `auth.stephenmccray.com` with collaborative workspaces and step-up authen
 - **M2M Service Accounts & Upstream Enterprise OIDC (`authn`)**: OAuth2 Client Credentials + rotatable scoped API keys and generic upstream OIDC federation.
 
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0001 — Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration — Complete with 100% delivery).
+
+- Milestone completion date: 2026-12-18 (Horizon closed for PRD-0003 — Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline — Complete with 100% delivery).
