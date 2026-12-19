@@ -30,7 +30,7 @@ from core.database import check_db_ready, create_engine_and_sessionmaker, get_db
 from core.errors import UnauthorizedError, register_exception_handlers
 from core.logging_middleware import RequestIDMiddleware
 from core.portal_mount import create_portal_router, default_portal_dir
-from identity.email_port import EmailSender, InMemoryEmailSender
+from identity.email_port import EmailSender, InMemoryEmailSender, SESEmailSender
 from identity.external_service import ExternalIdentityService
 from identity.password_service import PasswordLifecycleService, SessionRevocationPort
 from identity.router import create_identity_router
@@ -186,9 +186,16 @@ def create_app(
         http_transport=google_http_transport,
         id_token_verifier=google_id_token_verifier,
     )
-    resolved_email_sender = (
-        email_sender if email_sender is not None else InMemoryEmailSender()
-    )
+    if email_sender is not None:
+        resolved_email_sender: EmailSender = email_sender
+    elif resolved_settings.ses_source_email.strip():
+        resolved_email_sender = SESEmailSender(
+            region_name=resolved_settings.aws_region,
+            source_email=resolved_settings.ses_source_email.strip(),
+            issuer=resolved_settings.issuer,
+        )
+    else:
+        resolved_email_sender = InMemoryEmailSender()
     application.state.email_sender = resolved_email_sender
 
     async def _default_revoke_sessions(session: AsyncSession, uid: str) -> None:

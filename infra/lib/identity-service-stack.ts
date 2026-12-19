@@ -7,6 +7,7 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
+import { attachAliasRecords, resolveCustomDomain } from "./domain";
 import { ApiMonitoring } from "./monitoring";
 
 export interface IdentityServiceStackProps extends cdk.StackProps {
@@ -16,6 +17,9 @@ export interface IdentityServiceStackProps extends cdk.StackProps {
   allowedAppOrigins: string[];
   ssmParameterPrefix: string;
   alertEmail?: string;
+  certificateArn?: string;
+  hostedZoneId?: string;
+  sesSourceEmail?: string;
 }
 
 export const AUTH_ROUTE_THROTTLES: Record<
@@ -85,6 +89,9 @@ export class IdentityServiceStack extends cdk.Stack {
         COOKIE_SECURE: "true",
         ISSUER: `https://${props.domainName}`,
         CORS_ORIGINS: JSON.stringify(props.allowedAppOrigins),
+        ...(props.sesSourceEmail
+          ? { SES_SOURCE_EMAIL: props.sesSourceEmail }
+          : {}),
       },
     });
 
@@ -95,6 +102,15 @@ export class IdentityServiceStack extends cdk.Stack {
         actions: ["ssm:GetParametersByPath", "ssm:GetParameters"],
         resources: [
           `arn:aws:ssm:${this.region}:${this.account}:parameter/${cleanPrefix}/*`,
+        ],
+      })
+    );
+    this.apiFunction.addToRolePolicy(
+      new iam.PolicyStatement({
+        effect: iam.Effect.ALLOW,
+        actions: ["ses:SendEmail", "ses:SendRawEmail"],
+        resources: [
+          `arn:aws:ses:${this.region}:${this.account}:identity/*`,
         ],
       })
     );
@@ -163,8 +179,17 @@ export class IdentityServiceStack extends cdk.Stack {
         cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
     };
 
+    const domainRouting = resolveCustomDomain(this, {
+      domainName: props.domainName,
+      hostedZoneName: props.hostedZoneName,
+      certificateArn: props.certificateArn,
+      hostedZoneId: props.hostedZoneId,
+    });
+
     this.distribution = new cloudfront.Distribution(this, "Distribution", {
       defaultRootObject: "index.html",
+      domainNames: domainRouting.domainNames,
+      certificate: domainRouting.certificate,
       defaultBehavior: {
         origin: portalOrigin,
         viewerProtocolPolicy:
@@ -191,6 +216,13 @@ export class IdentityServiceStack extends cdk.Stack {
         "/openapi.json": uncachedApiBehavior,
       },
     });
+
+    attachAliasRecords(
+      this,
+      this.distribution,
+      props.domainName,
+      domainRouting.hostedZone
+    );
 
     const githubOidcProvider =
       iam.OpenIdConnectProvider.fromOpenIdConnectProviderArn(
@@ -233,6 +265,26 @@ export class IdentityServiceStack extends cdk.Stack {
         resources: [this.apiFunction.functionArn],
       })
     );
+    deployRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ["ssm:GetParameter", "ssm:GetParametersByPath"],
+        resources: [
+          `arn:aws:ssm:${this.region}:${this.account}:parameter/${cleanPrefix}/*`,
+        ],
+      })
+    );
+    deployRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ["sts:AssumeRole"],
+        resources: [`arn:aws:iam::${this.account}:role/cdk-*`],
+      })
+    );
+    deployRole.addToPolicy(
+      new iam.PolicyStatement({
+        actions: ["cloudformation:DescribeStacks"],
+        resources: [this.stackId],
+      })
+    );
 
     new ApiMonitoring(this, "Monitoring", {
       apiFunction: this.apiFunction,
@@ -245,6 +297,12 @@ export class IdentityServiceStack extends cdk.Stack {
     });
     new cdk.CfnOutput(this, "DistributionId", {
       value: this.distribution.distributionId,
+    });
+    new cdk.CfnOutput(this, "DistributionDomainName", {
+      value: this.distribution.distributionDomainName,
+    });
+    new cdk.CfnOutput(this, "CustomDomainUrl", {
+      value: `https://${props.domainName}`,
     });
     new cdk.CfnOutput(this, "LambdaFunctionName", {
       value: this.apiFunction.functionName,

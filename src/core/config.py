@@ -139,6 +139,8 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8000/v1/auth/google/callback"
+    ses_source_email: str = ""
+    aws_region: str = "us-east-1"
     use_null_pool: bool = False
     debug: bool = False
 

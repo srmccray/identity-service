@@ -3,6 +3,8 @@ name: Deploy Identity Service (AWS Serverless)
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Verify lockfile sync
+        run: uv lock --check
       - name: Install Python dependencies
         run: uv sync --locked
       - name: Run Python test suite
@@ -33,47 +37,123 @@ jobs:
         run: node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs
       - name: Verify deterministic OpenAPI export
         run: uv run python scripts/export_openapi.py --out /tmp/openapi.json
+      - name: Verify offline Lambda packaging configuration
+        run: bash scripts/package_lambda.sh --check
 
   deploy:
     name: Deploy Portal & Lambda
     needs: test-and-verify
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check AWS deployment secrets
+        id: check_aws
+        env:
+          ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          if [ -z "$ROLE_ARN" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "AWS_DEPLOY_ROLE_ARN is not configured yet; skipping AWS rollout."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: aws-actions/configure-aws-credentials@v4
+        if: steps.check_aws.outputs.configured == 'true'
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
+      - uses: actions/setup-node@v4
+        if: steps.check_aws.outputs.configured == 'true' && vars.ENABLE_CDK_DEPLOY == 'true'
+        with:
+          node-version: "22"
+      - name: Deploy CDK infrastructure
+        if: steps.check_aws.outputs.configured == 'true' && vars.ENABLE_CDK_DEPLOY == 'true'
+        env:
+          ACM_CERTIFICATE_ARN: ${{ vars.ACM_CERTIFICATE_ARN }}
+          HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
+          SES_SOURCE_EMAIL: ${{ vars.SES_SOURCE_EMAIL }}
+        run: |
+          cd infra
+          npm install
+          npx cdk deploy --require-approval never
+      - name: Resolve CloudFormation stack outputs
+        id: stack
+        if: steps.check_aws.outputs.configured == 'true'
+        env:
+          SECRET_BUCKET: ${{ secrets.S3_BUCKET_NAME }}
+          SECRET_LAMBDA: ${{ secrets.LAMBDA_FUNCTION_NAME }}
+          SECRET_DIST: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
+        run: |
+          BUCKET="$SECRET_BUCKET"
+          FN="$SECRET_LAMBDA"
+          DIST="$SECRET_DIST"
+          if [ -z "$BUCKET" ] || [ -z "$FN" ] || [ -z "$DIST" ]; then
+            OUTPUTS=$(aws cloudformation describe-stacks --stack-name IdentityServiceStack --query 'Stacks[0].Outputs' --output json)
+            BUCKET="${BUCKET:-$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="PortalBucketName").OutputValue')}"
+            FN="${FN:-$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="LambdaFunctionName").OutputValue')}"
+            DIST="${DIST:-$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="DistributionId").OutputValue')}"
+          fi
+          echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
+          echo "lambda=${FN}" >> "$GITHUB_OUTPUT"
+          echo "dist=${DIST}" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@v3
+        if: steps.check_aws.outputs.configured == 'true'
+        with:
+          version: "latest"
+          enable-cache: true
+      - uses: actions/setup-python@v5
+        if: steps.check_aws.outputs.configured == 'true'
+        with:
+          python-version: "3.13"
+      - name: Run Alembic database migrations
+        if: steps.check_aws.outputs.configured == 'true'
+        run: |
+          uv sync --locked
+          SSM_PREFIX="/identity-service/prod"
+          DB_URL=$(aws ssm get-parameter --name "${SSM_PREFIX}/DATABASE_URL" --with-decryption --query 'Parameter.Value' --output text)
+          DATABASE_URL="$DB_URL" uv run alembic upgrade head
       - uses: docker/setup-qemu-action@v3
+        if: steps.check_aws.outputs.configured == 'true'
         with:
           platforms: arm64
       - name: Sync Hosted Portal to S3
+        if: steps.check_aws.outputs.configured == 'true'
         run: |
-          aws s3 sync portal/ "s3://${{ secrets.S3_BUCKET_NAME }}/" \
+          aws s3 sync portal/ "s3://${{ steps.stack.outputs.bucket }}/" \
             --exclude "tests/*" --exclude "*.html" \
             --cache-control "public,max-age=31536000,immutable" --delete
-          aws s3 cp portal/index.html "s3://${{ secrets.S3_BUCKET_NAME }}/index.html" \
+          aws s3 cp portal/index.html "s3://${{ steps.stack.outputs.bucket }}/index.html" \
             --cache-control "public,max-age=300"
-      - name: Package ARM64 Lambda artifact
+      - name: Package ARM64 Lambda artifact offline
+        if: steps.check_aws.outputs.configured == 'true'
         run: |
+          uv export --frozen --no-dev --no-editable --no-emit-workspace --no-hashes -o requirements-lambda.txt
           mkdir -p package
           docker run --rm --entrypoint "" \
             -v "$(pwd)":/var/task -v "$(pwd)/package":/opt/package \
             --platform linux/arm64 \
             public.ecr.aws/lambda/python:3.13 \
-            bash -c "pip install --no-cache-dir /var/task/packages/identity-client /var/task -t /opt/package && cp /var/task/lambda_handler.py /opt/package/"
-          cd package && zip -qr ../lambda.zip .
+            bash /var/task/scripts/package_lambda.sh --requirements /var/task/requirements-lambda.txt --package-dir /opt/package
+          (cd package && zip -qr ../lambda.zip .)
       - name: Update Lambda function code
+        if: steps.check_aws.outputs.configured == 'true'
         run: |
           aws lambda update-function-code \
-            --function-name "${{ secrets.LAMBDA_FUNCTION_NAME }}" \
+            --function-name "${{ steps.stack.outputs.lambda }}" \
             --zip-file fileb://lambda.zip \
             --publish
           aws lambda wait function-updated \
-            --function-name "${{ secrets.LAMBDA_FUNCTION_NAME }}"
+            --function-name "${{ steps.stack.outputs.lambda }}"
       - name: Invalidate CloudFront distribution
+        if: steps.check_aws.outputs.configured == 'true'
         run: |
           aws cloudfront create-invalidation \
-            --distribution-id "${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --distribution-id "${{ steps.stack.outputs.dist }}" \
             --paths "/*"
+      - name: Smoke check live endpoints
+        if: steps.check_aws.outputs.configured == 'true' && vars.ENABLE_SMOKE_CHECK == 'true'
+        run: |
+          BASE_URL="https://auth.stephenmccray.com"
+          curl -fsSL "${BASE_URL}/healthz"
+          curl -fsSL "${BASE_URL}/.well-known/jwks.json" | grep -q '"keys"'

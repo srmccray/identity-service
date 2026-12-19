@@ -82,7 +82,7 @@ jobs:
 
       - name: Install dependencies
         if: steps.filter.outputs.artifacts == 'true' || steps.filter.outputs.health == 'true' || steps.filter.outputs.python == 'true'
-        run: uv sync
+        run: uv sync --locked
 
       - name: Verify dependency lockfile integrity
         if: steps.filter.outputs.lockfile == 'true'
@@ -90,11 +90,21 @@ jobs:
 
       - name: Verify artifact numbering uniqueness (ADRs, PRDs, Tasks, Stories)
         if: steps.filter.outputs.artifacts == 'true'
-        run: uv run spec-ops health --numbering
+        run: |
+          if command -v spec-ops >/dev/null 2>&1; then
+            spec-ops health --numbering
+          else
+            uv run python scripts/ci_invariants.py --numbering
+          fi
 
       - name: Verify SpecOps health & file length invariants (<500 lines)
         if: steps.filter.outputs.health == 'true'
-        run: uv run spec-ops health
+        run: |
+          if command -v spec-ops >/dev/null 2>&1; then
+            spec-ops health
+          else
+            uv run python scripts/ci_invariants.py --file-limits
+          fi
 
       - name: Execute blackbox test suite
         if: steps.filter.outputs.python == 'true'
