@@ -169,8 +169,8 @@ export class IdentityServiceStack extends cdk.Stack {
         Object.entries(AUTH_ROUTE_THROTTLES).map(([routeKey, limits]) => [
           routeKey,
           {
-            throttlingRateLimit: limits.rateLimit,
-            throttlingBurstLimit: limits.burstLimit,
+            ThrottlingRateLimit: limits.rateLimit,
+            ThrottlingBurstLimit: limits.burstLimit,
           },
         ])
       );
