@@ -1,22 +1,25 @@
 ---
-title: "Python & FastAPI Resource-Server SDK Technical Reference"
+title: "identity-client SDK RBAC & Offline Verification Reference"
 bounded_context: "sdk"
 quadrant: "reference"
-status: "Draft"
-governing_prd: "PRD-0005"
-governing_story: "US-0071"
+status: "Accepted"
+governing_prd: "PRD-0002"
+governing_story: "US-0005, US-0008"
 ---
 
-# Python & FastAPI Resource-Server SDK Technical Reference
+# `identity-client` SDK Reference (`sdk`)
 
-Authoritative technical and architectural reference for the **Python & FastAPI Resource-Server SDK** bounded context (`sdk`).
+Installable FastAPI verifier SDK performing zero-DB offline `EdDSA` JWT verification, webhook signature verification, and Milestone 2 RBAC permission checks.
 
-## Architecture & Entities
+## `Principal` Fields
 
-Inspect the components, public interfaces, and domain models governing this bounded context.
+- `sub`, `email`, `aud`, `iss`, `jti`, `exp`
+- `roles`, `scopes`, `amr` (`pwd`, `otp`, `hwk`, `m2m`)
+- `ws_id` / `workspace_id`, `ws_role`, `perms`
 
-👉 **[Explore Python & FastAPI Resource-Server SDK in Interactive 2D Visualizer](../../visualizer/?focus=sdk#tab=canvas&focus=sdk)**
+## FastAPI Dependencies
 
-## Specifications & Traceability
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
-- **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)
+- `create_principal_dependency(verifier, cookie_name=...)`
+- `require_scopes(*scopes, principal_dep=...)`
+- `require_roles(*roles, principal_dep=...)`
+- `require_permission(*permissions, principal_dep=...)` — enforces exact or wildcard (`resource:*`, `*:*`) permissions offline, returning HTTP `403 Forbidden` when missing.

@@ -1,22 +1,20 @@
 ---
-title: "Hosted Auth & Account Portal (auth.stephenmccray.com) Technical Reference"
+title: "Hosted Portal Workspace Switcher, MFA & Passkeys Reference"
 bounded_context: "portal"
 quadrant: "reference"
-status: "Draft"
-governing_prd: "PRD-0005"
-governing_story: "US-0071"
+status: "Accepted"
+governing_prd: "PRD-0002"
+governing_story: "US-0007, US-0009"
 ---
 
-# Hosted Auth & Account Portal (auth.stephenmccray.com) Technical Reference
+# Hosted Portal Milestone 2 Views (`portal`)
 
-Authoritative technical and architectural reference for the **Hosted Auth & Account Portal (auth.stephenmccray.com)** bounded context (`portal`).
+All Hosted Portal views operate strictly via `httpOnly` session cookies + `X-CSRF-Token` double-submit, XSS-safe DOM escaping (`escapeHtml`), and zero `localStorage`/`sessionStorage` token persistence.
 
-## Architecture & Entities
+- **`/workspaces`** (`portal/assets/views/workspaces.js`): Context switcher (`Personal Account` + joined workspaces), workspace creation, member listing/removal, invitation creation, and `?invite=<token>` acceptance card.
+- **`/account`** (`portal/assets/views/account.js`): Compact workspace switcher link plus **Security (MFA & Passkeys)** enrollment/management controls.
+- **`/login`** (`portal/assets/views/login.js`): Optional **Sign in with Passkey** button and automatic redirect to `/mfa-challenge` when `POST /v1/auth/login` returns `mfa_required: true`.
+- **`/mfa-challenge`** (`portal/assets/views/mfa.js`): TOTP or single-use recovery code step-up view that resumes the OIDC PKCE redirect cleanly on verification.
 
-Inspect the components, public interfaces, and domain models governing this bounded context.
-
-👉 **[Explore Hosted Auth & Account Portal (auth.stephenmccray.com) in Interactive 2D Visualizer](../../visualizer/?focus=portal#tab=canvas&focus=portal)**
-
-## Specifications & Traceability
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
-- **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)
+## Verification
+- `node --test portal/tests/portal.test.mjs` (includes `portal/tests/portal_m2.test.mjs`).

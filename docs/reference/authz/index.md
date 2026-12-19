@@ -1,22 +1,34 @@
 ---
-title: "Authorization & RBAC Policies Technical Reference"
+title: "Workspace & Application RBAC Technical Reference"
 bounded_context: "authz"
 quadrant: "reference"
-status: "Draft"
-governing_prd: "PRD-0005"
-governing_story: "US-0071"
+status: "Accepted"
+governing_prd: "PRD-0002"
+governing_story: "US-0008"
 ---
 
-# Authorization & RBAC Policies Technical Reference
+# Workspace & Application RBAC Reference (`authz`)
 
-Authoritative technical and architectural reference for the **Authorization & RBAC Policies** bounded context (`authz`).
+Deterministic default-deny RBAC policy engine supporting built-in roles (`owner`, `admin`, `editor`, `viewer`), custom `resource:action` roles, and wildcard matching (`resource:*`, `*:*`).
 
-## Architecture & Entities
+## Endpoints
 
-Inspect the components, public interfaces, and domain models governing this bounded context.
+- `POST /v1/workspaces/{workspace_id}/roles` (`owner`/`admin`): define a custom role with validated `resource:action` permissions.
+- `GET /v1/workspaces/{workspace_id}/roles`: list built-in and custom roles for the workspace.
+- `POST /v1/workspaces/{workspace_id}/members/{user_id}/roles` (`owner`/`admin`): assign a role binding onto a workspace member.
+- `POST /v1/authz/evaluate`: evaluate `{"subject_id", "permission", "workspace_id", "client_id"}` → `{"allowed": bool, "roles": [...], "permissions": [...]}`.
+- `POST /v1/auth/workspace-token`: mint an `EdDSA` access token containing `ws_id`, `workspace_id`, `ws_role`, and sorted `perms` (`403` for non-members).
 
-👉 **[Explore Authorization & RBAC Policies in Interactive 2D Visualizer](../../visualizer/?focus=authz#tab=canvas&focus=authz)**
+## Downstream Offline Verification (`identity-client`)
+
+```python
+from identity_client import require_permission
+
+@app.post("/watchlists")
+async def create_item(principal=Depends(require_permission("watchlist:write", principal_dep=current_principal))):
+    return {"ws_id": principal.ws_id, "ws_role": principal.ws_role}
+```
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
-- **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)
+- **Governing PRD**: [PRD-0002](../../project/product/accepted/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
+- **User Story**: [US-0008](../../project/user_stories/accepted/us-0008-workspace-and-app-rbac-permission-evaluation.md)
