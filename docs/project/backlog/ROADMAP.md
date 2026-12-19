@@ -32,6 +32,12 @@ Executed in **Track C → Track A → Track B** order to modernize deployment pa
 - **Track A — Downstream Integration Kit & Browser E2E (`authn`, `sdk`, `portal`)**: OIDC client CRUD APIs & idempotent `scripts/seed_clients.py` with `movie-ranking` manifest, `identity-client` `0.2.0` packaging + standalone `examples/reference-app/`, and headless Chromium Playwright E2E tests against the real Hosted Portal SPA (`ADR-0006`).
 - **Track B — Admin & Security Operations (`audit`, `identity`, `authn`, `portal`)**: Filtered audit search & webhook DLQ replay APIs, admin user disable/enable & emergency session revocation (no DB migration), overlapping `Ed25519` key rotation & pruning CLI, and the Hosted `/admin` Operations Console with `sessionStorage`-only credentials.
 
+## Milestone 3b: Autonomous Delivery Hardening, AWS Preflight & Quality Gates (`PRD-0006`)
+Close the remaining AWS control-plane, quality-gate, and operational-hygiene gaps for fully reliable autonomous delivery:
+- **P0 — Production-Only Blind Spots (`infra`)**: DB/SSM-aware `/healthz?check_db=true` post-deploy smoke checks with cold-start resilience, path-scoped `deploy.yml` / `deploy-pages.yml` workflows (skipping AWS rollouts on docs-only merges), and PR-time `cdk diff` replacement checks + IAM policy simulation + multi-stage `IdentityServiceStack-staging`.
+- **P1 — Code, Mutation & Supply-Chain Gates (`core`, `infra`)**: Strict `mypy` static type checking, automated `mutmut` `>=80%` mutation testing CI workflow, `pip-audit`, `cdk-nag`, High/Critical container CVE scanning, and Dependabot.
+- **P2 — Process, Maintainability & Observability (`core`, `infra`)**: Proactive modular decomposition of `oidc_service.py`, `session_service.py`, `google_service.py`, and `identity-service-stack.ts` below 320 lines, scheduled synthetic production canary workflow, small-PR isolated-infra cutover rules in `AGENTS.md`, and Milestone 3b Diataxis docs + BDD capstone.
+
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0001 — Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration — Complete with 100% delivery).
 
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0003 — Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline — Complete with 100% delivery).

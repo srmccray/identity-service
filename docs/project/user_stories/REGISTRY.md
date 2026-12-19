@@ -19,3 +19,6 @@
 | [US-0015](accepted/us-0015-lambda-container-images-node24-ci-and-live-docs.md) | Lambda Container Images, Node 24 CI Workflows, and Live Diataxis Docs | Devon | `infra` | `PRD-0005` | Accepted |
 | [US-0016](accepted/us-0016-downstream-integration-kit-client-seeding-and-playwright-e2e.md) | Downstream Integration Kit, Declarative Client Seeding, and Playwright E2E | Priya | `sdk` | `PRD-0005` | Accepted |
 | [US-0017](accepted/us-0017-admin-ops-console-dlq-replay-and-ed25519-key-rotation.md) | Admin Operations Console, Webhook DLQ Replay, and Ed25519 Key Rotation | Devon | `audit` | `PRD-0005` | Accepted |
+| [US-0018](accepted/us-0018-aws-preflight-path-scoped-deploys-and-db-smoke-checks.md) | AWS Preflight, Path-Scoped Deploys, and DB-Aware Smoke Checks | Devon | `infra` | `PRD-0006` | Accepted |
+| [US-0019](accepted/us-0019-static-typing-mutation-enforcement-and-supply-chain-gates.md) | Static Typing, Mutation Enforcement, and Supply-Chain Security Gates | Devon | `core` | `PRD-0006` | Accepted |
+| [US-0020](accepted/us-0020-proactive-refactoring-synthetic-canary-and-small-pr-governance.md) | Proactive Refactoring, Synthetic Canary, and Small-PR Governance | Devon | `core` | `PRD-0006` | Accepted |
