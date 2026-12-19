@@ -1,0 +1,59 @@
+#!/bin/sh
+# SpecOps managed pre-push hook (ADR-0002, ADR-0004, ADR-0011, ADR-0017)
+set -e
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+# 1. Supply-chain lockfile verification (ADR-0011)
+if command -v uv >/dev/null 2>&1; then
+    uv lock --check
+fi
+
+# 2. SpecOps Invariant & Health Gate (<500 lines per ADR-0002)
+if command -v uv >/dev/null 2>&1; then
+    uv run spec-ops health
+elif command -v spec-ops >/dev/null 2>&1; then
+    spec-ops health
+else
+    python3 -m spec_ops.cli.main health
+fi
+
+# 3. Standalone CI Invariants (file limits, numbering, registries, links)
+if command -v uv >/dev/null 2>&1 && [ -f scripts/ci_invariants.py ]; then
+    uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links
+fi
+
+# 4. Shell script syntax checks
+for sh_file in scripts/*.sh scripts/hooks/*; do
+    if [ -f "$sh_file" ]; then
+        bash -n "$sh_file"
+    fi
+done
+
+# 5. Full Python blackbox test suite
+if command -v uv >/dev/null 2>&1; then
+    uv run pytest
+fi
+
+# 6. Portal & Infra Node tests
+if command -v node >/dev/null 2>&1 && [ -f portal/tests/portal.test.mjs ] && [ -f infra/tests/stack.test.mjs ]; then
+    node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs
+fi
+
+# 7. Conditional infra TypeScript compile, CDK assertions, and offline synth
+RUN_INFRA="${FORCE_INFRA_CHECKS:-0}"
+if [ "$RUN_INFRA" != "1" ]; then
+    BASE_REF=$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null || echo "")
+    if [ -n "$BASE_REF" ]; then
+        if git diff --name-only "$BASE_REF"...HEAD 2>/dev/null | grep -q '^infra/'; then
+            RUN_INFRA="1"
+        fi
+    elif git diff --name-only HEAD~1 HEAD 2>/dev/null | grep -q '^infra/'; then
+        RUN_INFRA="1"
+    fi
+fi
+
+if [ "$RUN_INFRA" = "1" ] && [ -d infra/node_modules ]; then
+    (cd infra && npm run typecheck && npm run test:cdk && npx cdk synth --quiet)
+fi

@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "test": "node --test tests/stack.test.mjs",
+    "typecheck": "npx tsc --noEmit",
+    "test:cdk": "npx ts-node --transpile-only tests/cdk-template.test.ts",
+    "test": "node --test tests/stack.test.mjs && npm run typecheck && npm run test:cdk",
     "synth": "npx cdk synth",
     "diff": "npx cdk diff",
     "deploy": "npx cdk deploy"

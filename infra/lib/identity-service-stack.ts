@@ -7,6 +7,7 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
+import { createGitHubDeployRole } from "./deploy-role";
 import { attachAliasRecords, resolveCustomDomain } from "./domain";
 import { ApiMonitoring } from "./monitoring";
 
@@ -48,6 +49,7 @@ export const SPA_REWRITE_CODE = [
 export class IdentityServiceStack extends cdk.Stack {
   public readonly portalBucket: s3.Bucket;
   public readonly apiFunction: lambda.Function;
+  public readonly liveAlias: lambda.Alias;
   public readonly httpApi: apigatewayv2.HttpApi;
   public readonly distribution: cloudfront.Distribution;
 
@@ -148,9 +150,14 @@ export class IdentityServiceStack extends cdk.Stack {
       })
     );
 
+    this.liveAlias = new lambda.Alias(this, "LiveAlias", {
+      aliasName: "live",
+      version: this.apiFunction.currentVersion,
+    });
+
     const lambdaIntegration = new cdk.aws_apigatewayv2_integrations.HttpLambdaIntegration(
       "LambdaIntegration",
-      this.apiFunction
+      this.liveAlias
     );
     this.httpApi = new apigatewayv2.HttpApi(this, "HttpApi", {
       apiName: "identity-service-api",
@@ -279,73 +286,16 @@ export class IdentityServiceStack extends cdk.Stack {
       domainRouting.hostedZone
     );
 
-    const githubOidcProvider =
-      iam.OpenIdConnectProvider.fromOpenIdConnectProviderArn(
-        this,
-        "GitHubOidcProvider",
-        `arn:aws:iam::${this.account}:oidc-provider/token.actions.githubusercontent.com`
-      );
-
-    const [githubOwner, githubRepoName] = props.githubRepo.split("/", 2);
-    const deployRole = new iam.Role(this, "GitHubActionsDeployRole", {
-      roleName: "identity-service-deploy",
-      assumedBy: new iam.FederatedPrincipal(
-        githubOidcProvider.openIdConnectProviderArn,
-        {
-          StringEquals: {
-            "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          },
-          StringLike: {
-            "token.actions.githubusercontent.com:sub": [
-              `repo:${props.githubRepo}:*`,
-              `repo:${githubOwner}@*/${githubRepoName}@*:*`,
-            ],
-          },
-        },
-        "sts:AssumeRoleWithWebIdentity"
-      ),
+    const deployRole = createGitHubDeployRole(this, {
+      account: this.account,
+      region: this.region,
+      stackName: this.stackName,
+      githubRepo: props.githubRepo,
+      cleanSsmPrefix: cleanPrefix,
+      portalBucket: this.portalBucket,
+      distributionId: this.distribution.distributionId,
+      apiFunction: this.apiFunction,
     });
-    this.portalBucket.grantReadWrite(deployRole);
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["cloudfront:CreateInvalidation"],
-        resources: [
-          `arn:aws:cloudfront::${this.account}:distribution/${this.distribution.distributionId}`,
-        ],
-      })
-    );
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: [
-          "lambda:UpdateFunctionCode",
-          "lambda:GetFunction",
-          "lambda:GetFunctionConfiguration",
-        ],
-        resources: [this.apiFunction.functionArn],
-      })
-    );
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["ssm:GetParameter", "ssm:GetParametersByPath"],
-        resources: [
-          `arn:aws:ssm:${this.region}:${this.account}:parameter/${cleanPrefix}/*`,
-        ],
-      })
-    );
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["sts:AssumeRole"],
-        resources: [`arn:aws:iam::${this.account}:role/cdk-*`],
-      })
-    );
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["cloudformation:DescribeStacks"],
-        resources: [
-          `arn:aws:cloudformation:${this.region}:${this.account}:stack/${this.stackName}/*`,
-        ],
-      })
-    );
 
     new ApiMonitoring(this, "Monitoring", {
       apiFunction: this.apiFunction,
@@ -367,6 +317,9 @@ export class IdentityServiceStack extends cdk.Stack {
     });
     new cdk.CfnOutput(this, "LambdaFunctionName", {
       value: this.apiFunction.functionName,
+    });
+    new cdk.CfnOutput(this, "LambdaAliasName", {
+      value: this.liveAlias.aliasName,
     });
     new cdk.CfnOutput(this, "HttpApiUrl", {
       value: this.httpApi.apiEndpoint,

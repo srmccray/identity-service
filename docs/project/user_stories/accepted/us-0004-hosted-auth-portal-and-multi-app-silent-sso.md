@@ -16,7 +16,7 @@ scenarios:
 # US-0004 — Hosted Auth & Account Portal (`auth.stephenmccray.com`) with Multi-App Silent SSO
 
 ## Governing PRD
-- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/accepted/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
+- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
 
 ## User Story
 

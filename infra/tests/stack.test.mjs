@@ -15,6 +15,10 @@ const domainSource = fs.readFileSync(
   path.join(infraRoot, "lib/domain.ts"),
   "utf8"
 );
+const deployRoleSource = fs.readFileSync(
+  path.join(infraRoot, "lib/deploy-role.ts"),
+  "utf8"
+);
 const monitoringSource = fs.readFileSync(
   path.join(infraRoot, "lib/monitoring.ts"),
   "utf8"
@@ -89,10 +93,13 @@ test("custom domain, ACM TLS, optional Route 53 aliases, and SES/CI IAM are wire
   assert.ok(stackSource.includes("attachAliasRecords"));
   assert.ok(stackSource.includes("ses:SendEmail"));
   assert.ok(stackSource.includes("SES_SOURCE_EMAIL"));
-  assert.ok(stackSource.includes("ssm:GetParameter"));
-  assert.ok(stackSource.includes("cloudformation:DescribeStacks"));
+  assert.ok(stackSource.includes('aliasName: "live"'));
+  assert.ok(stackSource.includes("LambdaAliasName"));
+  assert.ok(deployRoleSource.includes("ssm:GetParameter"));
+  assert.ok(deployRoleSource.includes("cloudformation:DescribeStacks"));
+  assert.ok(deployRoleSource.includes("lambda:UpdateAlias"));
   assert.ok(stackSource.includes("DistributionDomainName"));
-  assert.ok(stackSource.includes("@*/"));
+  assert.ok(deployRoleSource.includes("@*/"));
   assert.ok(domainSource.includes("CertificateValidation.fromDns"));
   assert.ok(domainSource.includes("CloudFrontTarget"));
   assert.ok(domainSource.includes("AaaaRecord"));

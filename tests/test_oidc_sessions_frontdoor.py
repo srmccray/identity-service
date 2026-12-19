@@ -9,10 +9,10 @@ from urllib.parse import parse_qs, urlparse
 
 import bcrypt
 import pytest
-from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 
+from alembic import command
 from authn.keyring import Ed25519Keyring
 from authn.pkce import compute_s256_challenge
 from core.app import create_app

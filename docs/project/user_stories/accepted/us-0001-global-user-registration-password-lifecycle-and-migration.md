@@ -16,7 +16,7 @@ scenarios:
 # US-0001 — Global User Registration, Password Lifecycle, and Legacy Bcrypt Migration
 
 ## Governing PRD
-- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/accepted/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
+- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
 
 ## User Story
 

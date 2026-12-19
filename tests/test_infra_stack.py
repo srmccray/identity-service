@@ -23,16 +23,26 @@ def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> No
         encoding="utf-8"
     )
     assert "pull_request:" in deploy_yml
+    assert "concurrency:" in deploy_yml
+    assert "cancel-in-progress: false" in deploy_yml
     assert "uv lock --check" in deploy_yml
     assert "uv run pytest" in deploy_yml
     assert "node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs" in deploy_yml
+    assert "npm run typecheck" in deploy_yml
+    assert "npm run test:cdk" in deploy_yml
+    assert "npx cdk synth --quiet" in deploy_yml
     assert "public.ecr.aws/lambda/python:3.13" in deploy_yml
+    assert "scripts/lambda_smoke.py" in deploy_yml
+    assert "--max-zip-mb 35" in deploy_yml
+    assert "postgres:16" in deploy_yml
     assert "alembic upgrade head" in deploy_yml
+    assert "alembic downgrade base" in deploy_yml
     assert "scripts/package_lambda.sh" in deploy_yml
     assert "no-emit-workspace" in deploy_yml
     assert "aws s3 sync portal/" in deploy_yml
     assert "AWS_DEPLOY_ROLE_ARN" in deploy_yml
     assert "ENABLE_CDK_DEPLOY" in deploy_yml
+    assert "scripts/smoke_check.py" in deploy_yml
 
     pkg_sh = (repo_root / "scripts" / "package_lambda.sh").read_text(encoding="utf-8")
     assert "--no-deps" in pkg_sh

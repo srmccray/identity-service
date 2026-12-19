@@ -15,3 +15,9 @@ repos:
         language: system
         pass_filenames: false
         always_run: true
+      - id: ci-invariants
+        name: SpecOps Numbering, Registry, and Link Integrity Gate
+        entry: uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links
+        language: system
+        pass_filenames: false
+        always_run: true

@@ -16,7 +16,7 @@ scenarios:
 # US-0002 — EdDSA JWKS Discovery, OIDC S256 PKCE Exchange, and Rotating Refresh Session Families
 
 ## Governing PRD
-- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/accepted/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
+- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
 
 ## User Story
 

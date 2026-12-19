@@ -34,7 +34,7 @@ jobs:
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "spec-ops CLI not available on runner; skipping Pages build."
+            echo "::warning::spec-ops CLI not available on runner; skipping GitHub Pages docs build."
           fi
 
       - name: Install uv

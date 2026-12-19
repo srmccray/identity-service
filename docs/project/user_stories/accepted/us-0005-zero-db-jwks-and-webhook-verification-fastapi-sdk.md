@@ -16,7 +16,7 @@ scenarios:
 # US-0005 — Zero-DB Offline JWKS Token and Webhook Verification via `identity-client` FastAPI SDK
 
 ## Governing PRD
-- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/accepted/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
+- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
 
 ## User Story
 

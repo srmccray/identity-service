@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: deploy-identity-service
+  cancel-in-progress: false
+
 permissions:
   id-token: write
   contents: read
@@ -35,14 +39,83 @@ jobs:
         run: uv run pytest
       - name: Run Portal & Infra Node tests
         run: node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs
+      - name: Compile TypeScript, run CDK assertions, and synth offline
+        run: |
+          cd infra
+          npm install --no-package-lock
+          npm run typecheck
+          npm run test:cdk
+          npx cdk synth --quiet
       - name: Verify deterministic OpenAPI export
         run: uv run python scripts/export_openapi.py --out /tmp/openapi.json
       - name: Verify offline Lambda packaging configuration
         run: bash scripts/package_lambda.sh --check
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Build ARM64 Lambda artifact in runtime container and smoke-invoke
+        run: |
+          uv export --frozen --no-dev --no-editable --no-emit-workspace --no-hashes -o requirements-lambda.txt
+          mkdir -p package
+          docker run --rm --entrypoint "" \
+            -v "$(pwd)":/var/task -v "$(pwd)/package":/opt/package \
+            --platform linux/arm64 \
+            public.ecr.aws/lambda/python:3.13 \
+            bash /var/task/scripts/package_lambda.sh \
+              --requirements /var/task/requirements-lambda.txt \
+              --package-dir /opt/package \
+              --out /var/task/lambda.zip \
+              --max-zip-mb 35
+          docker run --rm --entrypoint "" \
+            -v "$(pwd)":/var/task -v "$(pwd)/package":/opt/package \
+            --platform linux/arm64 \
+            public.ecr.aws/lambda/python:3.13 \
+            env PYTHONPATH=/opt/package python3 /var/task/scripts/lambda_smoke.py \
+              --zip /var/task/lambda.zip \
+              --max-zip-mb 35
+
+  postgres-migrations:
+    name: PostgreSQL Alembic Migration Gate
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: identity
+          POSTGRES_PASSWORD: identity_ci
+          POSTGRES_DB: identity_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+          enable-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install Python dependencies
+        run: uv sync --locked
+      - name: Verify Alembic upgrade, downgrade, and re-upgrade on PostgreSQL 16
+        env:
+          DATABASE_URL: postgresql+asyncpg://identity:identity_ci@localhost:5432/identity_ci
+          DATABASE_URL_UNPOOLED: postgresql+asyncpg://identity:identity_ci@localhost:5432/identity_ci
+          POSTGRES_TEST_URL: postgresql+asyncpg://identity:identity_ci@localhost:5432/identity_ci
+        run: |
+          uv run alembic upgrade head
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+          uv run pytest tests/test_alembic_migrations.py
 
   deploy:
     name: Deploy Portal & Lambda
-    needs: test-and-verify
+    needs: [test-and-verify, postgres-migrations]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -134,26 +207,49 @@ jobs:
             -v "$(pwd)":/var/task -v "$(pwd)/package":/opt/package \
             --platform linux/arm64 \
             public.ecr.aws/lambda/python:3.13 \
-            bash /var/task/scripts/package_lambda.sh --requirements /var/task/requirements-lambda.txt --package-dir /opt/package
-          (cd package && zip -qr ../lambda.zip .)
-      - name: Update Lambda function code
+            bash /var/task/scripts/package_lambda.sh \
+              --requirements /var/task/requirements-lambda.txt \
+              --package-dir /opt/package \
+              --out /var/task/lambda.zip \
+              --max-zip-mb 35
+      - name: Publish Lambda version and promote live alias
+        id: lambda_release
         if: steps.check_aws.outputs.configured == 'true'
         run: |
-          aws lambda update-function-code \
-            --function-name "${{ steps.stack.outputs.lambda }}" \
+          FN="${{ steps.stack.outputs.lambda }}"
+          PREV_VERSION=$(aws lambda get-alias --function-name "$FN" --name live --query 'FunctionVersion' --output text 2>/dev/null || true)
+          NEW_VERSION=$(aws lambda update-function-code \
+            --function-name "$FN" \
             --zip-file fileb://lambda.zip \
-            --publish
-          aws lambda wait function-updated \
-            --function-name "${{ steps.stack.outputs.lambda }}"
+            --publish \
+            --query 'Version' \
+            --output text)
+          aws lambda wait function-updated --function-name "$FN"
+          if [ -n "$PREV_VERSION" ] && [ "$PREV_VERSION" != "None" ]; then
+            aws lambda update-alias --function-name "$FN" --name live --function-version "$NEW_VERSION"
+          else
+            aws lambda create-alias --function-name "$FN" --name live --function-version "$NEW_VERSION"
+          fi
+          echo "prev_version=${PREV_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "new_version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
       - name: Invalidate CloudFront distribution
         if: steps.check_aws.outputs.configured == 'true'
         run: |
           aws cloudfront create-invalidation \
             --distribution-id "${{ steps.stack.outputs.dist }}" \
             --paths "/*"
-      - name: Smoke check live endpoints
+      - name: Deep smoke check live endpoints with automatic alias rollback
         if: steps.check_aws.outputs.configured == 'true' && vars.ENABLE_SMOKE_CHECK == 'true'
+        env:
+          FN: ${{ steps.stack.outputs.lambda }}
+          PREV_VERSION: ${{ steps.lambda_release.outputs.prev_version }}
+          NEW_VERSION: ${{ steps.lambda_release.outputs.new_version }}
         run: |
-          BASE_URL="https://auth.stephenmccray.com"
-          curl -fsSL "${BASE_URL}/healthz"
-          curl -fsSL "${BASE_URL}/.well-known/jwks.json" | grep -q '"keys"'
+          if ! uv run python scripts/smoke_check.py --base-url "https://auth.stephenmccray.com" --retries 5 --retry-delay 5; then
+            echo "::error::Post-deploy smoke check failed for version ${NEW_VERSION}."
+            if [ -n "$PREV_VERSION" ] && [ "$PREV_VERSION" != "None" ] && [ "$PREV_VERSION" != "$NEW_VERSION" ]; then
+              echo "Rolling back live alias to version ${PREV_VERSION}..."
+              aws lambda update-alias --function-name "$FN" --name live --function-version "$PREV_VERSION"
+            fi
+            exit 1
+          fi

@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PKG_DIR="/opt/package"
 REQ_FILE=""
 OUT_ZIP=""
+MAX_ZIP_MB=""
 CHECK_ONLY=false
 FILTER_FILE=""
 
@@ -53,6 +54,10 @@ while [[ $# -gt 0 ]]; do
       OUT_ZIP="$2"
       shift 2
       ;;
+    --max-zip-mb)
+      MAX_ZIP_MB="$2"
+      shift 2
+      ;;
     *)
       echo "Unknown argument: $1" >&2
       exit 2
@@ -65,6 +70,7 @@ REQUIRED_FILES=(
   "${ROOT_DIR}/packages/identity-client/pyproject.toml"
   "${ROOT_DIR}/lambda_handler.py"
   "${ROOT_DIR}/alembic.ini"
+  "${ROOT_DIR}/scripts/lambda_smoke.py"
 )
 
 for required in "${REQUIRED_FILES[@]}"; do
@@ -126,4 +132,7 @@ PY
 
 if [[ -n "$OUT_ZIP" ]]; then
   (cd "$PKG_DIR" && zip -qr "$OUT_ZIP" .)
+  if [[ -n "$MAX_ZIP_MB" ]]; then
+    python3 "${ROOT_DIR}/scripts/lambda_smoke.py" --zip "$OUT_ZIP" --max-zip-mb "$MAX_ZIP_MB" --skip-handler
+  fi
 fi

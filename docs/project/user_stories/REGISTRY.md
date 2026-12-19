@@ -11,3 +11,8 @@
 | [US-0007](accepted/us-0007-optional-shared-workspaces-and-invitations.md) | Optional Shared Workspaces, Group Invitations, and Membership Isolation | Marcus | `tenants` | `PRD-0002` | Accepted |
 | [US-0008](accepted/us-0008-workspace-and-app-rbac-permission-evaluation.md) | Workspace and Application RBAC Roles and Deterministic Permission Evaluation | Marcus | `authz` | `PRD-0002` | Accepted |
 | [US-0009](accepted/us-0009-passkeys-totp-mfa-m2m-keys-and-oidc-federation.md) | WebAuthn Passkeys, TOTP MFA Step-Up, Scoped M2M API Keys, and Upstream OIDC Federation | Elena | `authn` | `PRD-0002` | Accepted |
+| [US-0010](accepted/us-0010-production-ses-password-reset-email-delivery.md) | Production SES Password Reset Email Delivery and Clickable Portal Links | Elena | `identity` | `PRD-0003` | Accepted |
+| [US-0011](accepted/us-0011-custom-domain-tls-and-automated-cicd-go-live.md) | Custom Domain TLS, Offline Workspace Packaging, and Automated CI/CD Go-Live | Devon | `infra` | `PRD-0003` | Accepted |
+| [US-0012](accepted/us-0012-pre-deploy-container-cdk-synth-and-postgres-ci-gates.md) | Pre-Deploy Container Smoke, CDK Synthesis, and PostgreSQL Migration CI Gates | Devon | `infra` | `PRD-0004` | Accepted |
+| [US-0013](accepted/us-0013-local-preflight-hooks-and-post-deploy-rollback-safety.md) | Local Preflight Hooks and Post-Deploy Lambda Alias Rollback Safety | Devon | `infra` | `PRD-0004` | Accepted |
+| [US-0014](accepted/us-0014-specops-portfolio-hygiene-and-access-policy-traceability.md) | SpecOps Portfolio Hygiene and Access-Policy Traceability | Devon | `core` | `PRD-0004` | Accepted |

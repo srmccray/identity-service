@@ -34,7 +34,12 @@ slices = [
 testing_style = "blackbox-frontdoor"
 require_bdd = true
 preflight = [
-  "uv run pytest"
+  "uv lock --check",
+  "uv run spec-ops health",
+  "uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links",
+  "uvx ruff check src tests scripts packages alembic",
+  "uv run pytest",
+  "node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs"
 ]
 
 [execution]

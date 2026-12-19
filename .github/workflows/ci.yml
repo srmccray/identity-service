@@ -30,42 +30,41 @@ jobs:
             lockfile:
               - 'uv.lock'
               - 'pyproject.toml'
-              - '.github/workflows/ci.yml'
+              - '.github/workflows/**'
             artifacts:
-              - 'docs/project/adrs/**'
-              - 'docs/project/product/**'
-              - 'docs/project/backlog/**'
-              - 'docs/project/user_stories/**'
-              - 'src/spec_ops/core/numbering.py'
-              - '.github/workflows/ci.yml'
+              - 'docs/project/**'
+              - 'scripts/ci_invariants.py'
+              - '.github/workflows/**'
             health:
               - 'src/**'
+              - 'packages/**'
               - 'tests/**'
-              - 'spikes/**'
               - 'scripts/**'
-              - '**/*.py'
-              - '**/*.ts'
-              - '**/*.js'
-              - '**/*.html'
-              - '**/*.css'
-              - 'docs/project/backlog/**'
-              - 'docs/project/adrs/**'
+              - 'infra/**'
+              - 'portal/**'
+              - 'alembic/**'
+              - 'docs/project/**'
               - 'AGENTS.md'
               - 'specops.toml'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
+              - 'ruff.toml'
+              - '.github/workflows/**'
             python:
               - 'src/**'
+              - 'packages/**'
               - 'tests/**'
-              - 'spikes/**'
               - 'scripts/**'
+              - 'alembic/**'
               - '**/*.py'
               - 'pyproject.toml'
               - 'uv.lock'
               - '.python-version'
               - 'specops.toml'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
+              - 'ruff.toml'
+              - '.github/workflows/**'
+            infra_portal:
+              - 'infra/**'
+              - 'portal/**'
+              - '.github/workflows/**'
 
       - name: Install uv
         if: steps.filter.outputs.lockfile == 'true' || steps.filter.outputs.artifacts == 'true' || steps.filter.outputs.health == 'true' || steps.filter.outputs.python == 'true'
@@ -80,6 +79,12 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Set up Node
+        if: steps.filter.outputs.infra_portal == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Install dependencies
         if: steps.filter.outputs.artifacts == 'true' || steps.filter.outputs.health == 'true' || steps.filter.outputs.python == 'true'
         run: uv sync --locked
@@ -88,14 +93,13 @@ jobs:
         if: steps.filter.outputs.lockfile == 'true'
         run: uv lock --check
 
-      - name: Verify artifact numbering uniqueness (ADRs, PRDs, Tasks, Stories)
+      - name: Verify artifact numbering, registries, and link integrity
         if: steps.filter.outputs.artifacts == 'true'
         run: |
           if command -v spec-ops >/dev/null 2>&1; then
             spec-ops health --numbering
-          else
-            uv run python scripts/ci_invariants.py --numbering
           fi
+          uv run python scripts/ci_invariants.py --numbering --registries --links
 
       - name: Verify SpecOps health & file length invariants (<500 lines)
         if: steps.filter.outputs.health == 'true'
@@ -106,6 +110,19 @@ jobs:
             uv run python scripts/ci_invariants.py --file-limits
           fi
 
+      - name: Run Ruff lint checks
+        if: steps.filter.outputs.python == 'true'
+        run: uvx ruff check src tests scripts packages alembic
+
       - name: Execute blackbox test suite
         if: steps.filter.outputs.python == 'true'
         run: uv run pytest
+
+      - name: Run Portal & Infra Node/CDK checks
+        if: steps.filter.outputs.infra_portal == 'true'
+        run: |
+          node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs
+          cd infra
+          npm install --no-package-lock
+          npm run typecheck
+          npm run test:cdk

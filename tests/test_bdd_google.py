@@ -10,11 +10,11 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 import pytest
-from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from pytest_bdd import given, scenarios, then, when
 
+from alembic import command
 from authn.keyring import Ed25519Keyring
 from core.app import create_app
 from core.config import Settings

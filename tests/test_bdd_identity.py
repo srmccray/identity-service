@@ -13,13 +13,13 @@ import bcrypt
 import httpx
 import jwt
 import pytest
-from alembic import command as alembic_command
 from alembic.config import Config as AlembicConfig
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from alembic import command as alembic_command
 from core.app import create_app
 from core.config import Settings
 from identity.email_port import InMemoryEmailSender

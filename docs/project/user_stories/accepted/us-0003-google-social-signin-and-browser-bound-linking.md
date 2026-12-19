@@ -16,7 +16,7 @@ scenarios:
 # US-0003 — Google Social Sign-In and Browser-Bound Account Linking and Unlinking
 
 ## Governing PRD
-- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/accepted/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
+- [`PRD-0001: Core Identity, OIDC Provider, Hosted Auth Portal & Movie-Ranking v2 Integration`](../../product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
 
 ## User Story
 

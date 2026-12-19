@@ -13,8 +13,6 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
-from pytest_bdd import given, parsers, scenarios, then, when
-
 from identity_client import (
     IdentityClientConfig,
     JWKSClient,
@@ -26,6 +24,7 @@ from identity_client import (
     sign_webhook_payload,
     verify_webhook_signature,
 )
+from pytest_bdd import given, parsers, scenarios, then, when
 
 scenarios("sdk_verification.feature")
 

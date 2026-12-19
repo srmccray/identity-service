@@ -16,3 +16,4 @@
 | ADR-0014 | Asymmetric EdDSA (`Ed25519`) JWKS Signing and Argon2id Hashing with Transparent Bcrypt Upgrade | Accepted | 2026-12-17 |
 | ADR-0015 | Stateless Serverless AWS Lambda Execution, Edge-Cached JWKS, and Postgres-Backed Auth State | Accepted | 2026-12-17 |
 | ADR-0016 | Global User Identity, Optional Workspaces/Groups, and Signed Lifecycle Webhooks | Accepted | 2026-12-17 |
+| ADR-0017 | Pre-Deploy Parity, Container Smoke Testing, Migration Verification, and Branch Protection | Accepted | 2026-12-18 |
