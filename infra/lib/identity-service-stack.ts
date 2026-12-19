@@ -66,7 +66,7 @@ export class IdentityServiceStack extends cdk.Stack {
       runtime: lambda.Runtime.PYTHON_3_13,
       architecture: lambda.Architecture.ARM_64,
       handler: "lambda_handler.handler",
-      memorySize: 256,
+      memorySize: 512,
       timeout: cdk.Duration.seconds(30),
       tracing: lambda.Tracing.ACTIVE,
       logRetention: logs.RetentionDays.ONE_MONTH,
