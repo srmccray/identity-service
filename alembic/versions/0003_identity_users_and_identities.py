@@ -1,6 +1,6 @@
 """Add users, linked_identities, and password_reset_tokens tables.
 
-Revision ID: 0003_identity_users_and_identities
+Revision ID: 0003_identity_users
 Revises: 0002_audit_and_webhook_outbox
 Create Date: 2026-12-18 00:30:00.000000
 
@@ -14,7 +14,7 @@ import sqlalchemy as sa
 from alembic import op
 
 # revision identifiers, used by Alembic.
-revision: str = "0003_identity_users_and_identities"
+revision: str = "0003_identity_users"
 down_revision: str | Sequence[str] | None = "0002_audit_and_webhook_outbox"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

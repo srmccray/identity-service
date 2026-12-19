@@ -15,3 +15,12 @@ HANDOVER.md
 !.specops/grandfathered_debt.json
 .spec-ops/
 .local_dev.db*
+.env
+.env.local
+.env.*.local
+requirements-lambda.txt
+package/
+lambda.zip
+infra/node_modules/
+.neon
+node_modules/

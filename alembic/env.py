@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import os
 from logging.config import fileConfig
 
 from alembic import context
@@ -14,7 +15,7 @@ import audit.models  # noqa: F401
 import authn.models  # noqa: F401
 import identity.models  # noqa: F401
 from core.config import Settings
-from core.database import Base
+from core.database import Base, prepare_async_database_url
 
 config = context.config
 
@@ -26,7 +27,16 @@ target_metadata = Base.metadata
 
 def _resolve_database_url() -> str:
     configured = (config.get_main_option("sqlalchemy.url") or "").strip()
-    return configured or Settings().database_url
+    if configured:
+        return configured
+    env_unpooled = os.environ.get("DATABASE_URL_UNPOOLED", "").strip()
+    if env_unpooled:
+        return env_unpooled
+    env_db = os.environ.get("DATABASE_URL", "").strip()
+    if env_db:
+        return env_db
+    settings = Settings()
+    return settings.database_url_unpooled.strip() or settings.database_url
 
 
 def run_migrations_offline() -> None:
@@ -52,7 +62,12 @@ def do_run_migrations(connection: Connection) -> None:
 
 async def run_async_migrations() -> None:
     """Run online migrations using an async SQLAlchemy NullPool engine."""
-    connectable = create_async_engine(_resolve_database_url(), poolclass=pool.NullPool)
+    clean_url, connect_args = prepare_async_database_url(_resolve_database_url())
+    connectable = create_async_engine(
+        clean_url,
+        poolclass=pool.NullPool,
+        connect_args=connect_args,
+    )
     try:
         async with connectable.connect() as connection:
             await connection.run_sync(do_run_migrations)

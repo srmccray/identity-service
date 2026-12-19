@@ -118,7 +118,7 @@ class Settings(BaseSettings):
     """Application runtime settings with env-first precedence over SSM."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(".env", ".env.local"),
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
@@ -126,6 +126,7 @@ class Settings(BaseSettings):
 
     ssm_parameter_prefix: str = ""
     database_url: str = "sqlite+aiosqlite:///./.local_dev.db"
+    database_url_unpooled: str = ""
     issuer: str = "https://auth.stephenmccray.com"
     cookie_secure: bool = False
     cors_origins: list[str] = Field(
@@ -184,6 +185,8 @@ class Settings(BaseSettings):
         """Return a log-safe dictionary of settings with all secrets masked."""
         data = self.model_dump()
         data["database_url"] = _redact_database_url(self.database_url)
+        if data.get("database_url_unpooled"):
+            data["database_url_unpooled"] = _redact_database_url(self.database_url_unpooled)
         for secret_field in _SECRET_FIELDS:
             data[secret_field] = "[REDACTED]" if data.get(secret_field) else ""
         return data

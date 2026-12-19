@@ -20,6 +20,7 @@ export interface IdentityServiceStackProps extends cdk.StackProps {
   certificateArn?: string;
   hostedZoneId?: string;
   sesSourceEmail?: string;
+  reservedConcurrentExecutions?: number;
 }
 
 export const AUTH_ROUTE_THROTTLES: Record<
@@ -69,18 +70,50 @@ export class IdentityServiceStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(30),
       tracing: lambda.Tracing.ACTIVE,
       logRetention: logs.RetentionDays.ONE_MONTH,
-      reservedConcurrentExecutions: 10,
+      ...(props.reservedConcurrentExecutions !== undefined
+        ? { reservedConcurrentExecutions: props.reservedConcurrentExecutions }
+        : {}),
       code: lambda.Code.fromAsset(path.join(__dirname, "../.."), {
         exclude: [
+          "portal",
           "portal/**",
+          "infra",
           "infra/**",
+          "infra/.cdk.out",
+          "infra/.cdk.out/**",
+          "infra/node_modules",
+          "infra/node_modules/**",
+          "tests",
           "tests/**",
+          "docs",
           "docs/**",
+          "site",
+          "site/**",
+          "node_modules",
+          "node_modules/**",
+          ".venv",
           ".venv/**",
+          ".worktrees",
           ".worktrees/**",
+          ".git",
           ".git/**",
+          ".specops",
+          ".specops/**",
+          ".spec-ops",
+          ".spec-ops/**",
+          ".pytest_cache",
+          ".pytest_cache/**",
+          ".hypothesis",
+          ".hypothesis/**",
+          ".mutmut-cache",
+          ".mutmut-cache/**",
+          ".cdk.out",
+          ".cdk.out/**",
+          ".neon",
           "*.md",
           ".env*",
+          "**/__pycache__",
+          "**/__pycache__/**",
         ],
       }),
       environment: {
