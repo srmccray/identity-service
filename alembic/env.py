@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 import audit.models  # noqa: F401
 import authn.models  # noqa: F401
 import identity.models  # noqa: F401
+import tenants.models  # noqa: F401
 from alembic import context
 from core.config import Settings
 from core.database import Base, prepare_async_database_url

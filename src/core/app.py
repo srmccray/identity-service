@@ -29,6 +29,7 @@ from core.config import Settings
 from core.database import check_db_ready, create_engine_and_sessionmaker, get_db_session
 from core.errors import UnauthorizedError, register_exception_handlers
 from core.logging_middleware import RequestIDMiddleware
+from core.milestone2_wiring import wire_milestone2
 from core.portal_mount import create_portal_router, default_portal_dir
 from identity.email_port import EmailSender, InMemoryEmailSender, SESEmailSender
 from identity.external_service import ExternalIdentityService
@@ -289,6 +290,12 @@ def create_app(
     )
     application.include_router(
         create_google_auth_router(get_db_session, _get_current_user_id)
+    )
+    wire_milestone2(
+        application,
+        get_db_session=get_db_session,
+        get_current_user_id=_get_current_user_id,
+        require_admin_api_key=require_admin_api_key,
     )
     resolved_portal_dir = portal_dir if portal_dir is not None else default_portal_dir()
     if mount_portal and resolved_portal_dir.is_dir():
