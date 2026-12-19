@@ -108,8 +108,21 @@ pip install --no-cache-dir --no-compile --no-deps \
 cp "${ROOT_DIR}/lambda_handler.py" "$PKG_DIR/"
 
 rm -rf "${PKG_DIR}/bin"
-find "$PKG_DIR" -type d -name "__pycache__" -exec rm -rf {} +
-find "$PKG_DIR" -type f \( -name "*.pyc" -o -name "*.pyo" -o -name "*.pyi" \) -delete
+python3 - "$PKG_DIR" <<'PY'
+import os
+import shutil
+import sys
+
+root = sys.argv[1]
+for dirpath, dirnames, filenames in os.walk(root):
+    for d in list(dirnames):
+        if d == "__pycache__":
+            shutil.rmtree(os.path.join(dirpath, d))
+            dirnames.remove(d)
+    for f in filenames:
+        if f.endswith((".pyc", ".pyo", ".pyi")):
+            os.remove(os.path.join(dirpath, f))
+PY
 
 if [[ -n "$OUT_ZIP" ]]; then
   (cd "$PKG_DIR" && zip -qr "$OUT_ZIP" .)
