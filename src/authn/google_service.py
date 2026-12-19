@@ -8,11 +8,11 @@ import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Protocol
+from typing import Any, Protocol, cast
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import httpx
-from sqlalchemy import select, update
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from authn.keyring import Ed25519Keyring
@@ -249,10 +249,13 @@ class GoogleAuthService:
         ):
             raise BadRequestError("Invalid or expired OAuth state.")
 
-        res = await session.execute(
-            update(ExternalOAuthStateModel)
-            .where(ExternalOAuthStateModel.id == state_row.id, ExternalOAuthStateModel.consumed_at.is_(None))
-            .values(consumed_at=now)
+        res = cast(
+            CursorResult[Any],
+            await session.execute(
+                update(ExternalOAuthStateModel)
+                .where(ExternalOAuthStateModel.id == state_row.id, ExternalOAuthStateModel.consumed_at.is_(None))
+                .values(consumed_at=now)
+            ),
         )
         if res.rowcount != 1:
             raise BadRequestError("OAuth state has already been consumed.")

@@ -1,0 +1,34 @@
+name: Mutation Testing Gate (ADR-0009)
+
+on:
+  schedule:
+    - cron: '0 7 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutmut-domain:
+    name: Mutmut Core Domain Kill Score (>=80%)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "latest"
+          enable-cache: true
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: uv sync --locked
+      - name: Run mutmut on pure domain modules and enforce >=80% score
+        run: |
+          uv run mutmut run \
+            --paths-to-mutate=src/audit/domain.py,src/identity/domain.py,src/authz/domain.py,src/tenants/domain.py,src/authn/pkce.py,src/authn/totp.py \
+            --runner="uv run pytest tests/test_audit_properties.py tests/test_identity_properties.py tests/test_authz_properties.py tests/test_tenants_properties.py tests/test_oidc_properties.py tests/test_mfa_passkeys_properties.py" || true
+          uv run mutmut results > /tmp/mutmut-results.txt
+          cat /tmp/mutmut-results.txt
+          uv run python scripts/check_mutation_score.py --results-file /tmp/mutmut-results.txt --min-score 80
