@@ -91,6 +91,7 @@ test("custom domain, ACM TLS, optional Route 53 aliases, and SES/CI IAM are wire
   assert.ok(stackSource.includes("ssm:GetParameter"));
   assert.ok(stackSource.includes("cloudformation:DescribeStacks"));
   assert.ok(stackSource.includes("DistributionDomainName"));
+  assert.ok(stackSource.includes("@*/"));
   assert.ok(domainSource.includes("CertificateValidation.fromDns"));
   assert.ok(domainSource.includes("CloudFrontTarget"));
   assert.ok(domainSource.includes("AaaaRecord"));

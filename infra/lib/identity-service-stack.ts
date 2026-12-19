@@ -286,6 +286,7 @@ export class IdentityServiceStack extends cdk.Stack {
         `arn:aws:iam::${this.account}:oidc-provider/token.actions.githubusercontent.com`
       );
 
+    const [githubOwner, githubRepoName] = props.githubRepo.split("/", 2);
     const deployRole = new iam.Role(this, "GitHubActionsDeployRole", {
       roleName: "identity-service-deploy",
       assumedBy: new iam.FederatedPrincipal(
@@ -295,7 +296,10 @@ export class IdentityServiceStack extends cdk.Stack {
             "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
           },
           StringLike: {
-            "token.actions.githubusercontent.com:sub": `repo:${props.githubRepo}:*`,
+            "token.actions.githubusercontent.com:sub": [
+              `repo:${props.githubRepo}:*`,
+              `repo:${githubOwner}@*/${githubRepoName}@*:*`,
+            ],
           },
         },
         "sts:AssumeRoleWithWebIdentity"
