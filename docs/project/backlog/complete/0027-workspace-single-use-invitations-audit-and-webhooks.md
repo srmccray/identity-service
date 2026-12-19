@@ -1,7 +1,7 @@
 ---
 id: '0027'
 title: Workspace Single-Use Invitations, Audit Events, and Removal Webhooks
-status: Refined
+status: Complete
 dependencies:
 - TASK-0011
 governing_adrs:

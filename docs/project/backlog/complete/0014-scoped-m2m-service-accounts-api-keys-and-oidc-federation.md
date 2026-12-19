@@ -1,7 +1,7 @@
 ---
 id: '0014'
 title: Scoped M2M Service Accounts and Rotatable API Keys
-status: Refined
+status: Complete
 dependencies:
 - TASK-0006
 - TASK-0012

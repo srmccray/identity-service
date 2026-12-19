@@ -1,7 +1,7 @@
 ---
 id: '0013'
 title: RFC 6238 TOTP MFA Backend, Recovery Codes, and amr Propagation
-status: Refined
+status: Complete
 dependencies:
 - TASK-0006
 governing_adrs:

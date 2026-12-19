@@ -1,7 +1,7 @@
 ---
 id: '0031'
 title: Hosted Portal TOTP and Passkey Enrollment and Step-Up UI
-status: Refined
+status: Complete
 dependencies:
 - TASK-0013
 - TASK-0030

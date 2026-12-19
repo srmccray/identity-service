@@ -1,7 +1,8 @@
 ---
 id: '0002'
 title: Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials
-status: Accepted
+status: Shipped
+shipped_date: 2026-12-19
 created: 2026-12-17
 target_persona: Marcus, Elena, Priya, Devon
 component: tenants

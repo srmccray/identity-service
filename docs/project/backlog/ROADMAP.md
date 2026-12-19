@@ -31,3 +31,5 @@ Expand `auth.stephenmccray.com` with collaborative workspaces and step-up authen
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0003 — Production Go-Live on auth.stephenmccray.com & Automated CI/CD Pipeline — Complete with 100% delivery).
 
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0004 — Pre-Deploy Guardrails, Artifact & Migration Verification, and Release Hygiene — Complete with 100% delivery).
+
+- Milestone completion date: 2026-12-19 (Horizon closed for PRD-0002 — Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials — Complete with 100% delivery).

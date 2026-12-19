@@ -1,7 +1,7 @@
 ---
 id: '0029'
 title: Hosted Portal Workspace Switcher and Invitations UI
-status: Refined
+status: Complete
 dependencies:
 - TASK-0027
 - TASK-0028

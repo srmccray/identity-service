@@ -30,5 +30,5 @@ async def create_item(principal=Depends(require_permission("watchlist:write", pr
 ```
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0002](../../project/product/accepted/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
+- **Governing PRD**: [PRD-0002](../../project/product/shipped/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
 - **User Story**: [US-0008](../../project/user_stories/accepted/us-0008-workspace-and-app-rbac-permission-evaluation.md)
