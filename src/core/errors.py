@@ -80,7 +80,7 @@ class ValidationDomainError(AppError):
 
 
 class BadRequestError(AppError):
-    """Raised when a request fails token or semantic validation with HTTP 400."""
+    """Raised when an HTTP, token, or OAuth2/OIDC request fails validation with HTTP 400."""
 
     status_code = 400
     error_type = "urn:identity-service:error:bad-request"

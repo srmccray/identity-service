@@ -1,0 +1,204 @@
+"""HTTP frontdoor router for OIDC client registry, /oauth/authorize, /oauth/token, and /oauth/userinfo."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncIterator, Callable
+from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from authn.cookies import PORTAL_SESSION_COOKIE
+from authn.oidc_service import OidcService
+from authn.ports import IdentityPort
+from authn.session_service import SessionService
+from core.errors import BadRequestError
+
+
+class RegisterClientRequest(BaseModel):
+    """Payload for POST /v1/admin/clients."""
+
+    client_id: str
+    display_name: str
+    redirect_uris: list[str]
+    allowed_scopes: list[str] = Field(
+        default_factory=lambda: ["openid", "profile", "email", "offline_access"]
+    )
+    logo_url: str | None = None
+    accent_color: str | None = None
+    is_public: bool = True
+
+
+def _append_query_params(base_url: str, extra: dict[str, str]) -> str:
+    parsed = urlparse(base_url)
+    existing = dict(parse_qsl(parsed.query, keep_blank_values=True))
+    existing.update(extra)
+    return urlunparse(parsed._replace(query=urlencode(existing)))
+
+
+async def _parse_token_payload(request: Request) -> dict[str, str]:
+    content_type = request.headers.get("content-type", "").lower()
+    if "x-www-form-urlencoded" in content_type or "multipart/form-data" in content_type:
+        form = await request.form()
+        return {str(k): str(v) for k, v in form.items()}
+    try:
+        body = await request.json()
+    except Exception as exc:
+        raise BadRequestError("Invalid token request payload.") from exc
+    if not isinstance(body, dict):
+        raise BadRequestError("Token payload must be an object.")
+    return {str(k): str(v) for k, v in body.items() if v is not None}
+
+
+def create_oidc_router(
+    get_session: Callable[[Request], AsyncIterator[AsyncSession]],
+    require_admin: Callable[..., Any],
+    get_current_user_id: Callable[..., Any],
+) -> APIRouter:
+    """Construct the APIRouter for OIDC authorization, token exchange, and client registry."""
+    router = APIRouter(tags=["oidc"])
+
+    @router.post("/v1/admin/clients", status_code=201)
+    async def register_client(
+        request: Request,
+        payload: RegisterClientRequest,
+        _admin: Any = Depends(require_admin),
+        session: AsyncSession = Depends(get_session),
+    ) -> dict[str, Any]:
+        oidc_svc: OidcService = request.app.state.oidc_service
+        created = await oidc_svc.register_client(
+            session,
+            client_id=payload.client_id,
+            display_name=payload.display_name,
+            redirect_uris=payload.redirect_uris,
+            allowed_scopes=payload.allowed_scopes,
+            logo_url=payload.logo_url,
+            accent_color=payload.accent_color,
+            is_public=payload.is_public,
+        )
+        await session.commit()
+        return created
+
+    @router.get("/v1/oidc/clients/{client_id}", status_code=200)
+    async def get_client_branding(
+        client_id: str,
+        request: Request,
+        session: AsyncSession = Depends(get_session),
+    ) -> dict[str, Any]:
+        oidc_svc: OidcService = request.app.state.oidc_service
+        return await oidc_svc.get_client_branding(session, client_id=client_id)
+
+    @router.get("/oauth/authorize")
+    async def authorize(
+        request: Request,
+        client_id: str = Query(...),
+        redirect_uri: str = Query(...),
+        response_type: str = Query("code"),
+        scope: str = Query("openid profile email"),
+        code_challenge: str | None = Query(None),
+        code_challenge_method: str | None = Query(None),
+        state: str | None = Query(None),
+        nonce: str | None = Query(None),
+        prompt: str | None = Query(None),
+        session: AsyncSession = Depends(get_session),
+    ) -> RedirectResponse:
+        oidc_svc: OidcService = request.app.state.oidc_service
+        session_svc: SessionService = request.app.state.session_service
+        await oidc_svc.validate_authorize_request(
+            session,
+            client_id=client_id,
+            redirect_uri=redirect_uri,
+            response_type=response_type,
+            code_challenge=code_challenge,
+            code_challenge_method=code_challenge_method,
+            scope=scope,
+        )
+
+        raw_portal = request.cookies.get(PORTAL_SESSION_COOKIE)
+        portal_session = (
+            await session_svc.resolve_portal_session(session, raw_portal)
+            if raw_portal
+            else None
+        )
+        if portal_session is not None and prompt != "login":
+            assert code_challenge is not None
+            amr = json.loads(portal_session.amr_json)
+            code = await oidc_svc.issue_authorization_code(
+                session,
+                client_id=client_id,
+                user_id=portal_session.user_id,
+                redirect_uri=redirect_uri,
+                code_challenge=code_challenge,
+                scope=scope,
+                nonce=nonce,
+                amr=amr,
+            )
+            await session.commit()
+            params: dict[str, str] = {"code": code}
+            if state is not None:
+                params["state"] = state
+            return RedirectResponse(url=_append_query_params(redirect_uri, params), status_code=302)
+
+        if prompt == "none":
+            err_params: dict[str, str] = {"error": "login_required"}
+            if state is not None:
+                err_params["state"] = state
+            return RedirectResponse(
+                url=_append_query_params(redirect_uri, err_params), status_code=302
+            )
+
+        login_query = urlencode(list(request.query_params.multi_items()))
+        return RedirectResponse(url=f"/login?{login_query}" if login_query else "/login", status_code=302)
+
+    @router.post("/oauth/token", status_code=200)
+    async def token_endpoint(
+        request: Request,
+        session: AsyncSession = Depends(get_session),
+    ) -> dict[str, Any]:
+        params = await _parse_token_payload(request)
+        grant_type = params.get("grant_type", "")
+        oidc_svc: OidcService = request.app.state.oidc_service
+
+        if grant_type == "authorization_code":
+            result = await oidc_svc.exchange_authorization_code(
+                session,
+                client_id=params.get("client_id", ""),
+                code=params.get("code", ""),
+                redirect_uri=params.get("redirect_uri", ""),
+                code_verifier=params.get("code_verifier", ""),
+                user_agent=request.headers.get("user-agent"),
+            )
+            await session.commit()
+            return result
+
+        if grant_type == "refresh_token":
+            result = await oidc_svc.exchange_refresh_token(
+                session,
+                client_id=params.get("client_id", ""),
+                refresh_token=params.get("refresh_token", ""),
+            )
+            await session.commit()
+            return result
+
+        raise BadRequestError("Unsupported grant_type.")
+
+    @router.get("/oauth/userinfo", status_code=200)
+    async def userinfo(
+        request: Request,
+        user_id: str = Depends(get_current_user_id),
+        session: AsyncSession = Depends(get_session),
+    ) -> dict[str, Any]:
+        identity_svc: IdentityPort = request.app.state.identity_service
+        profile = await identity_svc.get_user_profile(session, user_id=user_id)
+        return {
+            "sub": profile.id,
+            "email": profile.email,
+            "email_verified": profile.email_verified,
+            "has_password": profile.has_password,
+        }
+
+    return router
