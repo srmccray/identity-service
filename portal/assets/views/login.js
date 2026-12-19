@@ -1,0 +1,93 @@
+import { buildOidcResumeUrl, escapeHtml, isSafeRedirectPath } from "../security.js";
+
+export function renderBrandingHeader(branding, headingPrefix) {
+  const appName = branding?.display_name || "Identity Service";
+  const logoHtml = branding?.logo_url
+    ? `<img class="brand-logo" src="${escapeHtml(branding.logo_url)}" alt="${escapeHtml(appName)}" />`
+    : "";
+  return `
+    <div class="brand-header">
+      ${logoHtml}
+      <div>
+        <h1>${escapeHtml(headingPrefix)} ${escapeHtml(appName)}</h1>
+        <p class="muted">auth.stephenmccray.com</p>
+      </div>
+    </div>
+  `;
+}
+
+export function renderLoginView({ branding = null, error = "", query = "" } = {}) {
+  const qsSuffix = query ? `?${query}` : "";
+  return `
+    ${renderBrandingHeader(branding, "Sign in to")}
+    ${error ? `<div class="alert alert-error" role="alert">${escapeHtml(error)}</div>` : ""}
+    <form id="login-form" class="stack">
+      <label class="field">
+        <span>Email</span>
+        <input name="email" type="email" autocomplete="email" required />
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input name="password" type="password" autocomplete="current-password" required />
+      </label>
+      <button type="submit" class="btn btn-primary">Sign In</button>
+    </form>
+    <div style="margin-top: 12px;">
+      <button id="google-login-btn" type="button" class="btn btn-secondary">
+        Continue with Google
+      </button>
+    </div>
+    <div class="portal-links">
+      <a href="/register${escapeHtml(qsSuffix)}">Create account</a>
+      <a href="/forgot-password${escapeHtml(qsSuffix)}">Forgot password?</a>
+    </div>
+  `;
+}
+
+export function attachLoginHandlers(root, { api, searchParams, navigate, redirect }) {
+  const form = root.querySelector("#login-form");
+  const googleBtn = root.querySelector("#google-login-btn");
+
+  const completeSignIn = () => {
+    const oidcResume = buildOidcResumeUrl(searchParams);
+    if (oidcResume) {
+      redirect(oidcResume);
+      return;
+    }
+    const nextPath = searchParams.get("next");
+    if (isSafeRedirectPath(nextPath)) {
+      redirect(nextPath);
+      return;
+    }
+    navigate("/account");
+  };
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    try {
+      await api.login(String(data.get("email") || ""), String(data.get("password") || ""));
+      completeSignIn();
+    } catch (err) {
+      root.dataset.lastError = err.message;
+      const box = root.querySelector(".alert-error");
+      if (box) box.textContent = err.message;
+      else form.insertAdjacentHTML("beforebegin", `<div class="alert alert-error" role="alert">${escapeHtml(err.message)}</div>`);
+    }
+  });
+
+  googleBtn?.addEventListener("click", async () => {
+    const query = { redirect_uri: "/account" };
+    if (searchParams.get("client_id") && searchParams.get("redirect_uri") && searchParams.get("code_challenge")) {
+      query.client_id = searchParams.get("client_id");
+      query.oidc_redirect_uri = searchParams.get("redirect_uri");
+      query.code_challenge = searchParams.get("code_challenge");
+      query.code_challenge_method = searchParams.get("code_challenge_method") || "S256";
+      if (searchParams.get("scope")) query.scope = searchParams.get("scope");
+      if (searchParams.get("state")) query.state = searchParams.get("state");
+      if (searchParams.get("nonce")) query.nonce = searchParams.get("nonce");
+    }
+    const resp = await api.getGoogleLoginUrl(query);
+    redirect(resp.authorization_url);
+  });
+}
