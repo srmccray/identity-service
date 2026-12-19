@@ -47,6 +47,8 @@ def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> No
     pkg_sh = (repo_root / "scripts" / "package_lambda.sh").read_text(encoding="utf-8")
     assert "--no-deps" in pkg_sh
     assert "packages/identity-client" in pkg_sh
+    assert "zipfile" in pkg_sh
+    assert "zip -qr" not in pkg_sh
 
     check_res = subprocess.run(
         ["bash", str(repo_root / "scripts" / "package_lambda.sh"), "--check"],
