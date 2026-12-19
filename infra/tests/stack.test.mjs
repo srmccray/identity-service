@@ -70,6 +70,8 @@ test("CloudFront caches .well-known/*, isolates SPA rewrite to defaultBehavior, 
 
 test("HTTP API enforces auth route throttling and monitoring defines alarms", () => {
   assert.ok(stackSource.includes("corsPreflight: undefined"));
+  assert.ok(stackSource.includes("addRoutes("));
+  assert.ok(stackSource.includes("addDependency("));
   assert.ok(stackSource.includes("ThrottlingRateLimit"));
   assert.ok(stackSource.includes("ThrottlingBurstLimit"));
   assert.ok(stackSource.includes("POST /v1/auth/login"));

@@ -158,9 +158,31 @@ export class IdentityServiceStack extends cdk.Stack {
       defaultIntegration: lambdaIntegration,
     });
 
+    const throttledRoutes: apigatewayv2.HttpRoute[] = [];
+    for (const routeKey of Object.keys(AUTH_ROUTE_THROTTLES)) {
+      const [methodName, routePath] = routeKey.split(" ", 2);
+      const httpMethod =
+        apigatewayv2.HttpMethod[
+          methodName as keyof typeof apigatewayv2.HttpMethod
+        ];
+      throttledRoutes.push(
+        ...this.httpApi.addRoutes({
+          path: routePath,
+          methods: [httpMethod],
+          integration: lambdaIntegration,
+        })
+      );
+    }
+
     const defaultStage = this.httpApi.defaultStage?.node
       .defaultChild as apigatewayv2.CfnStage;
     if (defaultStage) {
+      for (const route of throttledRoutes) {
+        const cfnRoute = route.node.defaultChild as cdk.CfnResource;
+        if (cfnRoute) {
+          defaultStage.addDependency(cfnRoute);
+        }
+      }
       defaultStage.defaultRouteSettings = {
         throttlingRateLimit: 100,
         throttlingBurstLimit: 200,
@@ -315,7 +337,9 @@ export class IdentityServiceStack extends cdk.Stack {
     deployRole.addToPolicy(
       new iam.PolicyStatement({
         actions: ["cloudformation:DescribeStacks"],
-        resources: [this.stackId],
+        resources: [
+          `arn:aws:cloudformation:${this.region}:${this.account}:stack/${this.stackName}/*`,
+        ],
       })
     );
 
