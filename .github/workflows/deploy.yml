@@ -49,6 +49,7 @@ jobs:
           npm run typecheck
           npm run test:cdk
           npx cdk synth --quiet
+          npx cdk synth -c stage=staging --quiet
       - name: Verify deterministic OpenAPI export
         run: uv run python scripts/export_openapi.py --out /tmp/openapi.json
       - uses: docker/setup-qemu-action@v4
@@ -102,6 +103,61 @@ jobs:
           uv run alembic upgrade head
           uv run pytest tests/test_alembic_migrations.py
 
+  aws-preflight:
+    name: AWS Preflight (cdk diff & IAM Simulation)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: infra_filter
+        with:
+          filters: |
+            infra:
+              - 'infra/**'
+      - name: Check read-only AWS preflight role
+        id: check_preflight
+        env:
+          PREFLIGHT_ROLE: ${{ secrets.AWS_PREFLIGHT_ROLE_ARN }}
+        run: |
+          if [ -z "$PREFLIGHT_ROLE" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "AWS_PREFLIGHT_ROLE_ARN not configured; skipping live cdk diff and IAM simulation."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: aws-actions/configure-aws-credentials@v6
+        if: steps.check_preflight.outputs.configured == 'true' && steps.infra_filter.outputs.infra == 'true'
+        with:
+          role-to-assume: ${{ secrets.AWS_PREFLIGHT_ROLE_ARN }}
+          aws-region: us-east-1
+      - uses: actions/setup-node@v7
+        if: steps.check_preflight.outputs.configured == 'true' && steps.infra_filter.outputs.infra == 'true'
+        with:
+          node-version: "22"
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.check_preflight.outputs.configured == 'true' && steps.infra_filter.outputs.infra == 'true'
+        with:
+          version: "latest"
+          enable-cache: true
+      - uses: actions/setup-python@v7
+        if: steps.check_preflight.outputs.configured == 'true' && steps.infra_filter.outputs.infra == 'true'
+        with:
+          python-version: "3.13"
+      - name: Run cdk diff replacement check and IAM simulation
+        if: steps.check_preflight.outputs.configured == 'true' && steps.infra_filter.outputs.infra == 'true'
+        env:
+          DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          uv sync --locked
+          cd infra && npm install --no-package-lock && npx cdk diff --no-color > /tmp/cdk-diff.txt 2>&1 || true
+          cd ..
+          cat /tmp/cdk-diff.txt
+          uv run python scripts/simulate_deploy_iam.py --check-diff-file /tmp/cdk-diff.txt
+          if [ -n "$DEPLOY_ROLE_ARN" ]; then
+            uv run python scripts/simulate_deploy_iam.py --role-arn "$DEPLOY_ROLE_ARN"
+          fi
+
   deploy:
     name: Deploy Portal & Lambda
     needs: [test-and-verify, postgres-migrations]
@@ -109,8 +165,54 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: dorny/paths-filter@v4
+        id: changes
+        with:
+          filters: |
+            infra:
+              - 'infra/**'
+            alembic:
+              - 'alembic/**'
+              - 'alembic.ini'
+            portal:
+              - 'portal/**'
+            runtime:
+              - 'src/**'
+              - 'packages/**'
+              - 'Dockerfile'
+              - '.dockerignore'
+              - 'lambda_handler.py'
+              - 'pyproject.toml'
+              - 'uv.lock'
+      - name: Compute deploy scope
+        id: scope
+        run: |
+          DISPATCH="${{ github.event_name == 'workflow_dispatch' }}"
+          INFRA="${{ steps.changes.outputs.infra }}"
+          ALEMBIC="${{ steps.changes.outputs.alembic }}"
+          PORTAL="${{ steps.changes.outputs.portal }}"
+          RUNTIME="${{ steps.changes.outputs.runtime }}"
+          RUN_CDK="false"; RUN_ALEMBIC="false"; RUN_PORTAL="false"; RUN_RUNTIME="false"; SHOULD_DEPLOY="false"
+          if [ "$DISPATCH" = "true" ] || [ "$INFRA" = "true" ]; then RUN_CDK="true"; fi
+          if [ "$DISPATCH" = "true" ] || [ "$ALEMBIC" = "true" ]; then RUN_ALEMBIC="true"; fi
+          if [ "$DISPATCH" = "true" ] || [ "$PORTAL" = "true" ]; then RUN_PORTAL="true"; fi
+          if [ "$DISPATCH" = "true" ] || [ "$RUNTIME" = "true" ]; then RUN_RUNTIME="true"; fi
+          if [ "$RUN_CDK" = "true" ] || [ "$RUN_ALEMBIC" = "true" ] || [ "$RUN_PORTAL" = "true" ] || [ "$RUN_RUNTIME" = "true" ]; then
+            SHOULD_DEPLOY="true"
+          fi
+          echo "should_deploy=${SHOULD_DEPLOY}" >> "$GITHUB_OUTPUT"
+          echo "run_cdk=${RUN_CDK}" >> "$GITHUB_OUTPUT"
+          echo "run_alembic=${RUN_ALEMBIC}" >> "$GITHUB_OUTPUT"
+          echo "run_portal=${RUN_PORTAL}" >> "$GITHUB_OUTPUT"
+          echo "run_runtime=${RUN_RUNTIME}" >> "$GITHUB_OUTPUT"
+          if [ "$SHOULD_DEPLOY" = "false" ]; then
+            echo "No runtime/infra/portal/alembic changes detected; skipping AWS rollout."
+          fi
       - name: Check AWS deployment secrets
         id: check_aws
+        if: steps.scope.outputs.should_deploy == 'true'
         env:
           ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
         run: |
@@ -121,20 +223,20 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
       - uses: aws-actions/configure-aws-credentials@v6
-        if: steps.check_aws.outputs.configured == 'true'
+        if: steps.scope.outputs.should_deploy == 'true' && steps.check_aws.outputs.configured == 'true'
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
       - uses: docker/setup-qemu-action@v4
-        if: steps.check_aws.outputs.configured == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && (steps.scope.outputs.run_cdk == 'true' || steps.scope.outputs.run_runtime == 'true')
         with:
           platforms: arm64
       - uses: actions/setup-node@v7
-        if: steps.check_aws.outputs.configured == 'true' && vars.ENABLE_CDK_DEPLOY == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && steps.scope.outputs.run_cdk == 'true' && vars.ENABLE_CDK_DEPLOY == 'true'
         with:
           node-version: "22"
       - name: Deploy CDK infrastructure
-        if: steps.check_aws.outputs.configured == 'true' && vars.ENABLE_CDK_DEPLOY == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && steps.scope.outputs.run_cdk == 'true' && vars.ENABLE_CDK_DEPLOY == 'true'
         env:
           ACM_CERTIFICATE_ARN: ${{ vars.ACM_CERTIFICATE_ARN }}
           HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
@@ -164,23 +266,23 @@ jobs:
           echo "dist=${DIST}" >> "$GITHUB_OUTPUT"
           echo "ecr_uri=${ECR_URI}" >> "$GITHUB_OUTPUT"
       - uses: astral-sh/setup-uv@v10.4.2
-        if: steps.check_aws.outputs.configured == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && (steps.scope.outputs.run_alembic == 'true' || vars.ENABLE_SMOKE_CHECK == 'true')
         with:
           version: "latest"
           enable-cache: true
       - uses: actions/setup-python@v7
-        if: steps.check_aws.outputs.configured == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && (steps.scope.outputs.run_alembic == 'true' || vars.ENABLE_SMOKE_CHECK == 'true')
         with:
           python-version: "3.13"
       - name: Run Alembic database migrations
-        if: steps.check_aws.outputs.configured == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && steps.scope.outputs.run_alembic == 'true'
         run: |
           uv sync --locked
           SSM_PREFIX="/identity-service/prod"
           DB_URL=$(aws ssm get-parameter --name "${SSM_PREFIX}/DATABASE_URL" --with-decryption --query 'Parameter.Value' --output text)
           DATABASE_URL="$DB_URL" uv run alembic upgrade head
       - name: Sync Hosted Portal to S3
-        if: steps.check_aws.outputs.configured == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && steps.scope.outputs.run_portal == 'true'
         run: |
           aws s3 sync portal/ "s3://${{ steps.stack.outputs.bucket }}/" \
             --exclude "tests/*" --exclude "*.html" \
@@ -189,7 +291,7 @@ jobs:
             --cache-control "public,max-age=300"
       - name: Build and push ARM64 Lambda container image to ECR
         id: ecr_push
-        if: steps.check_aws.outputs.configured == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && steps.scope.outputs.run_runtime == 'true'
         env:
           ECR_URI: ${{ steps.stack.outputs.ecr_uri }}
           IMAGE_TAG: ${{ github.sha }}
@@ -204,7 +306,7 @@ jobs:
           echo "image_uri=${ECR_URI}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
       - name: Publish Lambda container version and promote live alias
         id: lambda_release
-        if: steps.check_aws.outputs.configured == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && steps.scope.outputs.run_runtime == 'true'
         env:
           FN: ${{ steps.stack.outputs.lambda }}
           IMAGE_URI: ${{ steps.ecr_push.outputs.image_uri }}
@@ -225,7 +327,7 @@ jobs:
           echo "prev_version=${PREV_VERSION}" >> "$GITHUB_OUTPUT"
           echo "new_version=${NEW_VERSION}" >> "$GITHUB_OUTPUT"
       - name: Invalidate CloudFront distribution
-        if: steps.check_aws.outputs.configured == 'true'
+        if: steps.check_aws.outputs.configured == 'true' && (steps.scope.outputs.run_portal == 'true' || steps.scope.outputs.run_runtime == 'true' || steps.scope.outputs.run_cdk == 'true')
         run: |
           aws cloudfront create-invalidation \
             --distribution-id "${{ steps.stack.outputs.dist }}" \
@@ -236,10 +338,12 @@ jobs:
           FN: ${{ steps.stack.outputs.lambda }}
           PREV_VERSION: ${{ steps.lambda_release.outputs.prev_version }}
           NEW_VERSION: ${{ steps.lambda_release.outputs.new_version }}
+          DID_RUNTIME: ${{ steps.scope.outputs.run_runtime }}
         run: |
-          if ! uv run python scripts/smoke_check.py --base-url "https://auth.stephenmccray.com" --retries 5 --retry-delay 5; then
-            echo "::error::Post-deploy smoke check failed for version ${NEW_VERSION}."
-            if [ -n "$PREV_VERSION" ] && [ "$PREV_VERSION" != "None" ] && [ "$PREV_VERSION" != "$NEW_VERSION" ]; then
+          uv sync --locked
+          if ! uv run python scripts/smoke_check.py --base-url "https://auth.stephenmccray.com" --retries 5 --retry-delay 5 --timeout 20; then
+            echo "::error::Post-deploy smoke check failed."
+            if [ "$DID_RUNTIME" = "true" ] && [ -n "$PREV_VERSION" ] && [ "$PREV_VERSION" != "None" ] && [ "$PREV_VERSION" != "$NEW_VERSION" ]; then
               echo "Rolling back live alias to version ${PREV_VERSION}..."
               aws lambda update-alias --function-name "$FN" --name live --function-version "$PREV_VERSION"
             fi

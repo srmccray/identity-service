@@ -3,6 +3,11 @@ name: Deploy Documentation & Living Visualizer to GitHub Pages (identity-service
 on:
   push:
     branches: [main]
+    paths:
+      - 'docs/**'
+      - 'src/**'
+      - 'scripts/build_docs.py'
+      - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
 permissions:

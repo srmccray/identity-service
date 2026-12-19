@@ -8,6 +8,7 @@ import * as snsSubscriptions from "aws-cdk-lib/aws-sns-subscriptions";
 import { Construct } from "constructs";
 
 export interface ApiMonitoringProps {
+  stage?: string;
   apiFunction: lambda.IFunction;
   httpApi: apigatewayv2.HttpApi;
   alertEmail?: string;
@@ -19,8 +20,12 @@ export class ApiMonitoring extends Construct {
   constructor(scope: Construct, id: string, props: ApiMonitoringProps) {
     super(scope, id);
 
+    const stage = (props.stage || "prod").trim().toLowerCase() || "prod";
+    const nameSuffix = stage === "prod" ? "" : `-${stage}`;
+    const alarmPrefix = `identity-service${nameSuffix}`;
+
     this.topic = new sns.Topic(this, "AlertsTopic", {
-      topicName: "identity-service-alarms",
+      topicName: `identity-service-alarms${nameSuffix}`,
     });
     if (props.alertEmail) {
       this.topic.addSubscription(
@@ -32,7 +37,7 @@ export class ApiMonitoring extends Construct {
     const period = cdk.Duration.minutes(5);
 
     const lambdaErrors = new cloudwatch.Alarm(this, "LambdaErrorsAlarm", {
-      alarmName: "identity-service-lambda-errors",
+      alarmName: `${alarmPrefix}-lambda-errors`,
       metric: props.apiFunction.metricErrors({ period }),
       threshold: 1,
       evaluationPeriods: 1,
@@ -41,7 +46,7 @@ export class ApiMonitoring extends Construct {
     lambdaErrors.addAlarmAction(alarmAction);
 
     const lambdaThrottles = new cloudwatch.Alarm(this, "LambdaThrottlesAlarm", {
-      alarmName: "identity-service-lambda-throttles",
+      alarmName: `${alarmPrefix}-lambda-throttles`,
       metric: props.apiFunction.metricThrottles({ period }),
       threshold: 1,
       evaluationPeriods: 1,
@@ -49,7 +54,6 @@ export class ApiMonitoring extends Construct {
     });
     lambdaThrottles.addAlarmAction(alarmAction);
 
-    const alarmPrefix = "identity-service";
     const lambdaDurationP95 = new cloudwatch.Alarm(
       this,
       "LambdaDurationP95Alarm",
@@ -67,7 +71,7 @@ export class ApiMonitoring extends Construct {
     lambdaDurationP95.addAlarmAction(alarmAction);
 
     const api5xx = new cloudwatch.Alarm(this, "HttpApi5xxAlarm", {
-      alarmName: "identity-service-api-5xx",
+      alarmName: `${alarmPrefix}-api-5xx`,
       metric: new cloudwatch.Metric({
         namespace: "AWS/ApiGateway",
         metricName: "5XXError",

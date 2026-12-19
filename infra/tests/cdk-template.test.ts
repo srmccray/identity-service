@@ -227,3 +227,30 @@ test("IAM roles enforce OIDC sub patterns, SSM/SES access, alias permissions, an
   const alarms = defaultTemplate.findResources("AWS::CloudWatch::Alarm");
   assert.ok(Object.keys(alarms).length >= 1, "Expected CloudWatch alarms");
 });
+
+test("Staging stage synthesizes isolated resource names without colliding with prod", () => {
+  const app = new cdk.App();
+  const stagingStack = new IdentityServiceStack(
+    app,
+    "TestIdentityServiceStack-staging",
+    {
+      stage: "staging",
+      domainName: "auth-staging.stephenmccray.com",
+      hostedZoneName: "stephenmccray.com",
+      githubRepo: "srmccray/identity-service",
+      allowedAppOrigins: ["https://auth-staging.stephenmccray.com"],
+      ssmParameterPrefix: "/identity-service/staging/",
+      env: { account: "111122223333", region: "us-east-1" },
+    }
+  );
+  const stagingTpl = Template.fromStack(stagingStack);
+  stagingTpl.hasResourceProperties("AWS::ECR::Repository", {
+    RepositoryName: "identity-service-api-staging",
+  });
+  stagingTpl.hasResourceProperties("AWS::Lambda::Function", {
+    FunctionName: "identity-service-api-img-staging",
+  });
+  stagingTpl.hasResourceProperties("AWS::IAM::Role", {
+    RoleName: "identity-service-deploy-staging",
+  });
+});
