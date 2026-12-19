@@ -36,6 +36,7 @@ test("stack configures ARM64 Python 3.13 Lambda with SSM access and zero secret 
   assert.ok(stackSource.includes("Runtime.PYTHON_3_13"));
   assert.ok(stackSource.includes("Architecture.ARM_64"));
   assert.ok(stackSource.includes('handler: "lambda_handler.handler"'));
+  assert.ok(stackSource.includes("memorySize: 512"));
   assert.ok(stackSource.includes("Tracing.ACTIVE"));
   assert.ok(stackSource.includes("ssm:GetParametersByPath"));
   assert.ok(stackSource.includes("ssm:GetParameters"));
