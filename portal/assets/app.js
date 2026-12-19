@@ -1,13 +1,15 @@
 import { createPortalApi } from "./api.js";
-import { sanitizeHexColor } from "./security.js";
+import { buildOidcResumeUrl, isSafeRedirectPath, sanitizeHexColor } from "./security.js";
 import { attachAccountHandlers, renderAccountView } from "./views/account.js";
 import { attachLoginHandlers, renderLoginView } from "./views/login.js";
+import { attachMfaChallengeHandlers, renderMfaChallengeView } from "./views/mfa.js";
 import { attachRegisterHandlers, renderRegisterView } from "./views/register.js";
 import {
   attachResetHandlers,
   renderForgotPasswordView,
   renderResetConfirmView,
 } from "./views/reset.js";
+import { attachWorkspaceHandlers, renderWorkspacesView } from "./views/workspaces.js";
 
 export async function renderPortalApp({
   root = document.getElementById("portal-root"),
@@ -69,28 +71,74 @@ export async function renderPortalApp({
     attachResetHandlers(root, { api, navigate });
     return;
   }
+  if (pathname === "/mfa-challenge") {
+    const challengeToken = searchParams.get("challenge") || "";
+    root.innerHTML = renderMfaChallengeView({ challengeToken, error: errorParam });
+    attachMfaChallengeHandlers(root, {
+      api,
+      challengeToken,
+      onSuccess: () => {
+        const oidcResume = buildOidcResumeUrl(searchParams);
+        if (oidcResume) redirect(oidcResume);
+        else if (isSafeRedirectPath(searchParams.get("next"))) redirect(searchParams.get("next"));
+        else navigate("/account");
+      },
+    });
+    return;
+  }
+  if (pathname === "/workspaces") {
+    const inviteToken = searchParams.get("invite") || "";
+    const reloadWorkspaces = async ({ workspaceId = "", notice = "", error = "", createdInviteUrl = "" } = {}) => {
+      const wsList = (await api.listWorkspaces()).items || [];
+      const activeId = workspaceId || "";
+      const members = activeId ? ((await api.listWorkspaceMembers(activeId)).items || []) : [];
+      root.innerHTML = renderWorkspacesView({
+        workspaces: wsList,
+        activeWorkspaceId: activeId,
+        members,
+        inviteToken,
+        createdInviteUrl,
+        notice,
+        error,
+      });
+      attachWorkspaceHandlers(root, { api, activeWorkspaceId: activeId, reload: reloadWorkspaces });
+    };
+    try {
+      await reloadWorkspaces();
+      return;
+    } catch {
+      navigate("/login");
+      return;
+    }
+  }
   if (pathname === "/account" || pathname === "/") {
     try {
-      const [profile, sessionList] = await Promise.all([api.getMe(), api.getSessions()]);
-      const reload = async (notice = "", errMsg = "") => {
-        const [p, s] = await Promise.all([api.getMe(), api.getSessions()]);
+      const loadAccount = async (notice = "", errMsg = "", extra = {}) => {
+        const [p, s, ws, mfa, pks] = await Promise.all([
+          api.getMe(),
+          api.getSessions(),
+          api.listWorkspaces ? api.listWorkspaces().catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
+          api.getMfaStatus ? api.getMfaStatus().catch(() => ({ totp_enabled: false, recovery_codes_remaining: 0 })) : Promise.resolve({ totp_enabled: false, recovery_codes_remaining: 0 }),
+          api.listPasskeys ? api.listPasskeys().catch(() => ({ items: [] })) : Promise.resolve({ items: [] }),
+        ]);
         root.innerHTML = renderAccountView({
           profile: p,
           sessions: s.items || [],
+          workspaces: ws.items || [],
+          mfaStatus: mfa,
+          passkeys: pks.items || [],
+          totpEnrollment: extra.totpEnrollment || null,
+          recoveryCodes: extra.recoveryCodes || [],
           notice,
           error: errMsg,
           passwordAuthEnabled,
         });
-        attachAccountHandlers(root, { api, navigate, redirect, reload });
+        attachAccountHandlers(root, { api, navigate, redirect, reload: loadAccount });
       };
-      root.innerHTML = renderAccountView({
-        profile,
-        sessions: sessionList.items || [],
-        notice: searchParams.get("linked") === "success" ? "Google account linked." : "",
-        error: errorParam,
-        passwordAuthEnabled,
-      });
-      attachAccountHandlers(root, { api, navigate, redirect, reload });
+      await loadAccount(
+        searchParams.get("linked") === "success" ? "Google account linked." : "",
+        errorParam
+      );
       return;
     } catch {
       if (pathname === "/account") {

@@ -2,6 +2,7 @@
 
 from identity_client.fastapi_dep import (
     create_principal_dependency,
+    require_permission,
     require_roles,
     require_scopes,
 )
@@ -26,6 +27,7 @@ __all__ = [
     "TokenVerificationError",
     "WebhookVerificationError",
     "create_principal_dependency",
+    "require_permission",
     "require_roles",
     "require_scopes",
     "sign_webhook_payload",

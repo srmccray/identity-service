@@ -99,6 +99,8 @@ class JWTVerifier:
 
         roles = _extract_str_list(claims.get("roles"), field_name="roles")
         amr = _extract_str_list(claims.get("amr"), field_name="amr")
+        perms = _extract_str_list(claims.get("perms"), field_name="perms")
+        ws_id = claims.get("ws_id") or claims.get("workspace_id")
 
         raw_exp = claims.get("exp")
         if not isinstance(raw_exp, (int, float)) or isinstance(raw_exp, bool):
@@ -113,7 +115,10 @@ class JWTVerifier:
                 roles=roles,
                 scopes=scopes,
                 amr=amr,
-                workspace_id=claims.get("workspace_id"),
+                workspace_id=ws_id,
+                ws_id=ws_id,
+                ws_role=claims.get("ws_role"),
+                perms=perms,
                 jti=claims.get("jti"),
                 exp=int(raw_exp),
             )

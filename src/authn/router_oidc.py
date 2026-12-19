@@ -184,6 +184,18 @@ def create_oidc_router(
             await session.commit()
             return result
 
+        if grant_type == "client_credentials":
+            sa_svc = getattr(request.app.state, "service_account_service", None)
+            if sa_svc is None:
+                raise BadRequestError("client_credentials grant is not configured.")
+            raw_key = params.get("client_secret") or params.get("api_key") or ""
+            return await sa_svc.exchange_api_key(
+                session,
+                raw_api_key=raw_key,
+                requested_scope=params.get("scope"),
+                requested_audience=params.get("audience") or params.get("client_id"),
+            )
+
         raise BadRequestError("Unsupported grant_type.")
 
     @router.get("/oauth/userinfo", status_code=200)

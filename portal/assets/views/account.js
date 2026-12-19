@@ -1,8 +1,15 @@
 import { escapeHtml } from "../security.js";
+import { attachMfaSecurityHandlers, renderMfaSecuritySection } from "./mfa.js";
+import { renderWorkspaceSwitcher } from "./workspaces.js";
 
 export function renderAccountView({
   profile,
   sessions = [],
+  workspaces = [],
+  mfaStatus = { totp_enabled: false, recovery_codes_remaining: 0 },
+  passkeys = [],
+  totpEnrollment = null,
+  recoveryCodes = [],
   notice = "",
   error = "",
   passwordAuthEnabled = true,
@@ -59,6 +66,12 @@ export function renderAccountView({
           : `<button id="link-google-btn" type="button" class="btn btn-secondary" style="width:auto;">Link Google</button>`
       }
     </div>
+
+    <h2>Workspaces</h2>
+    ${renderWorkspaceSwitcher({ workspaces, activeWorkspaceId: "" })}
+    <a href="/workspaces" class="btn btn-secondary" style="margin-top:8px;">Manage Workspaces &amp; Invitations</a>
+
+    ${renderMfaSecuritySection({ mfaStatus, passkeys, totpEnrollment, recoveryCodes })}
 
     ${passwordSection}
 
@@ -123,4 +136,6 @@ export function attachAccountHandlers(root, { api, navigate, redirect, reload })
     await api.deleteAccount();
     navigate("/login");
   });
+
+  attachMfaSecurityHandlers(root, { api, reload });
 }

@@ -1,33 +1,37 @@
 ---
-title: "Authentication, Sessions & Federation Technical Reference"
+title: "MFA, Passkeys, M2M API Keys & Workspace OIDC Federation"
 bounded_context: "authn"
 quadrant: "reference"
 status: "Accepted"
-governing_prd: "PRD-0001"
-governing_story: "US-0002"
+governing_prd: "PRD-0002"
+governing_story: "US-0009"
 ---
 
-# Authentication, Sessions & Federation Technical Reference (`authn`)
+# Authentication Reference (`authn`) — Milestone 2
 
-Authoritative public HTTP frontdoor reference for OIDC discovery, Ed25519 JWKS, PKCE flows, rotating refresh-token session families, central `httpOnly` portal cookies, and Google social sign-in/linking.
+## RFC 6238 TOTP MFA (`src/authn/totp.py`)
+- `GET /v1/auth/mfa/status` — TOTP status & remaining recovery codes.
+- `POST /v1/auth/mfa/totp/enroll` — returns base32 `secret` and `otpauth://` URI.
+- `POST /v1/auth/mfa/totp/confirm` — verifies initial code, enables MFA, returns 8 single-use recovery codes once.
+- `POST /v1/auth/mfa/totp/verify` — completes login step-up (`mfa_challenge_token`) or authenticated check; propagates `amr` (`"otp"`), rejects replayed time-steps with `401`.
+- `DELETE /v1/auth/mfa/totp` — disables TOTP and removes recovery codes.
 
-## Discovery & Keys
-- `GET /.well-known/openid-configuration` — RFC 8414 / OIDC Discovery metadata (`Cache-Control: public, max-age=300, stale-while-revalidate=3600`).
-- `GET /.well-known/jwks.json` — Active and retiring `OKP` (`Ed25519`) public keys for `EdDSA` verification (`d` never exposed).
+## FIDO2 / WebAuthn Passkeys (`src/authn/passkey_service.py`)
+- `GET /v1/auth/passkeys`, `DELETE /v1/auth/passkeys/{id}`
+- `POST /v1/auth/passkeys/register/options` & `/register/verify`
+- `POST /v1/auth/passkeys/authenticate/options` & `/authenticate/verify` — verifies origin, RP ID, single-use Postgres challenge, and monotonic `sign_count`; emits `amr: ["hwk"]`.
 
-## OAuth 2.1 / OIDC Endpoints
-- `POST /v1/admin/clients` — Register an OIDC client (`client_id`, `display_name`, exact `redirect_uris`, `allowed_scopes`, `logo_url`, `accent_color`). Requires `X-Admin-Key`.
-- `GET /v1/oidc/clients/{client_id}` — Public client branding metadata for the Hosted Portal.
-- `GET /oauth/authorize` — Validates `S256` PKCE (`code_challenge_method=S256`) and exact `redirect_uri`. Supports `prompt=none` silent SSO when a `portal_session` cookie is active; otherwise redirects to `/login?...`.
-- `POST /oauth/token` — Exchanges `grant_type=authorization_code` (with `code_verifier`) or `grant_type=refresh_token` (single-use rotation; replaying a consumed refresh token returns `401` and revokes the entire session family).
-- `GET /oauth/userinfo` — Returns `sub`, `email`, `email_verified`, and `has_password` for an authenticated principal.
+## M2M Service Accounts & Rotatable API Keys (`src/authn/service_accounts.py`)
+- `POST/GET /v1/service-accounts`
+- `POST/GET /v1/service-accounts/{id}/api-keys` — emits `ids_live_<prefix>_<secret>` once; stored as prefix + SHA-256 hash.
+- `DELETE /v1/service-accounts/{id}/api-keys/{key_id}` — instant revocation (`401`).
+- `POST /v1/auth/m2m/token` & `POST /oauth/token` (`grant_type=client_credentials`) — strict scope-subset enforcement.
 
-## Portal Sessions & Google Social Auth
-- `POST /v1/auth/login` — Authenticates email/password (including transparent `bcrypt` -> Argon2id upgrade), sets `httpOnly` `portal_session` + readable `csrf_token` cookies, and returns `EdDSA` tokens.
-- `POST /v1/auth/logout` — Revokes active `portal_session` and expires cookies (`204`).
-- `GET /v1/users/me/sessions`, `DELETE /v1/users/me/sessions/{session_id}`, `POST /v1/users/me/sessions/revoke-others` — List and revoke active sessions (double-submit `X-CSRF-Token` required on cookie-authenticated mutations).
-- `GET /v1/auth/google/login`, `GET /v1/auth/google/link`, `GET /v1/auth/google/callback`, `DELETE /v1/users/me/identities/{provider}` — Postgres-persisted OAuth state, verified-email enforcement, browser-session-bound linking (`session_mismatch` guard), and sole-factor unlink protection (`409`).
+## Workspace Upstream OIDC Federation (`src/authn/federation.py`)
+- `POST/GET /v1/workspaces/{workspace_id}/federation/oidc` (`client_secret` never returned in GET).
+- `GET /v1/workspaces/{workspace_id}/federation/oidc/{provider_id}/login`
+- `GET /v1/workspaces/{workspace_id}/federation/oidc/{provider_id}/callback` — validates `state`, `nonce`, upstream JWKS `id_token`, and exact `allowed_domains` anti-spoofing match.
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0001](../../project/product/accepted/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
-- **User Stories**: [US-0002](../../project/user_stories/accepted/us-0002-eddsa-jwks-oidc-pkce-and-rotating-refresh-sessions.md), [US-0003](../../project/user_stories/accepted/us-0003-google-social-signin-and-browser-bound-linking.md)
+- **Governing PRD**: [PRD-0002](../../project/product/accepted/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
+- **User Story**: [US-0009](../../project/user_stories/accepted/us-0009-passkeys-totp-mfa-m2m-keys-and-oidc-federation.md)

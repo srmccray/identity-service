@@ -1,4 +1,5 @@
 import { buildOidcResumeUrl, escapeHtml, isSafeRedirectPath } from "../security.js";
+import { base64UrlToBytes, bytesToBase64Url } from "./mfa.js";
 
 export function renderBrandingHeader(branding, headingPrefix) {
   const appName = branding?.display_name || "Identity Service";
@@ -61,6 +62,9 @@ export function renderLoginView({
       <button id="google-login-btn" type="button" class="btn btn-secondary">
         Continue with Google
       </button>
+      <button id="passkey-login-btn" type="button" class="btn btn-secondary" style="margin-top:8px;">
+        Sign in with Passkey
+      </button>
     </div>
     <div class="portal-links">
       <a href="/register${escapeHtml(qsSuffix)}">Create account</a>
@@ -91,7 +95,13 @@ export function attachLoginHandlers(root, { api, searchParams, navigate, redirec
     event.preventDefault();
     const data = new FormData(form);
     try {
-      await api.login(String(data.get("email") || ""), String(data.get("password") || ""));
+      const loginRes = await api.login(String(data.get("email") || ""), String(data.get("password") || ""));
+      if (loginRes?.mfa_required && loginRes.mfa_challenge_token) {
+        const nextQuery = new URLSearchParams(searchParams.toString());
+        nextQuery.set("challenge", loginRes.mfa_challenge_token);
+        navigate(`/mfa-challenge?${nextQuery.toString()}`);
+        return;
+      }
       completeSignIn();
     } catch (err) {
       root.dataset.lastError = err.message;
@@ -114,5 +124,28 @@ export function attachLoginHandlers(root, { api, searchParams, navigate, redirec
     }
     const resp = await api.getGoogleLoginUrl(query);
     redirect(resp.authorization_url);
+  });
+
+  root.querySelector("#passkey-login-btn")?.addEventListener("click", async () => {
+    if (typeof navigator === "undefined" || !navigator.credentials?.get) return;
+    try {
+      const options = await api.beginPasskeyAuth();
+      const cred = await navigator.credentials.get({
+        publicKey: { ...options, challenge: base64UrlToBytes(options.challenge) },
+      });
+      await api.finishPasskeyAuth(options.challenge, {
+        id: cred.id,
+        rawId: bytesToBase64Url(cred.rawId),
+        type: cred.type,
+        response: {
+          authenticatorData: bytesToBase64Url(cred.response.authenticatorData),
+          clientDataJSON: bytesToBase64Url(cred.response.clientDataJSON),
+          signature: bytesToBase64Url(cred.response.signature),
+        },
+      }, searchParams.get("client_id"));
+      completeSignIn();
+    } catch (err) {
+      root.dataset.lastError = err.message;
+    }
   });
 }
