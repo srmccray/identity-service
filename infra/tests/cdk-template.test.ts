@@ -36,20 +36,34 @@ const customDomainTemplate = buildStack({
   alertEmail: "ops@stephenmccray.com",
 });
 
-test("Lambda function uses ARM64 Python 3.13, 512 MB, X-Ray, live alias, and zero secrets", () => {
+test("Lambda uses ARM64 container image, ECR lifecycle rule, 512 MB, X-Ray, live alias, and zero secrets", () => {
+  defaultTemplate.hasResourceProperties("AWS::ECR::Repository", {
+    RepositoryName: "identity-service-api",
+    ImageScanningConfiguration: { ScanOnPush: true },
+  });
+  const repos = defaultTemplate.findResources("AWS::ECR::Repository");
+  const apiRepo = Object.values(repos)[0];
+  assert.ok(apiRepo, "Expected ECR repository resource");
+  const lifecycleText = String(
+    apiRepo.Properties?.LifecyclePolicy?.LifecyclePolicyText ?? ""
+  );
+  assert.ok(
+    lifecycleText.includes('"countNumber":10'),
+    "ECR lifecycle policy must retain latest 10 images"
+  );
+
   defaultTemplate.hasResourceProperties("AWS::Lambda::Function", {
-    Runtime: "python3.13",
+    PackageType: "Image",
     Architectures: ["arm64"],
     MemorySize: 512,
-    Handler: "lambda_handler.handler",
     TracingConfig: { Mode: "Active" },
   });
 
   const functions = defaultTemplate.findResources("AWS::Lambda::Function");
   const apiFn = Object.values(functions).find(
-    (res) => res.Properties?.FunctionName === "identity-service-api"
+    (res) => res.Properties?.FunctionName === "identity-service-api-img"
   );
-  assert.ok(apiFn, "Expected identity-service-api Lambda function");
+  assert.ok(apiFn, "Expected identity-service-api-img container Lambda function");
   const envVars = apiFn.Properties?.Environment?.Variables ?? {};
   for (const forbidden of [
     "DATABASE_URL",
@@ -69,6 +83,8 @@ test("Lambda function uses ARM64 Python 3.13, 512 MB, X-Ray, live alias, and zer
     Name: "live",
   });
   defaultTemplate.hasOutput("LambdaAliasName", { Value: "live" });
+  defaultTemplate.hasOutput("EcrRepositoryUri", Match.anyValue());
+  defaultTemplate.hasOutput("LambdaFunctionName", Match.anyValue());
 });
 
 test("API Gateway stage sets PascalCase RouteSettings and depends on all throttled routes", () => {
@@ -182,6 +198,14 @@ test("IAM roles enforce OIDC sub patterns, SSM/SES access, alias permissions, an
     "lambda:UpdateAlias",
     "lambda:CreateAlias",
     "cloudformation:DescribeStacks",
+    "ecr:GetAuthorizationToken",
+    "ecr:BatchCheckLayerAvailability",
+    "ecr:PutImage",
+    "ecr:InitiateLayerUpload",
+    "ecr:UploadLayerPart",
+    "ecr:CompleteLayerUpload",
+    "ecr:BatchGetImage",
+    "ecr:GetDownloadUrlForLayer",
   ]) {
     assert.ok(allActions.has(required), `Missing IAM action ${required}`);
   }

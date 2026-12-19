@@ -3,13 +3,13 @@ title: "AWS CDK Serverless Infrastructure & Production Go-Live Runbook"
 bounded_context: "infra"
 quadrant: "how-to"
 status: "Accepted"
-governing_prd: "PRD-0004"
-governing_story: "US-0011, US-0012, US-0013, US-0014"
+governing_prd: "PRD-0005"
+governing_story: "US-0011, US-0012, US-0013, US-0014, US-0015"
 ---
 
 # AWS CDK Serverless Infrastructure & Go-Live Runbook (`auth.stephenmccray.com`)
 
-Deploy `https://auth.stephenmccray.com` on AWS CloudFront, S3 (OAC), HTTP API Gateway, and ARM64 Python 3.13 Lambda (`FastAPI + Mangum`) with PostgreSQL, AWS SES, pre-deploy CI/CD guardrails, and automatic `live` alias rollback.
+Deploy `https://auth.stephenmccray.com` on AWS CloudFront, S3 (OAC), HTTP API Gateway, and ARM64 Python 3.13 Lambda Container Images (`FastAPI + Mangum`, ECR) with PostgreSQL, AWS SES, pre-deploy CI/CD guardrails, and automatic `live` alias rollback.
 
 ## 1. Managed PostgreSQL & AWS Account Prerequisites
 
@@ -70,12 +70,14 @@ uv run python scripts/verify_branch_protection.py --apply
 
 Required checks:
 - `SpecOps Invariant & Health Check` (`ci.yml`: file limits, numbering, registry completeness, relative links, `ruff`, `pytest`, Node/CDK checks on `infra/**`/`portal/**` changes)
-- `Test & SpecOps Gate` (`deploy.yml`: lockfile check, `pytest`, Node tests, `tsc --noEmit`, `cdk-template.test.ts`, offline `cdk synth`, OpenAPI export, ARM64 container build + `lambda_smoke.py` + 35 MB zip budget)
+- `Test & SpecOps Gate` (`deploy.yml`: lockfile check, `pytest --ignore=tests/e2e`, all `portal/tests/*.test.mjs` + infra Node tests, `tsc --noEmit`, `cdk-template.test.ts`, offline `cdk synth`, OpenAPI export, ARM64 `Dockerfile` build with `--provenance=false` + `lambda_smoke.py`)
 - `PostgreSQL Alembic Migration Gate` (`deploy.yml`: Postgres 16 `alembic upgrade head` -> `downgrade base` -> `upgrade head` + revision invariants)
 
-## 6. Post-Deploy Smoke Checks & Lambda `live` Alias Rollback
+## 6. Post-Deploy Smoke Checks, Container Cutover & Lambda `live` Alias Rollback
 
-Every deployment on `main` runs under a non-cancelling `concurrency` group (`deploy-identity-service`). It records the current `live` alias version, publishes a new Lambda version, shifts `live`, invalidates CloudFront, and runs:
+Milestone 3 migrates Lambda from zip packaging to ARM64 container images (`Dockerfile`, ECR repository `identity-service-api` retaining the latest 10 images) under **ADR-0018**. Because AWS cannot change `PackageType` in-place from `Zip` to `Image`, CDK deploys the container function as `identity-service-api-img` and switches API Gateway cleanly with zero downtime. `deploy.yml` sets `BUILDX_NO_DEFAULT_ATTESTATIONS=1` and `--provenance=false` so pushed images remain Lambda-compatible.
+
+Every deployment on `main` runs under a non-cancelling `concurrency` group (`deploy-identity-service`). It resolves `PortalBucketName`, `LambdaFunctionName`, `DistributionId`, and `EcrRepositoryUri` from stack outputs, pushes the image to ECR, records the current `live` alias version, publishes a new Lambda version, shifts `live`, invalidates CloudFront, and runs:
 
 ```bash
 uv run python scripts/smoke_check.py --base-url "https://auth.stephenmccray.com"
@@ -86,15 +88,23 @@ This verifies `/healthz`, `/.well-known/jwks.json`, `/.well-known/openid-configu
 To roll back manually to a known-good version:
 
 ```bash
-aws lambda list-versions-by-function --function-name identity-service-api
-aws lambda update-alias --function-name identity-service-api --name live --function-version <prev-version>
+aws lambda list-versions-by-function --function-name identity-service-api-img
+aws lambda update-alias --function-name identity-service-api-img --name live --function-version <prev-version>
 ```
 
 ## 7. Rotate `Ed25519` Signing Keys Zero-Downtime
 
-1. Add a new `Ed25519` PKCS#8 private key to `/identity-service/prod/ED25519_SIGNING_KEYS_JSON` alongside the retiring key and update `active_kid`.
-2. Wait for the `/.well-known/jwks.json` CloudFront cache TTL (`60s`–`300s`); downstream `identity-client` verifiers refresh automatically on encountering the new `kid`.
+Use `scripts/rotate_signing_key.py` (see [Authentication How-To](../authn/index.md)):
+
+1. Run `--new-kid kid-prod-2 --dry-run` to preview the redacted keyring update, then `--apply` to update `/identity-service/prod/ED25519_SIGNING_KEYS_JSON`.
+2. Wait for the `/.well-known/jwks.json` CloudFront cache TTL (`60s`–`300s`) and active JWT lifetimes; downstream `identity-client` verifiers refresh automatically on encountering the new `kid`.
+3. Safely prune retired keys with `--prune-kid kid-prod-1 --apply`.
+
+## 8. GitHub Pages Static Documentation
+
+`.github/workflows/deploy-pages.yml` builds all Diataxis docs and `openapi.json` via `scripts/build_docs.py` (no external `spec-ops` binary required on runners) and publishes to GitHub Pages on every push to `main`.
 
 ## Specifications & Traceability
-- **Governing PRDs**: [PRD-0003](../../project/product/shipped/prd-0003-auth-domain-go-live-and-cicd.md), [PRD-0004](../../project/product/shipped/prd-0004-pre-deploy-guardrails-and-release-reliability.md)
-- **User Stories**: [US-0011](../../project/user_stories/accepted/us-0011-custom-domain-tls-and-automated-cicd-go-live.md), [US-0012](../../project/user_stories/accepted/us-0012-pre-deploy-container-cdk-synth-and-postgres-ci-gates.md), [US-0013](../../project/user_stories/accepted/us-0013-local-preflight-hooks-and-post-deploy-rollback-safety.md), [US-0014](../../project/user_stories/accepted/us-0014-specops-portfolio-hygiene-and-access-policy-traceability.md)
+- **Governing PRDs**: [PRD-0003](../../project/product/shipped/prd-0003-auth-domain-go-live-and-cicd.md), [PRD-0004](../../project/product/shipped/prd-0004-pre-deploy-guardrails-and-release-reliability.md), [PRD-0005](../../project/product/accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- **Governing ADRs**: [ADR-0015](../../project/adrs/accepted/adr-0015-serverless-lambda-edge-jwks-and-postgres-state.md), [ADR-0017](../../project/adrs/accepted/adr-0017-pre-deploy-parity-container-smoke-and-branch-protection.md), [ADR-0018](../../project/adrs/accepted/adr-0018-lambda-container-images-ecr-and-zero-downtime-cutover.md)
+- **User Stories**: [US-0011](../../project/user_stories/accepted/us-0011-custom-domain-tls-and-automated-cicd-go-live.md), [US-0012](../../project/user_stories/accepted/us-0012-pre-deploy-container-cdk-synth-and-postgres-ci-gates.md), [US-0013](../../project/user_stories/accepted/us-0013-local-preflight-hooks-and-post-deploy-rollback-safety.md), [US-0014](../../project/user_stories/accepted/us-0014-specops-portfolio-hygiene-and-access-policy-traceability.md), [US-0015](../../project/user_stories/accepted/us-0015-lambda-container-images-node24-ci-and-live-docs.md)

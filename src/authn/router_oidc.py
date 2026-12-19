@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator, Callable
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -16,7 +16,7 @@ from authn.cookies import PORTAL_SESSION_COOKIE
 from authn.oidc_service import OidcService
 from authn.ports import IdentityPort
 from authn.session_service import SessionService
-from core.errors import BadRequestError
+from core.errors import BadRequestError, UnauthorizedError
 
 
 class RegisterClientRequest(BaseModel):
@@ -31,6 +31,17 @@ class RegisterClientRequest(BaseModel):
     logo_url: str | None = None
     accent_color: str | None = None
     is_public: bool = True
+
+
+class UpdateClientRequest(BaseModel):
+    """Payload for PATCH /v1/admin/clients/{client_id}."""
+
+    display_name: str | None = None
+    redirect_uris: list[str] | None = None
+    allowed_scopes: list[str] | None = None
+    logo_url: str | None = None
+    accent_color: str | None = None
+    is_public: bool | None = None
 
 
 def _append_query_params(base_url: str, extra: dict[str, str]) -> str:
@@ -83,6 +94,46 @@ def create_oidc_router(
         await session.commit()
         return created
 
+    @router.get("/v1/admin/clients", status_code=200)
+    async def list_clients(
+        request: Request,
+        _admin: Any = Depends(require_admin),
+        session: AsyncSession = Depends(get_session),
+    ) -> dict[str, Any]:
+        oidc_svc: OidcService = request.app.state.oidc_service
+        items = await oidc_svc.list_clients(session)
+        return {"items": items}
+
+    @router.patch("/v1/admin/clients/{client_id}", status_code=200)
+    async def update_client(
+        client_id: str,
+        request: Request,
+        payload: UpdateClientRequest,
+        _admin: Any = Depends(require_admin),
+        session: AsyncSession = Depends(get_session),
+    ) -> dict[str, Any]:
+        oidc_svc: OidcService = request.app.state.oidc_service
+        fields = payload.model_fields_set
+        kwargs: dict[str, Any] = {}
+        for key in ("display_name", "redirect_uris", "allowed_scopes", "logo_url", "accent_color", "is_public"):
+            if key in fields:
+                kwargs[key] = getattr(payload, key)
+        updated = await oidc_svc.update_client(session, client_id=client_id, **kwargs)
+        await session.commit()
+        return updated
+
+    @router.delete("/v1/admin/clients/{client_id}", status_code=204)
+    async def delete_client(
+        client_id: str,
+        request: Request,
+        _admin: Any = Depends(require_admin),
+        session: AsyncSession = Depends(get_session),
+    ) -> Response:
+        oidc_svc: OidcService = request.app.state.oidc_service
+        await oidc_svc.delete_client(session, client_id=client_id)
+        await session.commit()
+        return Response(status_code=204)
+
     @router.get("/v1/oidc/clients/{client_id}", status_code=200)
     async def get_client_branding(
         client_id: str,
@@ -124,6 +175,15 @@ def create_oidc_router(
             if raw_portal
             else None
         )
+        if portal_session is not None:
+            identity_svc: IdentityPort = request.app.state.identity_service
+            try:
+                await identity_svc.get_user_profile(session, user_id=portal_session.user_id)
+            except Exception as exc:
+                await session_svc.revoke_portal_session(session, raw_portal or "")
+                await session.commit()
+                raise UnauthorizedError("Account is disabled.") from exc
+
         if portal_session is not None and prompt != "login":
             assert code_challenge is not None
             amr = json.loads(portal_session.amr_json)

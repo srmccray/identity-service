@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import secrets
 import uuid
 from collections.abc import Sequence
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import urlsplit
 
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,7 +20,13 @@ from authn.models import AuthorizationCodeModel, OAuthClientModel
 from authn.pkce import validate_code_challenge, verify_pkce_s256
 from authn.ports import AuditPort, IdentityPort
 from authn.session_service import SessionService
-from core.errors import BadRequestError, ConflictError, NotFoundError, ValidationDomainError
+from core.errors import (
+    BadRequestError,
+    ConflictError,
+    NotFoundError,
+    UnauthorizedError,
+    ValidationDomainError,
+)
 
 
 def _hash_code(raw_code: str) -> str:
@@ -29,6 +37,32 @@ def _ensure_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc)
+
+
+_HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+_UNSET: Any = object()
+
+
+def _validate_redirect_uris(redirect_uris: Sequence[str]) -> list[str]:
+    clean_uris = [uri.strip() for uri in redirect_uris if isinstance(uri, str) and uri.strip()]
+    if not clean_uris:
+        raise ValidationDomainError("At least one redirect_uri is required.")
+    for uri in clean_uris:
+        parts = urlsplit(uri)
+        if parts.scheme not in {"http", "https"} or not parts.netloc:
+            raise ValidationDomainError(f"Invalid redirect_uri '{uri}'; must use http or https.")
+    return list(dict.fromkeys(clean_uris))
+
+
+def _validate_accent_color(accent_color: str | None) -> str | None:
+    if accent_color is None:
+        return None
+    cleaned = accent_color.strip()
+    if not cleaned:
+        return None
+    if not _HEX_COLOR_RE.match(cleaned):
+        raise ValidationDomainError("accent_color must be a valid hex color (#RGB or #RRGGBB).")
+    return cleaned.lower()
 
 
 def _client_to_dict(client: OAuthClientModel) -> dict[str, Any]:
@@ -85,9 +119,8 @@ class OidcService:
         clean_id = client_id.strip()
         if not clean_id:
             raise ValidationDomainError("client_id must not be empty.")
-        clean_uris = [uri.strip() for uri in redirect_uris if uri.strip()]
-        if not clean_uris:
-            raise ValidationDomainError("At least one redirect_uri is required.")
+        clean_uris = _validate_redirect_uris(redirect_uris)
+        clean_color = _validate_accent_color(accent_color)
         existing = await session.get(OAuthClientModel, clean_id)
         if existing is not None:
             raise ConflictError(f"OIDC client '{clean_id}' is already registered.")
@@ -96,7 +129,7 @@ class OidcService:
             client_id=clean_id,
             display_name=display_name.strip() or clean_id,
             logo_url=logo_url,
-            accent_color=accent_color,
+            accent_color=clean_color,
             redirect_uris_json=json.dumps(clean_uris),
             allowed_scopes_json=json.dumps(list(allowed_scopes)),
             is_public=is_public,
@@ -119,6 +152,65 @@ class OidcService:
         if client is None:
             raise NotFoundError(f"Unknown OIDC client '{client_id}'.")
         return _client_to_dict(client)
+
+    async def list_clients(self, session: AsyncSession) -> list[dict[str, Any]]:
+        """List all registered OIDC clients ordered by client_id."""
+        stmt = select(OAuthClientModel).order_by(OAuthClientModel.client_id.asc())
+        rows = (await session.execute(stmt)).scalars().all()
+        return [_client_to_dict(row) for row in rows]
+
+    async def update_client(
+        self,
+        session: AsyncSession,
+        *,
+        client_id: str,
+        display_name: str | None = None,
+        redirect_uris: Sequence[str] | None = None,
+        allowed_scopes: Sequence[str] | None = None,
+        logo_url: Any = _UNSET,
+        accent_color: Any = _UNSET,
+        is_public: bool | None = None,
+    ) -> dict[str, Any]:
+        """Update mutable fields of a registered OIDC client and emit an audit event."""
+        client = await session.get(OAuthClientModel, client_id)
+        if client is None:
+            raise NotFoundError(f"Unknown OIDC client '{client_id}'.")
+        if display_name is not None:
+            cleaned_name = display_name.strip()
+            if not cleaned_name:
+                raise ValidationDomainError("display_name must not be empty.")
+            client.display_name = cleaned_name
+        if redirect_uris is not None:
+            client.redirect_uris_json = json.dumps(_validate_redirect_uris(redirect_uris))
+        if allowed_scopes is not None:
+            clean_scopes = [s.strip() for s in allowed_scopes if isinstance(s, str) and s.strip()]
+            if not clean_scopes:
+                raise ValidationDomainError("At least one allowed_scope is required.")
+            client.allowed_scopes_json = json.dumps(list(dict.fromkeys(clean_scopes)))
+        if logo_url is not _UNSET:
+            client.logo_url = logo_url
+        if accent_color is not _UNSET:
+            client.accent_color = _validate_accent_color(accent_color)
+        if is_public is not None:
+            client.is_public = bool(is_public)
+        await session.flush()
+        result = _client_to_dict(client)
+        await self._emit_audit(
+            session, event_type="oidc.client_updated", subject_id=client_id,
+            metadata={"redirect_uris": result["redirect_uris"]},
+        )
+        return result
+
+    async def delete_client(self, session: AsyncSession, *, client_id: str) -> None:
+        """Delete a registered OIDC client and emit an audit event."""
+        client = await session.get(OAuthClientModel, client_id)
+        if client is None:
+            raise NotFoundError(f"Unknown OIDC client '{client_id}'.")
+        await session.delete(client)
+        await session.flush()
+        await self._emit_audit(
+            session, event_type="oidc.client_deleted", subject_id=client_id, metadata={}
+        )
 
     async def validate_authorize_request(
         self,
@@ -228,7 +320,12 @@ class OidcService:
         if consume_res.rowcount != 1:
             raise BadRequestError("Authorization code has already been consumed.")
 
-        profile = await self._identity.get_user_profile(session, user_id=row.user_id)
+        try:
+            profile = await self._identity.get_user_profile(session, user_id=row.user_id)
+        except NotFoundError as exc:
+            raise UnauthorizedError("Account is disabled.") from exc
+        if not profile.is_active:
+            raise UnauthorizedError("Account is disabled.")
         amr_list: list[str] = json.loads(row.amr_json)
         scopes = row.scope.split()
         raw_refresh, _family = await self._sessions.create_refresh_family(
@@ -277,7 +374,12 @@ class OidcService:
         family, next_refresh = await self._sessions.rotate_refresh_token(
             session, raw_token=refresh_token, client_id=client_id
         )
-        profile = await self._identity.get_user_profile(session, user_id=family.user_id)
+        try:
+            profile = await self._identity.get_user_profile(session, user_id=family.user_id)
+        except NotFoundError as exc:
+            raise UnauthorizedError("Account is disabled.") from exc
+        if not profile.is_active:
+            raise UnauthorizedError("Account is disabled.")
         access_token = self._keyring.mint_access_token(
             sub=profile.id,
             aud=family.client_id,

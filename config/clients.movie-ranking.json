@@ -1,0 +1,22 @@
+{
+  "clients": [
+    {
+      "client_id": "movie-ranking-web",
+      "display_name": "Movie Ranking",
+      "redirect_uris": [
+        "https://movies.stephenmccray.com/auth/callback",
+        "http://localhost:8000/auth/callback",
+        "http://localhost:5173/auth/callback"
+      ],
+      "allowed_scopes": [
+        "openid",
+        "profile",
+        "email",
+        "offline_access"
+      ],
+      "logo_url": null,
+      "accent_color": "#a855f7",
+      "is_public": true
+    }
+  ]
+}

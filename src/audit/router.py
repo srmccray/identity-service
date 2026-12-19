@@ -3,15 +3,22 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator, Callable
-from typing import Any
+from datetime import datetime
+from typing import Any, Literal
 
 import httpx
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from audit.domain import AuditEventRecord, normalize_occurred_at
 from audit.service import AuditOutboxService
+from audit.webhook_admin import (
+    delete_webhook_endpoint,
+    list_webhook_outbox,
+    replay_webhook_outbox_item,
+    update_webhook_endpoint,
+)
 
 
 class AuditEventResponse(BaseModel):
@@ -88,6 +95,14 @@ class WebhookDispatchResponse(BaseModel):
     failed: int
 
 
+class UpdateWebhookRequest(BaseModel):
+    """Request payload for PATCH /v1/admin/webhooks/{endpoint_id}."""
+
+    url: str | None = Field(default=None, min_length=1, max_length=512)
+    event_types: list[str] | None = None
+    is_active: bool | None = None
+
+
 def _serialize_record(record: AuditEventRecord) -> AuditEventResponse:
     return AuditEventResponse(
         seq=record.seq,
@@ -125,6 +140,10 @@ def create_audit_router(
         request: Request,
         event_type: str | None = Query(default=None),
         actor_id: str | None = Query(default=None),
+        subject_id: str | None = Query(default=None),
+        since: datetime | None = Query(default=None),
+        until: datetime | None = Query(default=None),
+        order: Literal["asc", "desc"] = Query(default="asc"),
         limit: int = Query(default=50, ge=1, le=200),
         offset: int = Query(default=0, ge=0),
         session: AsyncSession = Depends(get_session),
@@ -134,6 +153,10 @@ def create_audit_router(
             session,
             event_type=event_type,
             actor_id=actor_id,
+            subject_id=subject_id,
+            since=since,
+            until=until,
+            order=order,
             limit=limit,
             offset=offset,
         )
@@ -213,5 +236,76 @@ def create_audit_router(
         counts = await service.dispatch_pending(session, http_client, limit=limit)
         await session.commit()
         return WebhookDispatchResponse(**counts)
+
+    @router.patch(
+        "/v1/admin/webhooks/{endpoint_id}",
+        response_model=WebhookEndpointResponse,
+        dependencies=[Depends(require_admin)],
+    )
+    async def update_webhook(
+        endpoint_id: str,
+        payload: UpdateWebhookRequest,
+        session: AsyncSession = Depends(get_session),
+    ) -> WebhookEndpointResponse:
+        updated = await update_webhook_endpoint(
+            session,
+            endpoint_id=endpoint_id,
+            url=payload.url,
+            event_types=payload.event_types,
+            is_active=payload.is_active,
+        )
+        await session.commit()
+        return WebhookEndpointResponse(**updated)
+
+    @router.delete(
+        "/v1/admin/webhooks/{endpoint_id}",
+        status_code=204,
+        dependencies=[Depends(require_admin)],
+    )
+    async def delete_webhook(
+        endpoint_id: str,
+        session: AsyncSession = Depends(get_session),
+    ) -> Response:
+        await delete_webhook_endpoint(session, endpoint_id=endpoint_id)
+        await session.commit()
+        return Response(status_code=204)
+
+    @router.get(
+        "/v1/admin/webhooks/outbox",
+        dependencies=[Depends(require_admin)],
+    )
+    async def list_outbox_entries(
+        status: str | None = Query(default=None),
+        endpoint_id: str | None = Query(default=None),
+        limit: int = Query(default=50, ge=1, le=200),
+        offset: int = Query(default=0, ge=0),
+        session: AsyncSession = Depends(get_session),
+    ) -> dict[str, Any]:
+        items, total = await list_webhook_outbox(
+            session,
+            status=status,
+            endpoint_id=endpoint_id,
+            limit=limit,
+            offset=offset,
+        )
+        return {"items": items, "total": total, "limit": limit, "offset": offset}
+
+    @router.post(
+        "/v1/admin/webhooks/outbox/{outbox_id}/replay",
+        dependencies=[Depends(require_admin)],
+    )
+    async def replay_outbox_entry(
+        outbox_id: str,
+        request: Request,
+        session: AsyncSession = Depends(get_session),
+    ) -> dict[str, Any]:
+        service = _resolve_service(request)
+        item = await replay_webhook_outbox_item(
+            session,
+            outbox_id=outbox_id,
+            audit_service=service,
+        )
+        await session.commit()
+        return item
 
     return router

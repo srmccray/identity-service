@@ -36,10 +36,14 @@ test("cdk.json writes synth output to dot-prefixed .cdk.out", () => {
   assert.ok(fs.readFileSync(path.join(infraRoot, ".gitignore"), "utf8").includes(".cdk.out/"));
 });
 
-test("stack configures ARM64 Python 3.13 Lambda with SSM access and zero secret env keys", () => {
-  assert.ok(stackSource.includes("Runtime.PYTHON_3_13"));
+test("stack configures ARM64 container Lambda with ECR repo, SSM access, and zero secret env keys", () => {
+  assert.ok(stackSource.includes("DockerImageFunction"));
+  assert.ok(stackSource.includes("DockerImageCode.fromImageAsset"));
+  assert.ok(stackSource.includes("Platform.LINUX_ARM64"));
   assert.ok(stackSource.includes("Architecture.ARM_64"));
-  assert.ok(stackSource.includes('handler: "lambda_handler.handler"'));
+  assert.ok(stackSource.includes("identity-service-api-img"));
+  assert.ok(stackSource.includes("maxImageCount: 10"));
+  assert.ok(stackSource.includes("EcrRepositoryUri"));
   assert.ok(stackSource.includes("memorySize: 512"));
   assert.ok(stackSource.includes("Tracing.ACTIVE"));
   assert.ok(stackSource.includes("ssm:GetParametersByPath"));
@@ -98,6 +102,7 @@ test("custom domain, ACM TLS, optional Route 53 aliases, and SES/CI IAM are wire
   assert.ok(deployRoleSource.includes("ssm:GetParameter"));
   assert.ok(deployRoleSource.includes("cloudformation:DescribeStacks"));
   assert.ok(deployRoleSource.includes("lambda:UpdateAlias"));
+  assert.ok(deployRoleSource.includes("grantPullPush"));
   assert.ok(stackSource.includes("DistributionDomainName"));
   assert.ok(deployRoleSource.includes("@*/"));
   assert.ok(domainSource.includes("CertificateValidation.fromDns"));

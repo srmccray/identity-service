@@ -11,6 +11,9 @@ concurrency:
   group: deploy-identity-service
   cancel-in-progress: false
 
+env:
+  BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
+
 permissions:
   id-token: write
   contents: read
@@ -20,15 +23,15 @@ jobs:
     name: Test & SpecOps Gate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v3
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
           enable-cache: true
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Verify lockfile sync
@@ -36,9 +39,9 @@ jobs:
       - name: Install Python dependencies
         run: uv sync --locked
       - name: Run Python test suite
-        run: uv run pytest
+        run: uv run pytest --ignore=tests/e2e
       - name: Run Portal & Infra Node tests
-        run: node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs
+        run: node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs
       - name: Compile TypeScript, run CDK assertions, and synth offline
         run: |
           cd infra
@@ -48,31 +51,17 @@ jobs:
           npx cdk synth --quiet
       - name: Verify deterministic OpenAPI export
         run: uv run python scripts/export_openapi.py --out /tmp/openapi.json
-      - name: Verify offline Lambda packaging configuration
-        run: bash scripts/package_lambda.sh --check
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@v4
         with:
           platforms: arm64
-      - name: Build ARM64 Lambda artifact in runtime container and smoke-invoke
+      - name: Build ARM64 Lambda container image and smoke-invoke
         run: |
-          uv export --frozen --no-dev --no-editable --no-emit-workspace --no-hashes -o requirements-lambda.txt
-          mkdir -p package
-          docker run --rm --entrypoint "" \
-            -v "$(pwd)":/var/task -v "$(pwd)/package":/opt/package \
-            --platform linux/arm64 \
-            public.ecr.aws/lambda/python:3.13 \
-            bash /var/task/scripts/package_lambda.sh \
-              --requirements /var/task/requirements-lambda.txt \
-              --package-dir /opt/package \
-              --out /var/task/lambda.zip \
-              --max-zip-mb 35
-          docker run --rm --entrypoint "" \
-            -v "$(pwd)":/var/task -v "$(pwd)/package":/opt/package \
-            --platform linux/arm64 \
-            public.ecr.aws/lambda/python:3.13 \
-            env PYTHONPATH=/opt/package python3 /var/task/scripts/lambda_smoke.py \
-              --zip /var/task/lambda.zip \
-              --max-zip-mb 35
+          docker build --platform linux/arm64 --provenance=false -t identity-service-lambda:ci .
+          docker run --rm --entrypoint /var/lang/bin/python3 \
+            -e PYTHONPATH=/var/task \
+            -v "$(pwd)/scripts/lambda_smoke.py:/tmp/lambda_smoke.py:ro" \
+            identity-service-lambda:ci \
+            /tmp/lambda_smoke.py
 
   postgres-migrations:
     name: PostgreSQL Alembic Migration Gate
@@ -92,12 +81,12 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v3
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
           enable-cache: true
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Install Python dependencies
@@ -119,7 +108,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check AWS deployment secrets
         id: check_aws
         env:
@@ -131,12 +120,16 @@ jobs:
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         if: steps.check_aws.outputs.configured == 'true'
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
-      - uses: actions/setup-node@v4
+      - uses: docker/setup-qemu-action@v4
+        if: steps.check_aws.outputs.configured == 'true'
+        with:
+          platforms: arm64
+      - uses: actions/setup-node@v7
         if: steps.check_aws.outputs.configured == 'true' && vars.ENABLE_CDK_DEPLOY == 'true'
         with:
           node-version: "22"
@@ -158,24 +151,24 @@ jobs:
           SECRET_LAMBDA: ${{ secrets.LAMBDA_FUNCTION_NAME }}
           SECRET_DIST: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
         run: |
-          BUCKET="$SECRET_BUCKET"
-          FN="$SECRET_LAMBDA"
-          DIST="$SECRET_DIST"
-          if [ -z "$BUCKET" ] || [ -z "$FN" ] || [ -z "$DIST" ]; then
-            OUTPUTS=$(aws cloudformation describe-stacks --stack-name IdentityServiceStack --query 'Stacks[0].Outputs' --output json)
-            BUCKET="${BUCKET:-$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="PortalBucketName").OutputValue')}"
-            FN="${FN:-$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="LambdaFunctionName").OutputValue')}"
-            DIST="${DIST:-$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="DistributionId").OutputValue')}"
-          fi
+          OUTPUTS=$(aws cloudformation describe-stacks --stack-name IdentityServiceStack --query 'Stacks[0].Outputs' --output json)
+          BUCKET=$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="PortalBucketName").OutputValue // empty')
+          FN=$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="LambdaFunctionName").OutputValue // empty')
+          DIST=$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="DistributionId").OutputValue // empty')
+          ECR_URI=$(echo "$OUTPUTS" | jq -r '.[] | select(.OutputKey=="EcrRepositoryUri").OutputValue // empty')
+          BUCKET="${BUCKET:-$SECRET_BUCKET}"
+          FN="${FN:-$SECRET_LAMBDA}"
+          DIST="${DIST:-$SECRET_DIST}"
           echo "bucket=${BUCKET}" >> "$GITHUB_OUTPUT"
           echo "lambda=${FN}" >> "$GITHUB_OUTPUT"
           echo "dist=${DIST}" >> "$GITHUB_OUTPUT"
-      - uses: astral-sh/setup-uv@v3
+          echo "ecr_uri=${ECR_URI}" >> "$GITHUB_OUTPUT"
+      - uses: astral-sh/setup-uv@v10.4.2
         if: steps.check_aws.outputs.configured == 'true'
         with:
           version: "latest"
           enable-cache: true
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.check_aws.outputs.configured == 'true'
         with:
           python-version: "3.13"
@@ -186,10 +179,6 @@ jobs:
           SSM_PREFIX="/identity-service/prod"
           DB_URL=$(aws ssm get-parameter --name "${SSM_PREFIX}/DATABASE_URL" --with-decryption --query 'Parameter.Value' --output text)
           DATABASE_URL="$DB_URL" uv run alembic upgrade head
-      - uses: docker/setup-qemu-action@v3
-        if: steps.check_aws.outputs.configured == 'true'
-        with:
-          platforms: arm64
       - name: Sync Hosted Portal to S3
         if: steps.check_aws.outputs.configured == 'true'
         run: |
@@ -198,29 +187,32 @@ jobs:
             --cache-control "public,max-age=31536000,immutable" --delete
           aws s3 cp portal/index.html "s3://${{ steps.stack.outputs.bucket }}/index.html" \
             --cache-control "public,max-age=300"
-      - name: Package ARM64 Lambda artifact offline
+      - name: Build and push ARM64 Lambda container image to ECR
+        id: ecr_push
         if: steps.check_aws.outputs.configured == 'true'
+        env:
+          ECR_URI: ${{ steps.stack.outputs.ecr_uri }}
+          IMAGE_TAG: ${{ github.sha }}
         run: |
-          uv export --frozen --no-dev --no-editable --no-emit-workspace --no-hashes -o requirements-lambda.txt
-          mkdir -p package
-          docker run --rm --entrypoint "" \
-            -v "$(pwd)":/var/task -v "$(pwd)/package":/opt/package \
-            --platform linux/arm64 \
-            public.ecr.aws/lambda/python:3.13 \
-            bash /var/task/scripts/package_lambda.sh \
-              --requirements /var/task/requirements-lambda.txt \
-              --package-dir /opt/package \
-              --out /var/task/lambda.zip \
-              --max-zip-mb 35
-      - name: Publish Lambda version and promote live alias
+          ECR_REGISTRY="${ECR_URI%%/*}"
+          aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+          docker build --platform linux/arm64 --provenance=false \
+            -t "${ECR_URI}:${IMAGE_TAG}" \
+            -t "${ECR_URI}:latest" .
+          docker push "${ECR_URI}:${IMAGE_TAG}"
+          docker push "${ECR_URI}:latest"
+          echo "image_uri=${ECR_URI}:${IMAGE_TAG}" >> "$GITHUB_OUTPUT"
+      - name: Publish Lambda container version and promote live alias
         id: lambda_release
         if: steps.check_aws.outputs.configured == 'true'
+        env:
+          FN: ${{ steps.stack.outputs.lambda }}
+          IMAGE_URI: ${{ steps.ecr_push.outputs.image_uri }}
         run: |
-          FN="${{ steps.stack.outputs.lambda }}"
           PREV_VERSION=$(aws lambda get-alias --function-name "$FN" --name live --query 'FunctionVersion' --output text 2>/dev/null || true)
           NEW_VERSION=$(aws lambda update-function-code \
             --function-name "$FN" \
-            --zip-file fileb://lambda.zip \
+            --image-uri "$IMAGE_URI" \
             --publish \
             --query 'Version' \
             --output text)

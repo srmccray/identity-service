@@ -69,6 +69,29 @@ async def on_identity_webhook(
     return {"ok": True}
 ```
 
+## 3. Downstream App Quickstart (`movie-ranking` v2)
+
+Even before `movie-ranking` v2 exists, the full integration kit is ready:
+
+1. **Seed the OIDC client declaratively** (idempotent `--dry-run` / `--apply`):
+   ```bash
+   uv run python scripts/seed_clients.py \
+     --config config/clients.movie-ranking.json \
+     --base-url https://auth.stephenmccray.com \
+     --admin-key "$IDENTITY_ADMIN_API_KEY" \
+     --dry-run
+   ```
+2. **Build `identity-client` `0.2.0`**:
+   ```bash
+   uv build --package identity-client
+   ```
+3. **Follow the standalone reference app**: inspect `examples/reference-app/app.py` (OIDC + S256 PKCE login/callback, offline `CurrentPrincipal` JWKS verification, `require_permission("movies:write")`, and signed `user.deleted` webhook verification).
+4. **Run Playwright headless Chromium E2E tests** against the Hosted Portal SPA:
+   ```bash
+   uv run playwright install chromium
+   uv run pytest tests/e2e/
+   ```
+
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0001](../../project/product/accepted/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
-- **User Story**: [US-0005](../../project/user_stories/accepted/us-0005-zero-db-jwks-and-webhook-verification-fastapi-sdk.md)
+- **Governing PRDs**: [PRD-0001](../../project/product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md), [PRD-0005](../../project/product/accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- **User Stories**: [US-0005](../../project/user_stories/accepted/us-0005-zero-db-jwks-and-webhook-verification-fastapi-sdk.md), [US-0016](../../project/user_stories/accepted/us-0016-downstream-integration-kit-client-seeding-and-playwright-e2e.md)

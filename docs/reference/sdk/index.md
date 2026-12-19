@@ -23,3 +23,11 @@ Installable FastAPI verifier SDK performing zero-DB offline `EdDSA` JWT verifica
 - `require_scopes(*scopes, principal_dep=...)`
 - `require_roles(*roles, principal_dep=...)`
 - `require_permission(*permissions, principal_dep=...)` — enforces exact or wildcard (`resource:*`, `*:*`) permissions offline, returning HTTP `403 Forbidden` when missing.
+
+## Packaging & Reference Integration (`0.2.0`)
+
+- Package version: `0.2.0` (`packages/identity-client/pyproject.toml`, `identity_client.__version__`)
+- Build command: `uv build --package identity-client`
+- Client manifest: `config/clients.movie-ranking.json`
+- Seeder CLI: `scripts/seed_clients.py` (`--config`, `--base-url`, `--admin-key`, `--dry-run`, `--apply`)
+- Reference app: `examples/reference-app/app.py`

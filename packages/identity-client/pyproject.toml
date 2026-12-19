@@ -1,6 +1,6 @@
 [project]
 name = "identity-client"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-DB FastAPI/Python resource-server SDK for verifying EdDSA JWKS tokens and signed webhooks from identity-service."
 requires-python = ">=3.13"
 license = { text = "MIT" }

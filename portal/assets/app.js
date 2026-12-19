@@ -1,6 +1,7 @@
 import { createPortalApi } from "./api.js";
 import { buildOidcResumeUrl, isSafeRedirectPath, sanitizeHexColor } from "./security.js";
 import { attachAccountHandlers, renderAccountView } from "./views/account.js";
+import { mountAdminConsole } from "./views/admin.js";
 import { attachLoginHandlers, renderLoginView } from "./views/login.js";
 import { attachMfaChallengeHandlers, renderMfaChallengeView } from "./views/mfa.js";
 import { attachRegisterHandlers, renderRegisterView } from "./views/register.js";
@@ -69,6 +70,10 @@ export async function renderPortalApp({
       error: errorParam,
     });
     attachResetHandlers(root, { api, navigate });
+    return;
+  }
+  if (pathname === "/admin") {
+    await mountAdminConsole({ root, navigate });
     return;
   }
   if (pathname === "/mfa-challenge") {

@@ -2,6 +2,8 @@ import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import * as apigatewayv2 from "aws-cdk-lib/aws-apigatewayv2";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
+import * as ecr from "aws-cdk-lib/aws-ecr";
+import * as ecr_assets from "aws-cdk-lib/aws-ecr-assets";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
@@ -48,7 +50,8 @@ export const SPA_REWRITE_CODE = [
 
 export class IdentityServiceStack extends cdk.Stack {
   public readonly portalBucket: s3.Bucket;
-  public readonly apiFunction: lambda.Function;
+  public readonly apiRepository: ecr.Repository;
+  public readonly apiFunction: lambda.DockerImageFunction;
   public readonly liveAlias: lambda.Alias;
   public readonly httpApi: apigatewayv2.HttpApi;
   public readonly distribution: cloudfront.Distribution;
@@ -63,11 +66,21 @@ export class IdentityServiceStack extends cdk.Stack {
       autoDeleteObjects: true,
     });
 
-    this.apiFunction = new lambda.Function(this, "ApiFunction", {
-      functionName: "identity-service-api",
-      runtime: lambda.Runtime.PYTHON_3_13,
+    this.apiRepository = new ecr.Repository(this, "ApiRepository", {
+      repositoryName: "identity-service-api",
+      imageScanOnPush: true,
+      removalPolicy: cdk.RemovalPolicy.RETAIN,
+      lifecycleRules: [
+        {
+          maxImageCount: 10,
+          description: "Retain latest 10 Lambda container images",
+        },
+      ],
+    });
+
+    this.apiFunction = new lambda.DockerImageFunction(this, "ApiFunction", {
+      functionName: "identity-service-api-img",
       architecture: lambda.Architecture.ARM_64,
-      handler: "lambda_handler.handler",
       memorySize: 512,
       timeout: cdk.Duration.seconds(30),
       tracing: lambda.Tracing.ACTIVE,
@@ -75,49 +88,59 @@ export class IdentityServiceStack extends cdk.Stack {
       ...(props.reservedConcurrentExecutions !== undefined
         ? { reservedConcurrentExecutions: props.reservedConcurrentExecutions }
         : {}),
-      code: lambda.Code.fromAsset(path.join(__dirname, "../.."), {
-        exclude: [
-          "portal",
-          "portal/**",
-          "infra",
-          "infra/**",
-          "infra/.cdk.out",
-          "infra/.cdk.out/**",
-          "infra/node_modules",
-          "infra/node_modules/**",
-          "tests",
-          "tests/**",
-          "docs",
-          "docs/**",
-          "site",
-          "site/**",
-          "node_modules",
-          "node_modules/**",
-          ".venv",
-          ".venv/**",
-          ".worktrees",
-          ".worktrees/**",
-          ".git",
-          ".git/**",
-          ".specops",
-          ".specops/**",
-          ".spec-ops",
-          ".spec-ops/**",
-          ".pytest_cache",
-          ".pytest_cache/**",
-          ".hypothesis",
-          ".hypothesis/**",
-          ".mutmut-cache",
-          ".mutmut-cache/**",
-          ".cdk.out",
-          ".cdk.out/**",
-          ".neon",
-          "*.md",
-          ".env*",
-          "**/__pycache__",
-          "**/__pycache__/**",
-        ],
-      }),
+      code: lambda.DockerImageCode.fromImageAsset(
+        path.join(__dirname, "../.."),
+        {
+          platform: ecr_assets.Platform.LINUX_ARM64,
+          exclude: [
+            "portal",
+            "portal/**",
+            "infra",
+            "infra/**",
+            "infra/.cdk.out",
+            "infra/.cdk.out/**",
+            "infra/node_modules",
+            "infra/node_modules/**",
+            "tests",
+            "tests/**",
+            "docs",
+            "docs/**",
+            "site",
+            "site/**",
+            "dist",
+            "dist/**",
+            "examples",
+            "examples/**",
+            "config",
+            "config/**",
+            "node_modules",
+            "node_modules/**",
+            ".venv",
+            ".venv/**",
+            ".worktrees",
+            ".worktrees/**",
+            ".git",
+            ".git/**",
+            ".specops",
+            ".specops/**",
+            ".spec-ops",
+            ".spec-ops/**",
+            ".pytest_cache",
+            ".pytest_cache/**",
+            ".hypothesis",
+            ".hypothesis/**",
+            ".mutmut-cache",
+            ".mutmut-cache/**",
+            ".cdk.out",
+            ".cdk.out/**",
+            ".neon",
+            "*.md",
+            ".env*",
+            "**/__pycache__",
+            "**/__pycache__/**",
+          ],
+        }
+      ),
       environment: {
         SSM_PARAMETER_PREFIX: props.ssmParameterPrefix,
         USE_NULL_POOL: "true",
@@ -295,6 +318,7 @@ export class IdentityServiceStack extends cdk.Stack {
       portalBucket: this.portalBucket,
       distributionId: this.distribution.distributionId,
       apiFunction: this.apiFunction,
+      apiRepository: this.apiRepository,
     });
 
     new ApiMonitoring(this, "Monitoring", {
@@ -314,6 +338,9 @@ export class IdentityServiceStack extends cdk.Stack {
     });
     new cdk.CfnOutput(this, "CustomDomainUrl", {
       value: `https://${props.domainName}`,
+    });
+    new cdk.CfnOutput(this, "EcrRepositoryUri", {
+      value: this.apiRepository.repositoryUri,
     });
     new cdk.CfnOutput(this, "LambdaFunctionName", {
       value: this.apiFunction.functionName,
