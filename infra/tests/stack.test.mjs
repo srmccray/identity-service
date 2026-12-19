@@ -11,6 +11,10 @@ const stackSource = fs.readFileSync(
   path.join(infraRoot, "lib/identity-service-stack.ts"),
   "utf8"
 );
+const edgeRoutingSource = fs.readFileSync(
+  path.join(infraRoot, "lib/edge-routing.ts"),
+  "utf8"
+);
 const domainSource = fs.readFileSync(
   path.join(infraRoot, "lib/domain.ts"),
   "utf8"
@@ -65,26 +69,26 @@ test("stack configures ARM64 container Lambda with ECR repo, SSM access, and zer
 });
 
 test("CloudFront caches .well-known/*, isolates SPA rewrite to defaultBehavior, and never rewrites API 403/404", () => {
-  assert.ok(stackSource.includes('"/.well-known/*"'));
-  assert.ok(stackSource.includes("JwksEdgeCachePolicy"));
-  assert.ok(stackSource.includes('"/v1/*"'));
-  assert.ok(stackSource.includes('"/oauth/*"'));
-  assert.ok(stackSource.includes("SpaRewriteFunction"));
+  assert.ok(edgeRoutingSource.includes('"/.well-known/*"'));
+  assert.ok(edgeRoutingSource.includes("JwksEdgeCachePolicy"));
+  assert.ok(edgeRoutingSource.includes('"/v1/*"'));
+  assert.ok(edgeRoutingSource.includes('"/oauth/*"'));
+  assert.ok(edgeRoutingSource.includes("SpaRewriteFunction"));
   assert.equal(
-    stackSource.includes("errorResponses"),
+    stackSource.includes("errorResponses") || edgeRoutingSource.includes("errorResponses"),
     false,
     "Distribution-wide errorResponses must not rewrite API 403/404 responses to index.html"
   );
 });
 
 test("HTTP API enforces auth route throttling and monitoring defines alarms", () => {
-  assert.ok(stackSource.includes("corsPreflight: undefined"));
-  assert.ok(stackSource.includes("addRoutes("));
-  assert.ok(stackSource.includes("addDependency("));
-  assert.ok(stackSource.includes("ThrottlingRateLimit"));
-  assert.ok(stackSource.includes("ThrottlingBurstLimit"));
-  assert.ok(stackSource.includes("POST /v1/auth/login"));
-  assert.ok(stackSource.includes("POST /oauth/token"));
+  assert.ok(edgeRoutingSource.includes("corsPreflight: undefined"));
+  assert.ok(edgeRoutingSource.includes("addRoutes("));
+  assert.ok(edgeRoutingSource.includes("addDependency("));
+  assert.ok(edgeRoutingSource.includes("ThrottlingRateLimit"));
+  assert.ok(edgeRoutingSource.includes("ThrottlingBurstLimit"));
+  assert.ok(edgeRoutingSource.includes("POST /v1/auth/login"));
+  assert.ok(edgeRoutingSource.includes("POST /oauth/token"));
   assert.ok(binSource.includes("auth.stephenmccray.com"));
   assert.ok(binSource.includes("us-east-1"));
   assert.ok(monitoringSource.includes("identity-service-alarms"));
@@ -92,9 +96,10 @@ test("HTTP API enforces auth route throttling and monitoring defines alarms", ()
 });
 
 test("custom domain, ACM TLS, optional Route 53 aliases, and SES/CI IAM are wired", () => {
-  assert.ok(stackSource.includes("domainNames: domainRouting.domainNames"));
-  assert.ok(stackSource.includes("certificate: domainRouting.certificate"));
-  assert.ok(stackSource.includes("attachAliasRecords"));
+  assert.ok(edgeRoutingSource.includes("domainNames: domainRouting.domainNames"));
+  assert.ok(edgeRoutingSource.includes("certificate: domainRouting.certificate"));
+  assert.ok(edgeRoutingSource.includes("attachAliasRecords"));
+  assert.ok(stackSource.includes("createEdgeRouting"));
   assert.ok(stackSource.includes("ses:SendEmail"));
   assert.ok(stackSource.includes("SES_SOURCE_EMAIL"));
   assert.ok(stackSource.includes('aliasName: "live"'));

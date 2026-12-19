@@ -29,7 +29,7 @@ bash scripts/install_hooks.sh --check
 ```
 
 - **`pre-commit`** enforces backlog isolation (ADR-0005), `uv lock --check` (ADR-0011), `bash -n` (plus `shellcheck` if installed) on staged shell scripts, `uvx ruff check` on staged Python files, anti-mock test audit (ADR-0003), secret scanning (ADR-0012), and `uv run spec-ops health` (ADR-0002).
-- **`pre-push`** runs `uv lock --check`, `uv run spec-ops health`, `scripts/ci_invariants.py --file-limits --numbering --registries --links`, `bash -n` on scripts, `uv run pytest`, Node portal/infra tests, and conditional `infra` `tsc --noEmit` + `cdk-template.test.ts` + `cdk synth --quiet` when `infra/` changes (or `FORCE_INFRA_CHECKS=1`).
+- **`pre-push`** runs `uv lock --check`, `uv run spec-ops health`, `scripts/ci_invariants.py --file-limits --numbering --registries --links`, `uvx mypy --python-executable .venv/bin/python src packages/identity-client/src scripts`, `bash -n` on scripts, `uv run pytest`, Node portal/infra tests, and conditional `infra` `tsc --noEmit` + `cdk-template.test.ts` + `cdk synth --quiet` when `infra/` changes (or `FORCE_INFRA_CHECKS=1`).
 
 ## 3. Choose Custom Domain & ACM TLS Strategy (`infra/lib/domain.ts`)
 
@@ -73,17 +73,23 @@ Required checks:
 - `Test & SpecOps Gate` (`deploy.yml`: lockfile check, `pytest --ignore=tests/e2e`, all `portal/tests/*.test.mjs` + infra Node tests, `tsc --noEmit`, `cdk-template.test.ts`, offline `cdk synth`, OpenAPI export, ARM64 `Dockerfile` build with `--provenance=false` + `lambda_smoke.py`)
 - `PostgreSQL Alembic Migration Gate` (`deploy.yml`: Postgres 16 `alembic upgrade head` -> `downgrade base` -> `upgrade head` + revision invariants)
 
-## 6. Post-Deploy Smoke Checks, Container Cutover & Lambda `live` Alias Rollback
+## 6. Post-Deploy Smoke Checks, Path-Scoped Deploys, Preflight & Rollback
 
 Milestone 3 migrates Lambda from zip packaging to ARM64 container images (`Dockerfile`, ECR repository `identity-service-api` retaining the latest 10 images) under **ADR-0018**. Because AWS cannot change `PackageType` in-place from `Zip` to `Image`, CDK deploys the container function as `identity-service-api-img` and switches API Gateway cleanly with zero downtime. `deploy.yml` sets `BUILDX_NO_DEFAULT_ATTESTATIONS=1` and `--provenance=false` so pushed images remain Lambda-compatible.
 
-Every deployment on `main` runs under a non-cancelling `concurrency` group (`deploy-identity-service`). It resolves `PortalBucketName`, `LambdaFunctionName`, `DistributionId`, and `EcrRepositoryUri` from stack outputs, pushes the image to ECR, records the current `live` alias version, publishes a new Lambda version, shifts `live`, invalidates CloudFront, and runs:
+Milestone 3b (**PRD-0006**, **ADR-0019**) hardens delivery and post-deploy verification:
+
+- **Path-scoped deployments**: `deploy.yml` uses `dorny/paths-filter@v4` (`infra`, `alembic`, `portal`, `runtime`) so docs-only merges skip AWS rollout completely (`workflow_dispatch` forces a full deploy). `deploy-pages.yml` triggers only on `docs/**`, `src/**`, `scripts/build_docs.py`, and `.github/workflows/deploy-pages.yml`.
+- **Deep DB/SSM smoke checks & synthetic canary**: Every rollout and the 6-hourly `.github/workflows/canary.yml` workflow execute:
 
 ```bash
-uv run python scripts/smoke_check.py --base-url "https://auth.stephenmccray.com"
+uv run python scripts/smoke_check.py --base-url "https://auth.stephenmccray.com" --retries 3 --retry-delay 5 --timeout 20
 ```
 
-This verifies `/healthz`, `/.well-known/jwks.json`, `/.well-known/openid-configuration`, and Portal `/` HTML. If any check fails, the workflow automatically restores the `live` alias to the previous version and exits non-zero.
+  This verifies `/healthz?check_db=true` (pass `--no-check-db` only to skip the DB check during offline/diagnostic runs), `/.well-known/jwks.json`, `/.well-known/openid-configuration`, and Portal `/` HTML. If any check fails after deploy, `deploy.yml` automatically restores the `live` alias to the previous version and exits non-zero.
+- **Staging CDK synthesis & PR AWS preflight**: Synthesize an isolated staging stack with `npx cdk synth -c stage=staging` (`IdentityServiceStack-staging`, leaving `prod` names unchanged). When `AWS_PREFLIGHT_ROLE_ARN` is configured, PRs touching `infra/` run `aws-preflight`, executing `cdk diff` and `scripts/simulate_deploy_iam.py` to detect destructive CloudFormation replacements and denied IAM actions before merge.
+- **Quality & supply-chain gates**: `ci.yml` runs strict `mypy` and `pip-audit` (`--no-deps --disable-pip`); `deploy.yml` runs Trivy container CVE scanning (`CRITICAL`, `--ignore-unfixed`); `infra/tests/cdk-template.test.ts` runs `cdk-nag` `AwsSolutionsChecks`; `.github/workflows/mutation.yml` enforces >=80% `mutmut` kill score weekly/on-demand via `scripts/check_mutation_score.py`; `.github/dependabot.yml` automates updates for Actions, Python (`uv`), Node (`/infra`), and Docker.
+- **Small-PR & isolated infra cutovers**: Keep PRs narrowly scoped to a single milestone slice and isolate breaking AWS infrastructure cutovers into standalone PRs separate from application code changes.
 
 To roll back manually to a known-good version:
 
@@ -105,6 +111,6 @@ Use `scripts/rotate_signing_key.py` (see [Authentication How-To](../authn/index.
 `.github/workflows/deploy-pages.yml` builds all Diataxis docs and `openapi.json` via `scripts/build_docs.py` (no external `spec-ops` binary required on runners) and publishes to GitHub Pages on every push to `main`.
 
 ## Specifications & Traceability
-- **Governing PRDs**: [PRD-0003](../../project/product/shipped/prd-0003-auth-domain-go-live-and-cicd.md), [PRD-0004](../../project/product/shipped/prd-0004-pre-deploy-guardrails-and-release-reliability.md), [PRD-0005](../../project/product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
-- **Governing ADRs**: [ADR-0015](../../project/adrs/accepted/adr-0015-serverless-lambda-edge-jwks-and-postgres-state.md), [ADR-0017](../../project/adrs/accepted/adr-0017-pre-deploy-parity-container-smoke-and-branch-protection.md), [ADR-0018](../../project/adrs/accepted/adr-0018-lambda-container-images-ecr-and-zero-downtime-cutover.md)
-- **User Stories**: [US-0011](../../project/user_stories/accepted/us-0011-custom-domain-tls-and-automated-cicd-go-live.md), [US-0012](../../project/user_stories/accepted/us-0012-pre-deploy-container-cdk-synth-and-postgres-ci-gates.md), [US-0013](../../project/user_stories/accepted/us-0013-local-preflight-hooks-and-post-deploy-rollback-safety.md), [US-0014](../../project/user_stories/accepted/us-0014-specops-portfolio-hygiene-and-access-policy-traceability.md), [US-0015](../../project/user_stories/accepted/us-0015-lambda-container-images-node24-ci-and-live-docs.md)
+- **Governing PRDs**: [PRD-0003](../../project/product/shipped/prd-0003-auth-domain-go-live-and-cicd.md), [PRD-0004](../../project/product/shipped/prd-0004-pre-deploy-guardrails-and-release-reliability.md), [PRD-0005](../../project/product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md), [PRD-0006](../../project/product/accepted/prd-0006-autonomous-delivery-hardening-and-aws-preflight.md)
+- **Governing ADRs**: [ADR-0015](../../project/adrs/accepted/adr-0015-serverless-lambda-edge-jwks-and-postgres-state.md), [ADR-0017](../../project/adrs/accepted/adr-0017-pre-deploy-parity-container-smoke-and-branch-protection.md), [ADR-0018](../../project/adrs/accepted/adr-0018-lambda-container-images-ecr-and-zero-downtime-cutover.md), [ADR-0019](../../project/adrs/accepted/adr-0019-aws-preflight-path-scoped-deploys-and-autonomous-gates.md)
+- **User Stories**: [US-0011](../../project/user_stories/accepted/us-0011-custom-domain-tls-and-automated-cicd-go-live.md), [US-0012](../../project/user_stories/accepted/us-0012-pre-deploy-container-cdk-synth-and-postgres-ci-gates.md), [US-0013](../../project/user_stories/accepted/us-0013-local-preflight-hooks-and-post-deploy-rollback-safety.md), [US-0014](../../project/user_stories/accepted/us-0014-specops-portfolio-hygiene-and-access-policy-traceability.md), [US-0015](../../project/user_stories/accepted/us-0015-lambda-container-images-node24-ci-and-live-docs.md), [US-0018](../../project/user_stories/accepted/us-0018-aws-preflight-path-scoped-deploys-and-db-smoke-checks.md), [US-0019](../../project/user_stories/accepted/us-0019-static-typing-mutation-enforcement-and-supply-chain-gates.md), [US-0020](../../project/user_stories/accepted/us-0020-proactive-refactoring-synthetic-canary-and-small-pr-governance.md)

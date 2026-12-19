@@ -50,6 +50,10 @@ These security and supply-chain guardrails are non-negotiable across all autonom
 3. **Allowlisted Command Execution**: Autonomous agents are strictly forbidden from executing non-allowlisted shell commands outside approved development toolchains.
 
 <!-- BEGIN CUSTOM INVARIANTS -->
+4. **Small-PR & Isolated Infra Cutover Discipline**:
+   - Keep pull requests narrowly scoped to a single milestone slice or vertical slice so diffs stay easy to review and roll back.
+   - Isolate breaking AWS infrastructure cutovers (e.g., ECR/Lambda runtime migrations, CloudFront/API Gateway resource replacements) into standalone infra PRs separate from application code changes.
+   - Inspect `cdk diff` output before merging infrastructure changes; never merge docs-only or application changes bundled with unreviewed CloudFormation replacements.
 <!-- END CUSTOM INVARIANTS -->
 
 ---

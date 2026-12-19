@@ -268,8 +268,11 @@ def then_cdk_stack_verified(infra_bdd: dict[str, str]) -> None:
     stack_ts = (REPO_ROOT / "infra" / "lib" / "identity-service-stack.ts").read_text(
         encoding="utf-8"
     )
-    assert "S3OriginAccessControl" in stack_ts
-    assert "/.well-known/*" in stack_ts
+    edge_ts = (REPO_ROOT / "infra" / "lib" / "edge-routing.ts").read_text(
+        encoding="utf-8"
+    )
+    assert "S3OriginAccessControl" in edge_ts
+    assert "/.well-known/*" in edge_ts
     assert "DockerImageFunction" in stack_ts
     dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "public.ecr.aws/lambda/python:3.13" in dockerfile
