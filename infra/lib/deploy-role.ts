@@ -51,6 +51,12 @@ export function createGitHubDeployRole(
   props.apiRepository.grantPullPush(deployRole);
   deployRole.addToPolicy(
     new iam.PolicyStatement({
+      actions: ["ecr:GetRepositoryPolicy", "ecr:SetRepositoryPolicy"],
+      resources: [props.apiRepository.repositoryArn],
+    })
+  );
+  deployRole.addToPolicy(
+    new iam.PolicyStatement({
       actions: ["cloudfront:CreateInvalidation"],
       resources: [
         `arn:aws:cloudfront::${props.account}:distribution/${props.distributionId}`,

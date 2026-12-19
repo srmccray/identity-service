@@ -51,6 +51,18 @@ test("Lambda uses ARM64 container image, ECR lifecycle rule, 512 MB, X-Ray, live
     lifecycleText.includes('"countNumber":10'),
     "ECR lifecycle policy must retain latest 10 images"
   );
+  const repoPolicyJson = JSON.stringify(
+    apiRepo.Properties?.RepositoryPolicyText ?? {}
+  );
+  assert.ok(
+    repoPolicyJson.includes("lambda.amazonaws.com"),
+    "ECR repository policy must allow lambda.amazonaws.com"
+  );
+  assert.ok(
+    repoPolicyJson.includes("ecr:BatchGetImage") &&
+      repoPolicyJson.includes("ecr:GetDownloadUrlForLayer"),
+    "ECR repository policy must grant Lambda pull actions"
+  );
 
   defaultTemplate.hasResourceProperties("AWS::Lambda::Function", {
     PackageType: "Image",
@@ -206,6 +218,8 @@ test("IAM roles enforce OIDC sub patterns, SSM/SES access, alias permissions, an
     "ecr:CompleteLayerUpload",
     "ecr:BatchGetImage",
     "ecr:GetDownloadUrlForLayer",
+    "ecr:GetRepositoryPolicy",
+    "ecr:SetRepositoryPolicy",
   ]) {
     assert.ok(allActions.has(required), `Missing IAM action ${required}`);
   }
