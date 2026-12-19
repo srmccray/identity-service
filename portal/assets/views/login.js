@@ -16,11 +16,36 @@ export function renderBrandingHeader(branding, headingPrefix) {
   `;
 }
 
-export function renderLoginView({ branding = null, error = "", query = "" } = {}) {
+const LOGIN_ERROR_MESSAGES = {
+  access_denied: "This Google account is not authorized to sign in.",
+};
+
+export function renderLoginView({
+  branding = null,
+  error = "",
+  query = "",
+  passwordAuthEnabled = true,
+} = {}) {
   const qsSuffix = query ? `?${query}` : "";
+  const resolvedError = LOGIN_ERROR_MESSAGES[error] || error;
+  const errorBanner = resolvedError
+    ? `<div class="alert alert-error" role="alert">${escapeHtml(resolvedError)}</div>`
+    : "";
+
+  if (!passwordAuthEnabled) {
+    return `
+      ${renderBrandingHeader(branding, "Sign in to")}
+      ${errorBanner}
+      <p class="muted" style="margin-bottom: 12px;">Sign in with your authorized Google account.</p>
+      <button id="google-login-btn" type="button" class="btn btn-primary">
+        Continue with Google
+      </button>
+    `;
+  }
+
   return `
     ${renderBrandingHeader(branding, "Sign in to")}
-    ${error ? `<div class="alert alert-error" role="alert">${escapeHtml(error)}</div>` : ""}
+    ${errorBanner}
     <form id="login-form" class="stack">
       <label class="field">
         <span>Email</span>

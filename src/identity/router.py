@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from core.access_policy import ensure_email_allowed, ensure_password_auth_enabled
 from identity.domain import UserProfileDTO, V1MigrationUserInput
 from identity.service import IdentityService
 
@@ -59,6 +60,9 @@ def create_identity_router(
         payload: RegisterUserRequest,
         session: AsyncSession = Depends(get_session),
     ) -> UserProfileDTO:
+        settings = request.app.state.settings
+        ensure_password_auth_enabled(settings)
+        ensure_email_allowed(payload.email, settings)
         service = _resolve_service(request)
         profile = await service.register_user(
             session,

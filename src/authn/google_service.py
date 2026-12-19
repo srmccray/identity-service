@@ -20,6 +20,7 @@ from authn.models import ExternalOAuthStateModel, PortalSessionModel
 from authn.oidc_service import OidcService
 from authn.ports import AuditPort, ExternalIdentityPort, IdentityPort
 from authn.session_service import SessionService
+from core.access_policy import is_email_allowed
 from core.config import Settings
 from core.errors import BadRequestError, ConflictError
 
@@ -153,42 +154,36 @@ class GoogleAuthService:
         }
         return f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
 
+    async def _create_oauth_state(
+        self, session: AsyncSession, *, flow_type: str, redirect_uri: str | None,
+        user_id: str | None = None, portal_session_id: str | None = None,
+        oidc_query: dict[str, str] | None = None,
+    ) -> str:
+        raw_state = secrets.token_urlsafe(32)
+        now = datetime.now(timezone.utc)
+        session.add(ExternalOAuthStateModel(
+            id=str(uuid.uuid4()), state_hash=_hash_state(raw_state), provider="google",
+            flow_type=flow_type, initiating_user_id=user_id, initiating_session_id=portal_session_id,
+            redirect_uri=redirect_uri, oidc_query_json=json.dumps(oidc_query) if oidc_query else None,
+            expires_at=now + timedelta(minutes=5), consumed_at=None, created_at=now,
+        ))
+        await session.flush()
+        return raw_state
+
     async def start_login(
-        self,
-        session: AsyncSession,
-        *,
-        redirect_uri: str | None = None,
+        self, session: AsyncSession, *, redirect_uri: str | None = None,
         oidc_query: dict[str, str] | None = None,
     ) -> str:
         """Create single-use login state and return Google authorization URL."""
         client_id, _, callback_uri = self._require_configured()
         safe_redirect = _validate_safe_redirect(redirect_uri, self._settings.cors_origins)
-        raw_state = secrets.token_urlsafe(32)
-        now = datetime.now(timezone.utc)
-        session.add(
-            ExternalOAuthStateModel(
-                id=str(uuid.uuid4()),
-                state_hash=_hash_state(raw_state),
-                provider="google",
-                flow_type="login",
-                initiating_user_id=None,
-                initiating_session_id=None,
-                redirect_uri=safe_redirect,
-                oidc_query_json=json.dumps(oidc_query) if oidc_query else None,
-                expires_at=now + timedelta(minutes=5),
-                consumed_at=None,
-                created_at=now,
-            )
+        raw_state = await self._create_oauth_state(
+            session, flow_type="login", redirect_uri=safe_redirect, oidc_query=oidc_query
         )
-        await session.flush()
         return self._build_auth_url(client_id=client_id, redirect_uri=callback_uri, state=raw_state)
 
     async def start_link(
-        self,
-        session: AsyncSession,
-        *,
-        user_id: str,
-        portal_session_id: str,
+        self, session: AsyncSession, *, user_id: str, portal_session_id: str,
         redirect_uri: str | None = None,
     ) -> str:
         """Create browser-session-bound link state and return Google authorization URL."""
@@ -197,26 +192,11 @@ class GoogleAuthService:
         linked = getattr(profile, "linked_identities", [])
         if any(getattr(item, "provider", None) == "google" for item in linked):
             raise ConflictError("Google account is already linked.")
-
         safe_redirect = _validate_safe_redirect(redirect_uri, self._settings.cors_origins) or "/account"
-        raw_state = secrets.token_urlsafe(32)
-        now = datetime.now(timezone.utc)
-        session.add(
-            ExternalOAuthStateModel(
-                id=str(uuid.uuid4()),
-                state_hash=_hash_state(raw_state),
-                provider="google",
-                flow_type="link",
-                initiating_user_id=user_id,
-                initiating_session_id=portal_session_id,
-                redirect_uri=safe_redirect,
-                oidc_query_json=None,
-                expires_at=now + timedelta(minutes=5),
-                consumed_at=None,
-                created_at=now,
-            )
+        raw_state = await self._create_oauth_state(
+            session, flow_type="link", redirect_uri=safe_redirect,
+            user_id=user_id, portal_session_id=portal_session_id,
         )
-        await session.flush()
         return self._build_auth_url(client_id=client_id, redirect_uri=callback_uri, state=raw_state)
 
     async def _exchange_code(self, *, code: str, client_id: str, client_secret: str, callback_uri: str) -> str:
@@ -307,6 +287,18 @@ class GoogleAuthService:
         if not google_sub or not email or not email_verified:
             raise BadRequestError("Google account email must be present and verified.")
 
+        if not is_email_allowed(email, self._settings.allowed_emails):
+            target_redirect = (state_row.redirect_uri or "/account") if state_row.flow_type == "link" else "/login"
+            await self._emit_audit(
+                session,
+                event_type="auth.google_login_denied",
+                actor_id=current_portal_session.user_id if current_portal_session else None,
+                subject_id=state_row.initiating_user_id,
+                metadata={"reason": "email_not_allowed", "flow_type": state_row.flow_type},
+            )
+            await session.commit()
+            return GoogleCallbackResult(redirect_url=append_query(target_redirect, {"error": "access_denied"}))
+
         if state_row.flow_type == "link":
             target_redirect = state_row.redirect_uri or "/account"
             assert state_row.initiating_user_id is not None
@@ -378,14 +370,10 @@ class GoogleAuthService:
         return GoogleCallbackResult(
             portal_session_token=raw_portal_token,
             json_payload={
-                "access_token": access_token,
-                "token_type": "Bearer",
-                "expires_in": 900,
+                "access_token": access_token, "token_type": "Bearer", "expires_in": 900,
                 "user": {
-                    "id": profile.id,
-                    "email": profile.email,
-                    "email_verified": profile.email_verified,
-                    "has_password": profile.has_password,
+                    "id": profile.id, "email": profile.email,
+                    "email_verified": profile.email_verified, "has_password": profile.has_password,
                 },
             },
         )

@@ -52,6 +52,7 @@ export function createPortalApi({
   }
 
   return {
+    getAuthConfig: () => request("/v1/auth/config"),
     getClientBranding: (clientId) =>
       request(`/v1/oidc/clients/${encodeURIComponent(clientId)}`),
     login: (email, password) =>

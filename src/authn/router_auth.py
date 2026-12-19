@@ -13,6 +13,7 @@ from authn.cookies import PORTAL_SESSION_COOKIE, clear_portal_cookies, set_porta
 from authn.keyring import Ed25519Keyring
 from authn.ports import IdentityPort
 from authn.session_service import SessionService
+from core.access_policy import ensure_email_allowed, ensure_password_auth_enabled
 from core.errors import BadRequestError
 
 
@@ -57,20 +58,31 @@ def create_auth_router(
     """Construct the APIRouter for login, logout, and session management."""
     router = APIRouter(tags=["auth"])
 
+    @router.get("/v1/auth/config", status_code=200)
+    async def get_auth_config(request: Request) -> dict[str, bool]:
+        settings = request.app.state.settings
+        return {
+            "password_auth_enabled": bool(getattr(settings, "allow_password_auth", True)),
+            "google_auth_enabled": bool(str(getattr(settings, "google_client_id", "")).strip()),
+        }
+
     @router.post("/v1/auth/login", status_code=200)
     async def login(
         request: Request,
         response: Response,
         session: AsyncSession = Depends(get_session),
     ) -> dict[str, Any]:
+        settings = request.app.state.settings
+        ensure_password_auth_enabled(settings)
+
         email, password, client_id = await _parse_login_credentials(request)
         if not email or not password:
             raise BadRequestError("Email and password are required.")
+        ensure_email_allowed(email, settings)
 
         identity_svc: IdentityPort = request.app.state.identity_service
         session_svc: SessionService = request.app.state.session_service
         keyring: Ed25519Keyring = request.app.state.keyring
-        settings = request.app.state.settings
 
         profile = await identity_svc.authenticate_password(
             session, email=email, password=password

@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from core.access_policy import ensure_password_auth_enabled
 from identity.domain import UserProfileDTO
 from identity.password_service import PasswordLifecycleService
 
@@ -69,6 +70,7 @@ def create_identity_lifecycle_router(
         user_id: str = Depends(get_current_user_id),
         session: AsyncSession = Depends(get_session),
     ) -> UserProfileDTO:
+        ensure_password_auth_enabled(request.app.state.settings)
         service = _resolve_password_service(request)
         profile = await service.set_or_change_password(
             session,
@@ -89,6 +91,7 @@ def create_identity_lifecycle_router(
         payload: PasswordResetRequestBody,
         session: AsyncSession = Depends(get_session),
     ) -> StatusResponse:
+        ensure_password_auth_enabled(request.app.state.settings)
         service = _resolve_password_service(request)
         await service.request_password_reset(session, email=payload.email)
         await session.commit()
@@ -104,6 +107,7 @@ def create_identity_lifecycle_router(
         payload: PasswordResetConfirmBody,
         session: AsyncSession = Depends(get_session),
     ) -> StatusResponse:
+        ensure_password_auth_enabled(request.app.state.settings)
         service = _resolve_password_service(request)
         await service.confirm_password_reset(
             session,
