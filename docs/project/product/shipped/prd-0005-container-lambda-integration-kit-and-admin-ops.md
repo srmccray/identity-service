@@ -1,7 +1,8 @@
 ---
 id: '0005'
 title: Lambda Container Images, Downstream Integration Kit & Admin Operations Console
-status: Accepted
+status: Shipped
+shipped_date: 2026-12-19
 created: 2026-12-19
 target_persona: Devon, Priya
 component: infra

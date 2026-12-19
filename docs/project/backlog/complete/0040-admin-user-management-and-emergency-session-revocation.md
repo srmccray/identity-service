@@ -1,7 +1,7 @@
 ---
 id: '0040'
 title: Admin User Management and Emergency Session Revocation APIs
-status: Refined
+status: Complete
 dependencies:
 - TASK-0003
 - TASK-0006

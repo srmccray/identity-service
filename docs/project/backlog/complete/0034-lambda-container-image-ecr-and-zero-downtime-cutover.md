@@ -1,7 +1,7 @@
 ---
 id: '0034'
 title: Lambda Container Image, ECR Repository, and Zero-Downtime Cutover
-status: Refined
+status: Complete
 dependencies:
 - TASK-0024
 governing_adrs:

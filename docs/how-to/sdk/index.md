@@ -93,5 +93,5 @@ Even before `movie-ranking` v2 exists, the full integration kit is ready:
    ```
 
 ## Specifications & Traceability
-- **Governing PRDs**: [PRD-0001](../../project/product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md), [PRD-0005](../../project/product/accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- **Governing PRDs**: [PRD-0001](../../project/product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md), [PRD-0005](../../project/product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
 - **User Stories**: [US-0005](../../project/user_stories/accepted/us-0005-zero-db-jwks-and-webhook-verification-fastapi-sdk.md), [US-0016](../../project/user_stories/accepted/us-0016-downstream-integration-kit-client-seeding-and-playwright-e2e.md)

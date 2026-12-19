@@ -39,3 +39,5 @@ Executed in **Track C → Track A → Track B** order to modernize deployment pa
 - Milestone completion date: 2026-12-18 (Horizon closed for PRD-0004 — Pre-Deploy Guardrails, Artifact & Migration Verification, and Release Hygiene — Complete with 100% delivery).
 
 - Milestone completion date: 2026-12-19 (Horizon closed for PRD-0002 — Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials — Complete with 100% delivery).
+
+- Milestone completion date: 2026-12-19 (Horizon closed for PRD-0005 — Lambda Container Images, Downstream Integration Kit & Admin Operations Console — Complete with 100% delivery).

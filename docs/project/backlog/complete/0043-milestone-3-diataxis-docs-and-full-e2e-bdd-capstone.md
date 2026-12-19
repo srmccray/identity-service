@@ -1,7 +1,7 @@
 ---
 id: '0043'
 title: Milestone 3 Diataxis Docs and Full E2E/BDD Capstone
-status: Refined
+status: Complete
 dependencies:
 - TASK-0035
 - TASK-0038

@@ -1,7 +1,7 @@
 ---
 id: '0039'
 title: Enhanced Audit Search and Webhook DLQ Replay APIs
-status: Refined
+status: Complete
 dependencies:
 - TASK-0002
 governing_adrs:

@@ -17,7 +17,7 @@ scenarios:
 # US-0015 — Lambda Container Images, Node 24 CI Workflows, and Live Diataxis Docs
 
 ## Governing PRD
-- [`PRD-0005: Lambda Container Images, Downstream Integration Kit & Admin Operations Console`](../../product/accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- [`PRD-0005: Lambda Container Images, Downstream Integration Kit & Admin Operations Console`](../../product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
 
 ## User Story
 
