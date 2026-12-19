@@ -125,6 +125,7 @@ def create_app(
     revoke_sessions_fn: SessionRevocationPort | None = None,
     google_http_transport: httpx.AsyncBaseTransport | None = None,
     google_id_token_verifier: GoogleIdTokenVerifier | None = None,
+    federation_http_transport: httpx.AsyncBaseTransport | None = None,
     mount_portal: bool = True,
     portal_dir: Path | None = None,
 ) -> FastAPI:
@@ -296,6 +297,7 @@ def create_app(
         get_db_session=get_db_session,
         get_current_user_id=_get_current_user_id,
         require_admin_api_key=require_admin_api_key,
+        federation_http_transport=federation_http_transport,
     )
     resolved_portal_dir = portal_dir if portal_dir is not None else default_portal_dir()
     if mount_portal and resolved_portal_dir.is_dir():
