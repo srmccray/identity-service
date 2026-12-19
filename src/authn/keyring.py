@@ -222,6 +222,8 @@ class Ed25519Keyring:
         scopes: Sequence[str] = (),
         amr: Sequence[str] = (),
         workspace_id: str | None = None,
+        ws_role: str | None = None,
+        perms: Sequence[str] = (),
         expires_in_seconds: int = 900,
         jti: str | None = None,
     ) -> str:
@@ -247,6 +249,11 @@ class Ed25519Keyring:
             payload["email"] = email
         if workspace_id is not None:
             payload["workspace_id"] = workspace_id
+            payload["ws_id"] = workspace_id
+        if ws_role is not None:
+            payload["ws_role"] = ws_role
+        if perms:
+            payload["perms"] = sorted({str(p).strip().lower() for p in perms if str(p).strip()})
         return jwt.encode(
             payload,
             self._keys[self._active_kid],

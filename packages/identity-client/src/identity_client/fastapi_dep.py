@@ -139,3 +139,45 @@ def require_roles(
 ) -> Callable[..., Awaitable[Principal]]:
     """Return a FastAPI dependency enforcing that Principal contains all required roles."""
     return _build_claim_guard(roles, "roles", "roles", principal_dep=principal_dep)
+
+
+def _permission_satisfied(granted: str, required: str) -> bool:
+    if granted == "*:*" or granted == required:
+        return True
+    if ":" not in granted or ":" not in required:
+        return False
+    g_res, g_act = granted.split(":", 1)
+    r_res, r_act = required.split(":", 1)
+    return (g_res == r_res and g_act == "*") or (g_res == "*" and g_act == r_act)
+
+
+def require_permission(
+    *permissions: str,
+    principal_dep: Callable[..., Awaitable[Principal]] | None = None,
+) -> Callable[..., Awaitable[Principal]]:
+    """Return a FastAPI dependency enforcing offline RBAC permissions (supports wildcards)."""
+    required = tuple(perm.strip().lower() for perm in permissions if perm.strip())
+
+    def _enforce(principal: Principal) -> Principal:
+        granted = [p.strip().lower() for p in principal.perms if p.strip()]
+        missing = [
+            req for req in required if not any(_permission_satisfied(g, req) for g in granted)
+        ]
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Missing required permissions: {', '.join(missing)}",
+            )
+        return principal
+
+    if principal_dep is not None:
+
+        async def _guard_with_dep(principal: Principal = Depends(principal_dep)) -> Principal:
+            return _enforce(principal)
+
+        return _guard_with_dep
+
+    async def _guard_from_state(request: Request) -> Principal:
+        return _enforce(_get_principal_from_state(request))
+
+    return _guard_from_state

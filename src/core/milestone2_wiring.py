@@ -8,6 +8,8 @@ from typing import Any
 from fastapi import FastAPI, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from authz.router import create_authz_router
+from authz.service import AuthzService
 from tenants.router import create_tenants_router
 from tenants.service import TenantService
 
@@ -24,6 +26,12 @@ def wire_milestone2(
     application.state.tenant_service = TenantService(
         audit_service=application.state.audit_service
     )
+    application.state.authz_service = AuthzService(
+        audit_service=application.state.audit_service
+    )
     application.include_router(
         create_tenants_router(get_db_session, get_current_user_id)
+    )
+    application.include_router(
+        create_authz_router(get_db_session, get_current_user_id)
     )

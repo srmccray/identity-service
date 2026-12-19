@@ -27,8 +27,19 @@ class Principal(BaseModel):
     scopes: list[str] = Field(default_factory=list)
     amr: list[str] = Field(default_factory=list)
     workspace_id: str | None = None
+    ws_id: str | None = None
+    ws_role: str | None = None
+    perms: list[str] = Field(default_factory=list)
     jti: str | None = None
     exp: int
+
+    @model_validator(mode="after")
+    def _sync_workspace_id(self) -> Principal:
+        if self.ws_id is None and self.workspace_id is not None:
+            self.ws_id = self.workspace_id
+        elif self.workspace_id is None and self.ws_id is not None:
+            self.workspace_id = self.ws_id
+        return self
 
 
 class LifecycleWebhookEvent(BaseModel):
