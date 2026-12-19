@@ -41,18 +41,27 @@ export async function renderPortalApp({
 
   const query = searchParams.toString();
   const errorParam = searchParams.get("error") || "";
+  let authConfig = { password_auth_enabled: true, google_auth_enabled: true };
+  if (typeof api.getAuthConfig === "function") {
+    try {
+      authConfig = await api.getAuthConfig();
+    } catch {
+      authConfig = { password_auth_enabled: true, google_auth_enabled: true };
+    }
+  }
+  const passwordAuthEnabled = authConfig?.password_auth_enabled !== false;
 
-  if (pathname === "/register") {
+  if (passwordAuthEnabled && pathname === "/register") {
     root.innerHTML = renderRegisterView({ branding, error: errorParam, query });
     attachRegisterHandlers(root, { api, searchParams, navigate, redirect });
     return;
   }
-  if (pathname === "/forgot-password") {
+  if (passwordAuthEnabled && pathname === "/forgot-password") {
     root.innerHTML = renderForgotPasswordView({ error: errorParam });
     attachResetHandlers(root, { api, navigate });
     return;
   }
-  if (pathname === "/reset-password") {
+  if (passwordAuthEnabled && pathname === "/reset-password") {
     root.innerHTML = renderResetConfirmView({
       token: searchParams.get("token") || "",
       error: errorParam,
@@ -65,7 +74,13 @@ export async function renderPortalApp({
       const [profile, sessionList] = await Promise.all([api.getMe(), api.getSessions()]);
       const reload = async (notice = "", errMsg = "") => {
         const [p, s] = await Promise.all([api.getMe(), api.getSessions()]);
-        root.innerHTML = renderAccountView({ profile: p, sessions: s.items || [], notice, error: errMsg });
+        root.innerHTML = renderAccountView({
+          profile: p,
+          sessions: s.items || [],
+          notice,
+          error: errMsg,
+          passwordAuthEnabled,
+        });
         attachAccountHandlers(root, { api, navigate, redirect, reload });
       };
       root.innerHTML = renderAccountView({
@@ -73,6 +88,7 @@ export async function renderPortalApp({
         sessions: sessionList.items || [],
         notice: searchParams.get("linked") === "success" ? "Google account linked." : "",
         error: errorParam,
+        passwordAuthEnabled,
       });
       attachAccountHandlers(root, { api, navigate, redirect, reload });
       return;
@@ -84,7 +100,7 @@ export async function renderPortalApp({
     }
   }
 
-  root.innerHTML = renderLoginView({ branding, error: errorParam, query });
+  root.innerHTML = renderLoginView({ branding, error: errorParam, query, passwordAuthEnabled });
   attachLoginHandlers(root, { api, searchParams, navigate, redirect });
 }
 

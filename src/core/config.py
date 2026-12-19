@@ -142,6 +142,8 @@ class Settings(BaseSettings):
     google_redirect_uri: str = "http://localhost:8000/v1/auth/google/callback"
     ses_source_email: str = ""
     aws_region: str = "us-east-1"
+    allow_password_auth: bool = True
+    allowed_emails: list[str] = Field(default_factory=list)
     use_null_pool: bool = False
     debug: bool = False
 
@@ -162,6 +164,19 @@ class Settings(BaseSettings):
             if stripped.startswith("["):
                 return json.loads(stripped)
             return [origin.strip() for origin in stripped.split(",") if origin.strip()]
+        return value
+
+    @field_validator("allowed_emails", mode="before")
+    @classmethod
+    def _parse_allowed_emails(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                return []
+            items = json.loads(stripped) if stripped.startswith("[") else stripped.split(",")
+            return [str(item).strip().lower() for item in items if str(item).strip()]
+        if isinstance(value, list):
+            return [str(item).strip().lower() for item in value if str(item).strip()]
         return value
 
     @classmethod

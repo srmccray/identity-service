@@ -1,7 +1,29 @@
 import { escapeHtml } from "../security.js";
 
-export function renderAccountView({ profile, sessions = [], notice = "", error = "" }) {
+export function renderAccountView({
+  profile,
+  sessions = [],
+  notice = "",
+  error = "",
+  passwordAuthEnabled = true,
+}) {
   const hasGoogle = (profile.linked_identities || []).some((i) => i.provider === "google");
+  const passwordSection = passwordAuthEnabled
+    ? `
+    <h2>${profile.has_password ? "Change Password" : "Set Password"}</h2>
+    <form id="password-form" class="stack">
+      ${
+        profile.has_password
+          ? `<label class="field"><span>Current Password</span><input name="current_password" type="password" required /></label>`
+          : ""
+      }
+      <label class="field">
+        <span>New Password</span>
+        <input name="new_password" type="password" minlength="8" required />
+      </label>
+      <button type="submit" class="btn btn-primary">${profile.has_password ? "Change Password" : "Set Password"}</button>
+    </form>`
+    : "";
   const sessionsHtml = sessions
     .map(
       (item) => `
@@ -38,19 +60,7 @@ export function renderAccountView({ profile, sessions = [], notice = "", error =
       }
     </div>
 
-    <h2>${profile.has_password ? "Change Password" : "Set Password"}</h2>
-    <form id="password-form" class="stack">
-      ${
-        profile.has_password
-          ? `<label class="field"><span>Current Password</span><input name="current_password" type="password" required /></label>`
-          : ""
-      }
-      <label class="field">
-        <span>New Password</span>
-        <input name="new_password" type="password" minlength="8" required />
-      </label>
-      <button type="submit" class="btn btn-primary">${profile.has_password ? "Change Password" : "Set Password"}</button>
-    </form>
+    ${passwordSection}
 
     <h2>Active Sessions (${sessions.length})</h2>
     <div class="stack">

@@ -108,3 +108,26 @@ test("views render client branding safely and account actions without XSS", () =
   assert.ok(acctHtml.includes("Google (Linked)"));
   assert.ok(acctHtml.includes("movie-ranking-web"));
 });
+
+test("google-only portal mode hides password forms and maps access_denied errors", () => {
+  const googleOnlyLogin = renderLoginView({
+    passwordAuthEnabled: false,
+    error: "access_denied",
+  });
+  assert.equal(googleOnlyLogin.includes('id="login-form"'), false);
+  assert.equal(googleOnlyLogin.includes("/register"), false);
+  assert.ok(googleOnlyLogin.includes('id="google-login-btn"'));
+  assert.ok(googleOnlyLogin.includes("This Google account is not authorized to sign in."));
+
+  const googleOnlyAcct = renderAccountView({
+    profile: {
+      email: "owner@example.com",
+      has_password: false,
+      linked_identities: [{ provider: "google" }],
+    },
+    sessions: [],
+    passwordAuthEnabled: false,
+  });
+  assert.equal(googleOnlyAcct.includes('id="password-form"'), false);
+  assert.ok(googleOnlyAcct.includes("Google (Linked)"));
+});
