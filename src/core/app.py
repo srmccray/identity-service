@@ -15,9 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from audit.router import create_audit_router
 from audit.service import AuditOutboxService
 from authn.cookies import PORTAL_SESSION_COOKIE, verify_csrf_double_submit
+from authn.google_service import GoogleAuthService, GoogleIdTokenVerifier
 from authn.keyring import Ed25519Keyring
 from authn.oidc_service import OidcService
 from authn.router_auth import create_auth_router
+from authn.router_google import create_google_auth_router
 from authn.router_oidc import create_oidc_router
 from authn.router_well_known import create_well_known_router
 from authn.session_service import SessionService
@@ -27,6 +29,7 @@ from core.database import check_db_ready, create_engine_and_sessionmaker, get_db
 from core.errors import UnauthorizedError, register_exception_handlers
 from core.logging_middleware import RequestIDMiddleware
 from identity.email_port import EmailSender, InMemoryEmailSender
+from identity.external_service import ExternalIdentityService
 from identity.password_service import PasswordLifecycleService, SessionRevocationPort
 from identity.router import create_identity_router
 from identity.router_lifecycle import create_identity_lifecycle_router
@@ -117,6 +120,8 @@ def create_app(
     bearer_verifier: BearerVerifier | None = None,
     email_sender: EmailSender | None = None,
     revoke_sessions_fn: SessionRevocationPort | None = None,
+    google_http_transport: httpx.AsyncBaseTransport | None = None,
+    google_id_token_verifier: GoogleIdTokenVerifier | None = None,
 ) -> FastAPI:
     """Construct and return the FastAPI public frontdoor application."""
     resolved_settings = settings if settings is not None else Settings()
@@ -154,6 +159,9 @@ def create_app(
     application.state.identity_service = IdentityService(
         audit_service=application.state.audit_service
     )
+    application.state.external_identity_service = ExternalIdentityService(
+        audit_service=application.state.audit_service
+    )
     application.state.session_service = SessionService(
         audit_service=application.state.audit_service
     )
@@ -162,6 +170,17 @@ def create_app(
         session_service=application.state.session_service,
         identity_service=application.state.identity_service,
         audit_service=application.state.audit_service,
+    )
+    application.state.google_service = GoogleAuthService(
+        settings=resolved_settings,
+        keyring=resolved_keyring,
+        session_service=application.state.session_service,
+        oidc_service=application.state.oidc_service,
+        identity_service=application.state.identity_service,
+        external_identity_service=application.state.external_identity_service,
+        audit_service=application.state.audit_service,
+        http_transport=google_http_transport,
+        id_token_verifier=google_id_token_verifier,
     )
     resolved_email_sender = (
         email_sender if email_sender is not None else InMemoryEmailSender()
@@ -256,6 +275,9 @@ def create_app(
             require_admin_api_key,
             _get_current_user_id,
         )
+    )
+    application.include_router(
+        create_google_auth_router(get_db_session, _get_current_user_id)
     )
 
     for router in routers:
