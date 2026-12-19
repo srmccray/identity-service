@@ -87,10 +87,22 @@ def create_auth_router(
         profile = await identity_svc.authenticate_password(
             session, email=email, password=password
         )
+        target_client = client_id or settings.issuer
+        mfa_svc = getattr(request.app.state, "mfa_service", None)
+        if mfa_svc is not None and await mfa_svc.has_confirmed_totp(session, user_id=profile.id):
+            challenge_token = await mfa_svc.create_mfa_challenge(
+                session, user_id=profile.id, client_id=target_client, amr=("pwd",)
+            )
+            await session.commit()
+            return {
+                "mfa_required": True,
+                "mfa_challenge_token": challenge_token,
+                "methods": ["totp"],
+            }
+
         raw_portal_token, _portal = await session_svc.create_portal_session(
             session, user_id=profile.id, amr=("pwd",)
         )
-        target_client = client_id or settings.issuer
         raw_refresh, _family = await session_svc.create_refresh_family(
             session,
             user_id=profile.id,
