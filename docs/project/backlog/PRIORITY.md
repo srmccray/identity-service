@@ -11,7 +11,7 @@ Strict sequential order of execution for engineering tasks.
 - **TASK-0006 (Complete)**: [`0006-oidc-clients-pkce-rotating-sessions-and-portal-cookies`](complete/0006-oidc-clients-pkce-rotating-sessions-and-portal-cookies.md)
 - **TASK-0007 (Complete)**: [`0007-google-social-signin-and-browser-bound-account-linking`](complete/0007-google-social-signin-and-browser-bound-account-linking.md)
 - **TASK-0008 (Complete)**: [`0008-hosted-login-and-account-portal-ui`](complete/0008-hosted-login-and-account-portal-ui.md)
-- **TASK-0010 (Refined)**: [`0010-aws-cdk-serverless-stack-cloudfront-jwks-and-lambda`](refined/0010-aws-cdk-serverless-stack-cloudfront-jwks-and-lambda.md)
+- **TASK-0010 (Complete)**: [`0010-aws-cdk-serverless-stack-cloudfront-jwks-and-lambda`](complete/0010-aws-cdk-serverless-stack-cloudfront-jwks-and-lambda.md)
 - **TASK-0011 (Refined)**: [`0011-optional-shared-workspaces-and-invitations`](refined/0011-optional-shared-workspaces-and-invitations.md)
 - **TASK-0012 (Proposed)**: [`0012-workspace-and-app-rbac-policy-evaluation`](proposed/0012-workspace-and-app-rbac-policy-evaluation.md)
 - **TASK-0013 (Refined)**: [`0013-webauthn-passkeys-and-totp-mfa-hosted-portal`](refined/0013-webauthn-passkeys-and-totp-mfa-hosted-portal.md)

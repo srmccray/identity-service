@@ -2,7 +2,7 @@
 id: '0010'
 title: AWS CDK Serverless Stack (auth.stephenmccray.com, Edge-Cached JWKS, S3 Portal,
   and Mangum Lambda)
-status: Refined
+status: Complete
 dependencies:
 - TASK-0001
 - TASK-0008
