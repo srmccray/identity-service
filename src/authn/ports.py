@@ -36,6 +36,38 @@ class IdentityPort(Protocol):
     ) -> UserProfilePort: ...
 
 
+class ExternalIdentityPort(Protocol):
+    """Port decoupling authn social login/linking from identity persistence."""
+
+    async def find_or_create_external_user(
+        self,
+        session: AsyncSession,
+        *,
+        provider: str,
+        provider_subject: str,
+        email: str,
+        email_verified: bool,
+    ) -> UserProfilePort: ...
+
+    async def link_external_identity(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: str,
+        provider: str,
+        provider_subject: str,
+        email: str,
+    ) -> UserProfilePort: ...
+
+    async def unlink_external_identity(
+        self,
+        session: AsyncSession,
+        *,
+        user_id: str,
+        provider: str,
+    ) -> None: ...
+
+
 class AuditPort(Protocol):
     """Port decoupling authn security event emission from audit storage."""
 
