@@ -1,22 +1,51 @@
 ---
-title: "Authentication, Sessions & Federation How-To Guides"
+title: "Overlapping Ed25519 Key Rotation & Client Seeding Runbook"
 bounded_context: "authn"
 quadrant: "how-to"
-status: "Draft"
+status: "Accepted"
 governing_prd: "PRD-0005"
-governing_story: "US-0071"
+governing_story: "US-0016, US-0017"
 ---
 
-# Authentication, Sessions & Federation How-To Guides
+# Overlapping `Ed25519` Key Rotation & Client Seeding
 
-Practical, goal-oriented recipes for the **Authentication, Sessions & Federation** bounded context (`authn`).
+## 1. Rotate `Ed25519` Signing Keys Zero-Downtime
 
-## Operational Guides
+Use `scripts/rotate_signing_key.py` to promote a new `active_kid` while retaining previous public keys in `/.well-known/jwks.json` so in-flight tokens and edge caches remain valid:
 
-Find operational recipes and workflows for configuring and maintaining Authentication, Sessions & Federation.
+```bash
+# 1. Preview redacted keyring change (no private key material printed)
+uv run python scripts/rotate_signing_key.py \
+  --ssm-param /identity-service/prod/ED25519_SIGNING_KEYS_JSON \
+  --new-kid kid-prod-2 \
+  --dry-run
 
-👉 **[Explore Authentication, Sessions & Federation in Interactive 2D Visualizer](../../visualizer/?focus=authn#tab=canvas&focus=authn)**
+# 2. Apply rotation to SSM Parameter Store (SecureString)
+uv run python scripts/rotate_signing_key.py \
+  --ssm-param /identity-service/prod/ED25519_SIGNING_KEYS_JSON \
+  --new-kid kid-prod-2 \
+  --apply
 
-## Specifications & Requirements
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
-- **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)
+# 3. After CloudFront JWKS TTL + max JWT lifetime (e.g., >1 hour), prune retired key
+uv run python scripts/rotate_signing_key.py \
+  --ssm-param /identity-service/prod/ED25519_SIGNING_KEYS_JSON \
+  --prune-kid kid-prod-1 \
+  --apply
+```
+
+Safety guards refuse to prune `active_kid`, unknown kids, or the last remaining key. Local JSON files are supported via `--file <path>`.
+
+## 2. Declaratively Seed OIDC Clients
+
+```bash
+uv run python scripts/seed_clients.py \
+  --config config/clients.movie-ranking.json \
+  --base-url https://auth.stephenmccray.com \
+  --dry-run
+```
+
+Re-run with `--apply` (with `IDENTITY_ADMIN_API_KEY` set) for idempotent creates and updates.
+
+## Specifications & Traceability
+- **Governing PRD**: [PRD-0005](../../project/product/accepted/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- **User Stories**: [US-0016](../../project/user_stories/accepted/us-0016-downstream-integration-kit-client-seeding-and-playwright-e2e.md), [US-0017](../../project/user_stories/accepted/us-0017-admin-ops-console-dlq-replay-and-ed25519-key-rotation.md)

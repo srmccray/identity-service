@@ -39,7 +39,7 @@ preflight = [
   "uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links",
   "uvx ruff check src tests scripts packages alembic",
   "uv run pytest",
-  "node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs"
+  "node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs"
 ]
 
 [execution]

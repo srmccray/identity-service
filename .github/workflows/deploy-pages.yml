@@ -23,52 +23,35 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Check SpecOps CLI availability
-        id: check_specops
-        run: |
-          if command -v spec-ops >/dev/null 2>&1; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::spec-ops CLI not available on runner; skipping GitHub Pages docs build."
-          fi
-
       - name: Install uv
-        if: steps.check_specops.outputs.available == 'true'
-        uses: astral-sh/setup-uv@v3
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
           enable-cache: true
 
       - name: Set up Python
-        if: steps.check_specops.outputs.available == 'true'
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 
       - name: Install dependencies
-        if: steps.check_specops.outputs.available == 'true'
         run: uv sync --locked
 
-      - name: Build Diataxis Documentation and Living Visualizer
-        if: steps.check_specops.outputs.available == 'true'
-        run: spec-ops docs build --base-url /${{ github.event.repository.name }}/
+      - name: Build Diataxis Documentation and OpenAPI reference
+        run: uv run python scripts/build_docs.py --out site --base-url /${{ github.event.repository.name }}/
 
       - name: Setup Pages
-        if: steps.check_specops.outputs.available == 'true'
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload artifact
-        if: steps.check_specops.outputs.available == 'true'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site/
 
       - name: Deploy to GitHub Pages
         id: deployment
-        if: steps.check_specops.outputs.available == 'true'
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

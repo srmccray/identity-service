@@ -4,4 +4,4 @@ import identity_client
 
 
 def test_identity_client_package_version() -> None:
-    assert identity_client.__version__ == "0.1.0"
+    assert identity_client.__version__ == "0.2.0"

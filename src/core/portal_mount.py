@@ -23,6 +23,9 @@ _SPA_ROUTES = (
     "/forgot-password",
     "/reset-password",
     "/account",
+    "/workspaces",
+    "/mfa-challenge",
+    "/admin",
 )
 
 

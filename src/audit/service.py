@@ -175,23 +175,36 @@ class AuditOutboxService:
         *,
         event_type: str | None = None,
         actor_id: str | None = None,
+        subject_id: str | None = None,
+        since: datetime | None = None,
+        until: datetime | None = None,
+        order: str = "asc",
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[AuditEventRecord], int]:
-        """Return paginated audit events filtered optionally by event_type or actor_id."""
+        """Return paginated audit events filtered by event, actor, subject, and time window."""
+        if order not in {"asc", "desc"}:
+            raise ValidationDomainError("order must be 'asc' or 'desc'.")
         filters = []
         if event_type is not None:
             filters.append(AuditEventModel.event_type == event_type)
         if actor_id is not None:
             filters.append(AuditEventModel.actor_id == actor_id)
+        if subject_id is not None:
+            filters.append(AuditEventModel.subject_id == subject_id)
+        if since is not None:
+            filters.append(AuditEventModel.occurred_at >= ensure_utc_datetime(since))
+        if until is not None:
+            filters.append(AuditEventModel.occurred_at <= ensure_utc_datetime(until))
 
         count_stmt = select(func.count()).select_from(AuditEventModel).where(*filters)
         total = int((await session.execute(count_stmt)).scalar_one())
 
+        ordering = AuditEventModel.seq.desc() if order == "desc" else AuditEventModel.seq.asc()
         query_stmt = (
             select(AuditEventModel)
             .where(*filters)
-            .order_by(AuditEventModel.seq.asc())
+            .order_by(ordering)
             .limit(limit)
             .offset(offset)
         )

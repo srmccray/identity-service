@@ -270,7 +270,9 @@ def then_cdk_stack_verified(infra_bdd: dict[str, str]) -> None:
     )
     assert "S3OriginAccessControl" in stack_ts
     assert "/.well-known/*" in stack_ts
-    assert "PYTHON_3_13" in stack_ts
+    assert "DockerImageFunction" in stack_ts
+    dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert "public.ecr.aws/lambda/python:3.13" in dockerfile
     assert "ARM_64" in stack_ts
     assert "SSM_PARAMETER_PREFIX" in stack_ts
     assert "fail 0" in infra_bdd["cdk_test_stdout"]

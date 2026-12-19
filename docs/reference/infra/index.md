@@ -15,9 +15,9 @@ Authoritative technical reference for the **AWS CDK Serverless Infrastructure** 
 
 | Module | Responsibility |
 |---|---|
-| `infra/lib/identity-service-stack.ts` | S3 OAC Portal bucket, ARM64 Python 3.13 Lambda (`512 MB`, X-Ray) + `live` alias, API Gateway HTTP API with per-route PascalCase throttles, CloudFront distribution, and CloudFormation outputs. |
+| `infra/lib/identity-service-stack.ts` | S3 OAC Portal bucket, ECR repository (`identity-service-api`, 10-image lifecycle), ARM64 `DockerImageFunction` (`identity-service-api-img`, `512 MB`, X-Ray) + `live` alias, API Gateway HTTP API with per-route PascalCase throttles, CloudFront distribution, and outputs (`EcrRepositoryUri`, `LambdaFunctionName`). |
 | `infra/lib/domain.ts` | Custom domain routing (`certificateArn` import or `hostedZoneId` DNS-validated ACM cert) and optional Route 53 A/AAAA Alias records. |
-| `infra/lib/deploy-role.ts` | Least-privilege GitHub Actions OIDC deploy role supporting both `repo:<owner>/<repo>:*` and numeric `@id` suffix `sub` patterns, plus Lambda alias, SSM, S3, CloudFront, and CDK bootstrap grants. |
+| `infra/lib/deploy-role.ts` | Least-privilege GitHub Actions OIDC deploy role supporting both `repo:<owner>/<repo>:*` and numeric `@id` suffix `sub` patterns, plus ECR push/pull, Lambda alias, SSM, S3, CloudFront, and CDK bootstrap grants. |
 | `infra/lib/monitoring.ts` | CloudWatch alarms (`identity-service-alarms`) for API 5XX errors and Lambda errors. |
 
 ## Verification & Operations Scripts (`scripts/`)
@@ -31,15 +31,20 @@ Authoritative technical reference for the **AWS CDK Serverless Infrastructure** 
 | `scripts/install_hooks.sh` | `--repo`, `--check` | Installs and verifies version-controlled `scripts/hooks/pre-commit` and `scripts/hooks/pre-push`. |
 | `scripts/ci_invariants.py` | `--file-limits`, `--numbering`, `--registries`, `--links`, `--max-lines` | Standalone CI checker for `<500` line limit, unique frontmatter IDs, complete `REGISTRY.md` files, and resolving relative links in `docs/project/`. |
 | `scripts/bootstrap_ssm.py` | `--dry-run`, `--apply` | Generates and validates `/identity-service/prod/*` SSM SecureString payloads with secret redaction by default. |
+| `scripts/build_docs.py` | `--docs-dir`, `--out`, `--base-url`, `--skip-openapi` | Self-contained Diataxis static HTML docs + `openapi.json` builder for GitHub Pages. |
+| `scripts/seed_clients.py` | `--config`, `--base-url`, `--admin-key`, `--dry-run`, `--apply` | Declarative, idempotent OIDC client seeder (`config/clients.movie-ranking.json`). |
+| `scripts/rotate_signing_key.py` | `--file`/`--ssm-param`, `--new-kid`/`--prune-kid`, `--dry-run`/`--apply` | Zero-downtime overlapping `Ed25519` key rotation and safe retired-key pruning CLI. |
 | `scripts/export_openapi.py` | `--out` | Deterministic offline FastAPI OpenAPI JSON exporter. |
 
 ## CI/CD Workflows (`.github/workflows/`)
 
+All workflows use Node 24-compatible action versions (`checkout@v7`, `setup-python@v7`, `setup-node@v7`, `setup-uv@v10.4.2`, `configure-aws-credentials@v6`, `setup-qemu-action@v4`, `paths-filter@v4`, `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`).
+
 | Workflow | Trigger | Guardrails |
 |---|---|---|
-| `ci.yml` | `push`/`pull_request` on `main` | Path-filtered (`docs/project/**`, `infra/**`, `portal/**`, `alembic/**`, `.github/workflows/**`): lockfile check, `ci_invariants.py`, `spec-ops health`, `uvx ruff check`, `pytest`, Node & CDK template assertions. |
-| `deploy.yml` | `push`/`pull_request` on `main`, `workflow_dispatch` | Serialized `concurrency` (`cancel-in-progress: false`); `test-and-verify` (including ARM64 Lambda container build + smoke test + CDK synth/assertions); `postgres-migrations` (Postgres 16 Alembic round-trip); `deploy` (CDK, Alembic, S3, Lambda `live` alias promotion, CloudFront invalidation, deep smoke check with automatic rollback). |
-| `deploy-pages.yml` | `push` on `main`, `workflow_dispatch` | Builds Diataxis docs and living visualizer when `spec-ops` CLI is available (emits explicit `::warning::` annotation if skipped). |
+| `ci.yml` | `push`/`pull_request` on `main` | Path-filtered (`docs/project/**`, `infra/**`, `portal/**`, `alembic/**`, `examples/**`, `.github/workflows/**`): lockfile check, `ci_invariants.py`, `spec-ops health`, `uvx ruff check`, `pytest --ignore=tests/e2e`, Playwright Chromium E2E, all `portal/tests/*.test.mjs` + CDK assertions. |
+| `deploy.yml` | `push`/`pull_request` on `main`, `workflow_dispatch` | Serialized `concurrency` (`cancel-in-progress: false`), `BUILDX_NO_DEFAULT_ATTESTATIONS=1`; `test-and-verify` (ARM64 `Dockerfile` build + `lambda_smoke.py` + CDK synth/assertions + all portal tests); `postgres-migrations` (Postgres 16 Alembic round-trip); `deploy` (CDK, Alembic, S3, ECR push, Lambda `live` alias promotion, CloudFront invalidation, deep smoke check with automatic rollback). |
+| `deploy-pages.yml` | `push` on `main`, `workflow_dispatch` | Unconditionally builds Diataxis docs and `openapi.json` via `scripts/build_docs.py` and deploys to GitHub Pages. |
 
 ## Access Policy Controls Reference
 

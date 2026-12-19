@@ -37,8 +37,8 @@ if command -v uv >/dev/null 2>&1; then
 fi
 
 # 6. Portal & Infra Node tests
-if command -v node >/dev/null 2>&1 && [ -f portal/tests/portal.test.mjs ] && [ -f infra/tests/stack.test.mjs ]; then
-    node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs
+if command -v node >/dev/null 2>&1 && [ -f infra/tests/stack.test.mjs ]; then
+    node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs
 fi
 
 # 7. Conditional infra TypeScript compile, CDK assertions, and offline synth

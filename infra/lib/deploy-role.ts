@@ -1,3 +1,4 @@
+import * as ecr from "aws-cdk-lib/aws-ecr";
 import * as iam from "aws-cdk-lib/aws-iam";
 import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as s3 from "aws-cdk-lib/aws-s3";
@@ -11,7 +12,8 @@ export interface DeployRoleProps {
   cleanSsmPrefix: string;
   portalBucket: s3.Bucket;
   distributionId: string;
-  apiFunction: lambda.Function;
+  apiFunction: lambda.IFunction;
+  apiRepository: ecr.IRepository;
 }
 
 export function createGitHubDeployRole(
@@ -46,6 +48,7 @@ export function createGitHubDeployRole(
   });
 
   props.portalBucket.grantReadWrite(deployRole);
+  props.apiRepository.grantPullPush(deployRole);
   deployRole.addToPolicy(
     new iam.PolicyStatement({
       actions: ["cloudfront:CreateInvalidation"],

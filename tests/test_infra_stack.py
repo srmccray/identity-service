@@ -18,6 +18,13 @@ def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> No
     repo_root = Path(__file__).resolve().parent.parent
     assert not (repo_root / "infra" / "package-lock.json").exists()
     assert not (repo_root / "portal" / "package-lock.json").exists()
+    assert (repo_root / "Dockerfile").is_file()
+    assert (repo_root / ".dockerignore").is_file()
+
+    dockerfile = (repo_root / "Dockerfile").read_text(encoding="utf-8")
+    assert "public.ecr.aws/lambda/python:3.13" in dockerfile
+    assert "uv export --frozen" in dockerfile
+    assert 'CMD ["lambda_handler.handler"]' in dockerfile
 
     deploy_yml = (repo_root / ".github" / "workflows" / "deploy.yml").read_text(
         encoding="utf-8"
@@ -25,42 +32,33 @@ def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> No
     assert "pull_request:" in deploy_yml
     assert "concurrency:" in deploy_yml
     assert "cancel-in-progress: false" in deploy_yml
+    assert "BUILDX_NO_DEFAULT_ATTESTATIONS" in deploy_yml
+    assert "--provenance=false" in deploy_yml
     assert "uv lock --check" in deploy_yml
     assert "uv run pytest" in deploy_yml
-    assert "node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs" in deploy_yml
+    assert "node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs" in deploy_yml
     assert "npm run typecheck" in deploy_yml
     assert "npm run test:cdk" in deploy_yml
     assert "npx cdk synth --quiet" in deploy_yml
-    assert "public.ecr.aws/lambda/python:3.13" in deploy_yml
     assert "scripts/lambda_smoke.py" in deploy_yml
-    assert "--max-zip-mb 35" in deploy_yml
+    assert "--max-zip-mb 35" not in deploy_yml
+    assert "package_lambda.sh" not in deploy_yml
     assert "postgres:16" in deploy_yml
     assert "alembic upgrade head" in deploy_yml
     assert "alembic downgrade base" in deploy_yml
-    assert "scripts/package_lambda.sh" in deploy_yml
-    assert "no-emit-workspace" in deploy_yml
+    assert "EcrRepositoryUri" in deploy_yml
+    assert "aws lambda update-function-code" in deploy_yml
+    assert "--image-uri" in deploy_yml
     assert "aws s3 sync portal/" in deploy_yml
     assert "AWS_DEPLOY_ROLE_ARN" in deploy_yml
     assert "ENABLE_CDK_DEPLOY" in deploy_yml
     assert "scripts/smoke_check.py" in deploy_yml
 
-    pkg_sh = (repo_root / "scripts" / "package_lambda.sh").read_text(encoding="utf-8")
-    assert "--no-deps" in pkg_sh
-    assert "packages/identity-client" in pkg_sh
-    assert "zipfile" in pkg_sh
-    assert "zip -qr" not in pkg_sh
-
-    check_res = subprocess.run(
-        ["bash", str(repo_root / "scripts" / "package_lambda.sh"), "--check"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    assert "OK:" in check_res.stdout
-
     stack_ts = (repo_root / "infra" / "lib" / "identity-service-stack.ts").read_text(
         encoding="utf-8"
     )
+    assert "DockerImageFunction" in stack_ts
+    assert "EcrRepositoryUri" in stack_ts
     for forbidden in (
         "DATABASE_URL:",
         "ADMIN_API_KEY:",

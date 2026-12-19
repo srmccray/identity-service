@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -42,6 +43,9 @@ def check_zip_budget(zip_path: Path, max_mb: float = DEFAULT_MAX_ZIP_MB) -> tupl
 
 def verify_lambda_handler() -> dict[str, int]:
     """Import lambda_handler and smoke-invoke offline endpoints via API Gateway v2 events."""
+    task_root = os.environ.get("LAMBDA_TASK_ROOT", "").strip()
+    if task_root and task_root not in sys.path:
+        sys.path.insert(0, task_root)
     repo_root = Path(__file__).resolve().parent.parent
     if str(repo_root) not in sys.path:
         sys.path.insert(0, str(repo_root))
