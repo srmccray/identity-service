@@ -11,6 +11,10 @@ const stackSource = fs.readFileSync(
   path.join(infraRoot, "lib/identity-service-stack.ts"),
   "utf8"
 );
+const domainSource = fs.readFileSync(
+  path.join(infraRoot, "lib/domain.ts"),
+  "utf8"
+);
 const monitoringSource = fs.readFileSync(
   path.join(infraRoot, "lib/monitoring.ts"),
   "utf8"
@@ -72,4 +76,20 @@ test("HTTP API enforces auth route throttling and monitoring defines alarms", ()
   assert.ok(binSource.includes("us-east-1"));
   assert.ok(monitoringSource.includes("identity-service-alarms"));
   assert.ok(monitoringSource.includes("5XXError"));
+});
+
+test("custom domain, ACM TLS, optional Route 53 aliases, and SES/CI IAM are wired", () => {
+  assert.ok(stackSource.includes("domainNames: domainRouting.domainNames"));
+  assert.ok(stackSource.includes("certificate: domainRouting.certificate"));
+  assert.ok(stackSource.includes("attachAliasRecords"));
+  assert.ok(stackSource.includes("ses:SendEmail"));
+  assert.ok(stackSource.includes("SES_SOURCE_EMAIL"));
+  assert.ok(stackSource.includes("ssm:GetParameter"));
+  assert.ok(stackSource.includes("cloudformation:DescribeStacks"));
+  assert.ok(stackSource.includes("DistributionDomainName"));
+  assert.ok(domainSource.includes("CertificateValidation.fromDns"));
+  assert.ok(domainSource.includes("CloudFrontTarget"));
+  assert.ok(domainSource.includes("AaaaRecord"));
+  assert.ok(binSource.includes("ACM_CERTIFICATE_ARN"));
+  assert.ok(binSource.includes("HOSTED_ZONE_ID"));
 });

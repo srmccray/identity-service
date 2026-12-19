@@ -13,6 +13,18 @@ new IdentityServiceStack(app, "IdentityServiceStack", {
   ],
   ssmParameterPrefix: "/identity-service/prod/",
   alertEmail: app.node.tryGetContext("alertEmail"),
+  certificateArn:
+    app.node.tryGetContext("certificateArn") ||
+    process.env.ACM_CERTIFICATE_ARN ||
+    undefined,
+  hostedZoneId:
+    app.node.tryGetContext("hostedZoneId") ||
+    process.env.HOSTED_ZONE_ID ||
+    undefined,
+  sesSourceEmail:
+    app.node.tryGetContext("sesSourceEmail") ||
+    process.env.SES_SOURCE_EMAIL ||
+    undefined,
   env: {
     account: process.env.CDK_DEFAULT_ACCOUNT,
     region: "us-east-1",
