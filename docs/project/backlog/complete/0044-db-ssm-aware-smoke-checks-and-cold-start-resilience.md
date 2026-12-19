@@ -1,7 +1,7 @@
 ---
 id: '0044'
 title: DB and SSM-Aware Smoke Checks and Cold-Start Resilience
-status: Refined
+status: Complete
 dependencies:
 - TASK-0024
 - TASK-0034

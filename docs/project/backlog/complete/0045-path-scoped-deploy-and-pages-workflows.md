@@ -1,7 +1,7 @@
 ---
 id: '0045'
 title: Path-Scoped Deploy and GitHub Pages Workflows
-status: Refined
+status: Complete
 dependencies:
 - TASK-0035
 governing_adrs:
