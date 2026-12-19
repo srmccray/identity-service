@@ -22,11 +22,29 @@ def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> No
     deploy_yml = (repo_root / ".github" / "workflows" / "deploy.yml").read_text(
         encoding="utf-8"
     )
+    assert "pull_request:" in deploy_yml
+    assert "uv lock --check" in deploy_yml
     assert "uv run pytest" in deploy_yml
     assert "node --test portal/tests/portal.test.mjs infra/tests/stack.test.mjs" in deploy_yml
     assert "public.ecr.aws/lambda/python:3.13" in deploy_yml
+    assert "alembic upgrade head" in deploy_yml
+    assert "scripts/package_lambda.sh" in deploy_yml
+    assert "no-emit-workspace" in deploy_yml
     assert "aws s3 sync portal/" in deploy_yml
     assert "AWS_DEPLOY_ROLE_ARN" in deploy_yml
+    assert "ENABLE_CDK_DEPLOY" in deploy_yml
+
+    pkg_sh = (repo_root / "scripts" / "package_lambda.sh").read_text(encoding="utf-8")
+    assert "--no-deps" in pkg_sh
+    assert "packages/identity-client" in pkg_sh
+
+    check_res = subprocess.run(
+        ["bash", str(repo_root / "scripts" / "package_lambda.sh"), "--check"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "OK:" in check_res.stdout
 
     stack_ts = (repo_root / "infra" / "lib" / "identity-service-stack.ts").read_text(
         encoding="utf-8"
