@@ -15,7 +15,7 @@ scenarios:
 # US-0008 — Workspace and Application RBAC Roles and Deterministic Permission Evaluation
 
 ## Governing PRD
-- [`PRD-0002: Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials`](../../product/accepted/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
+- [`PRD-0002: Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials`](../../product/shipped/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
 
 ## User Story
 

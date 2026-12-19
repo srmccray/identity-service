@@ -33,5 +33,5 @@ governing_story: "US-0009"
 - `GET /v1/workspaces/{workspace_id}/federation/oidc/{provider_id}/callback` — validates `state`, `nonce`, upstream JWKS `id_token`, and exact `allowed_domains` anti-spoofing match.
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0002](../../project/product/accepted/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
+- **Governing PRD**: [PRD-0002](../../project/product/shipped/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
 - **User Story**: [US-0009](../../project/user_stories/accepted/us-0009-passkeys-totp-mfa-m2m-keys-and-oidc-federation.md)

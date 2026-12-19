@@ -1,7 +1,7 @@
 ---
 id: '0032'
 title: Workspace Upstream Enterprise OIDC Federation
-status: Refined
+status: Complete
 dependencies:
 - TASK-0011
 - TASK-0014

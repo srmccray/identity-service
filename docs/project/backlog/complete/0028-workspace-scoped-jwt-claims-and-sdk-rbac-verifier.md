@@ -1,7 +1,7 @@
 ---
 id: '0028'
 title: Workspace-Scoped JWT Claims and SDK Offline RBAC Verifier
-status: Refined
+status: Complete
 dependencies:
 - TASK-0012
 governing_adrs:

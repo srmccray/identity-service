@@ -26,5 +26,5 @@ Users remain frictionless global principals with zero forced organizations. Crea
 | `POST` | `/v1/workspaces/invitations/accept` | Accept valid unexpired invite once (`400` on replay/mismatch). |
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0002](../../project/product/accepted/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
+- **Governing PRD**: [PRD-0002](../../project/product/shipped/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
 - **User Story**: [US-0007](../../project/user_stories/accepted/us-0007-optional-shared-workspaces-and-invitations.md)

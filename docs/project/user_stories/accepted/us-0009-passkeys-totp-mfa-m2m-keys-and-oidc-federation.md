@@ -16,7 +16,7 @@ scenarios:
 # US-0009 — WebAuthn Passkeys, TOTP MFA Step-Up, Scoped M2M API Keys, and Upstream OIDC Federation
 
 ## Governing PRD
-- [`PRD-0002: Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials`](../../product/accepted/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
+- [`PRD-0002: Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials`](../../product/shipped/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
 
 ## User Story
 

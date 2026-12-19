@@ -1,7 +1,7 @@
 ---
 id: '0012'
 title: Workspace and Application RBAC Roles and Deterministic Policy Evaluation
-status: Refined
+status: Complete
 dependencies:
 - TASK-0011
 governing_adrs:

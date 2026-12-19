@@ -1,7 +1,7 @@
 ---
 id: '0011'
 title: Optional Shared Workspaces, Memberships, and Isolation
-status: Refined
+status: Complete
 dependencies:
 - TASK-0003
 - TASK-0006

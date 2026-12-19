@@ -16,7 +16,7 @@ scenarios:
 # US-0007 — Optional Shared Workspaces, Group Invitations, and Membership Isolation
 
 ## Governing PRD
-- [`PRD-0002: Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials`](../../product/accepted/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
+- [`PRD-0002: Collaborative Workspaces, Scoped RBAC, WebAuthn Passkeys/MFA & M2M Credentials`](../../product/shipped/prd-0002-workspaces-rbac-passkeys-mfa-and-m2m.md)
 
 ## User Story
 
