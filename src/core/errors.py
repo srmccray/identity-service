@@ -79,6 +79,14 @@ class ValidationDomainError(AppError):
     title = "Validation Error"
 
 
+class BadRequestError(AppError):
+    """Raised when an HTTP or OAuth2/OIDC request violates protocol rules."""
+
+    status_code = 400
+    error_type = "urn:identity-service:error:bad-request"
+    title = "Bad Request"
+
+
 def _extract_request_id(request: Request) -> str:
     state_id = getattr(request.state, "request_id", "")
     if isinstance(state_id, str) and state_id:

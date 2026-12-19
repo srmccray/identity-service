@@ -7,14 +7,20 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import AbstractAsyncContextManager, AsyncExitStack, asynccontextmanager
 
 import httpx
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from audit.router import create_audit_router
 from audit.service import AuditOutboxService
+from authn.cookies import PORTAL_SESSION_COOKIE, verify_csrf_double_submit
 from authn.keyring import Ed25519Keyring
+from authn.oidc_service import OidcService
+from authn.router_auth import create_auth_router
+from authn.router_oidc import create_oidc_router
 from authn.router_well_known import create_well_known_router
+from authn.session_service import SessionService
 from core.admin import require_admin_api_key
 from core.config import Settings
 from core.database import check_db_ready, create_engine_and_sessionmaker, get_db_session
@@ -41,45 +47,61 @@ def _get_issuer(request: Request) -> str:
     return str(request.app.state.keyring.issuer)
 
 
-async def _get_current_user_id(request: Request) -> str:
+_UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+
+
+async def _get_current_user_id(
+    request: Request,
+    session: AsyncSession = Depends(get_db_session),
+) -> str:
     auth_header = request.headers.get("authorization", "")
     scheme, _, token = auth_header.partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():
-        raise UnauthorizedError("Missing or invalid Bearer token.")
-    raw_token = token.strip()
-
-    verifier = getattr(request.app.state, "bearer_verifier", None)
-    if verifier is not None:
-        try:
-            subject = verifier(raw_token)
-            if inspect.isawaitable(subject):
-                subject = await subject
-        except UnauthorizedError:
-            raise
-        except Exception as exc:
-            raise UnauthorizedError("Invalid or expired Bearer token.") from exc
-        if not isinstance(subject, str) or not subject:
-            raise UnauthorizedError("Invalid or expired Bearer token.")
-        return subject
-
-    keyring = getattr(request.app.state, "keyring", None)
-    verify_fn = (
-        getattr(keyring, "verify_token", None)
-        or getattr(keyring, "verify_access_token", None)
-        if keyring is not None
-        else None
-    )
-    if verify_fn is not None:
-        try:
-            claims = verify_fn(raw_token)
-            subject = claims.get("sub") if isinstance(claims, dict) else getattr(claims, "sub", None)
-        except Exception as exc:
-            raise UnauthorizedError("Invalid or expired Bearer token.") from exc
-        if isinstance(subject, str) and subject:
+    if scheme.lower() == "bearer" and token.strip():
+        raw_token = token.strip()
+        verifier = getattr(request.app.state, "bearer_verifier", None)
+        if verifier is not None:
+            try:
+                subject = verifier(raw_token)
+                if inspect.isawaitable(subject):
+                    subject = await subject
+            except UnauthorizedError:
+                raise
+            except Exception as exc:
+                raise UnauthorizedError("Invalid or expired Bearer token.") from exc
+            if not isinstance(subject, str) or not subject:
+                raise UnauthorizedError("Invalid or expired Bearer token.")
             return subject
-        raise UnauthorizedError("Invalid or expired Bearer token.")
 
-    raise UnauthorizedError("Bearer token verification is not configured.")
+        keyring = getattr(request.app.state, "keyring", None)
+        verify_fn = (
+            getattr(keyring, "verify_token", None)
+            or getattr(keyring, "verify_access_token", None)
+            if keyring is not None
+            else None
+        )
+        if verify_fn is not None:
+            try:
+                claims = verify_fn(raw_token)
+                subject = claims.get("sub") if isinstance(claims, dict) else getattr(claims, "sub", None)
+            except Exception as exc:
+                raise UnauthorizedError("Invalid or expired Bearer token.") from exc
+            if isinstance(subject, str) and subject:
+                return subject
+            raise UnauthorizedError("Invalid or expired Bearer token.")
+        raise UnauthorizedError("Bearer token verification is not configured.")
+
+    raw_cookie = request.cookies.get(PORTAL_SESSION_COOKIE)
+    session_svc: SessionService | None = getattr(request.app.state, "session_service", None)
+    if raw_cookie and session_svc is not None:
+        portal_session = await session_svc.resolve_portal_session(session, raw_cookie)
+        if portal_session is None:
+            raise UnauthorizedError("Invalid or expired portal session.")
+        if request.method in _UNSAFE_METHODS:
+            verify_csrf_double_submit(request)
+        request.state.portal_session_id = portal_session.id
+        return portal_session.user_id
+
+    raise UnauthorizedError("Missing authentication credentials.")
 
 
 def create_app(
@@ -126,6 +148,15 @@ def create_app(
     application.state.audit_service = AuditOutboxService()
     application.state.identity_service = IdentityService(
         audit_service=application.state.audit_service
+    )
+    application.state.session_service = SessionService(
+        audit_service=application.state.audit_service
+    )
+    application.state.oidc_service = OidcService(
+        keyring=resolved_keyring,
+        session_service=application.state.session_service,
+        identity_service=application.state.identity_service,
+        audit_service=application.state.audit_service,
     )
     application.state.webhook_http_transport = webhook_http_transport
     application.state.bearer_verifier = bearer_verifier
@@ -183,6 +214,16 @@ def create_app(
     )
     application.include_router(
         create_identity_router(
+            get_db_session,
+            require_admin_api_key,
+            _get_current_user_id,
+        )
+    )
+    application.include_router(
+        create_auth_router(get_db_session, _get_current_user_id)
+    )
+    application.include_router(
+        create_oidc_router(
             get_db_session,
             require_admin_api_key,
             _get_current_user_id,
