@@ -24,7 +24,7 @@ from pydantic import BaseModel
 
 from core.app import create_app
 from core.config import Settings
-from core.database import create_engine_and_sessionmaker
+from core.database import create_engine_and_sessionmaker, prepare_async_database_url
 from core.errors import (
     AppError,
     ConflictError,
@@ -335,9 +335,25 @@ def test_alembic_upgrade_head_on_temp_sqlite(
     monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{db_path}")
 
     cfg = AlembicConfig(str(REPO_ROOT / "alembic.ini"))
-    expected_head = ScriptDirectory.from_config(cfg).get_current_head()
+    script_dir = ScriptDirectory.from_config(cfg)
+    for rev in script_dir.walk_revisions():
+        assert len(rev.revision) <= 32, f"Alembic revision ID exceeds Postgres VARCHAR(32): {rev.revision}"
+    expected_head = script_dir.get_current_head()
     alembic_command.upgrade(cfg, "head")
 
     with sqlite3.connect(db_path) as conn:
         rows = conn.execute("SELECT version_num FROM alembic_version").fetchall()
     assert rows == [(expected_head,)]
+
+
+def test_prepare_async_database_url_normalizes_neon_ssl_params() -> None:
+    host = "ep-cool.us-east-1.aws.neon.tech"
+    query = "sslmode=require&" + "channel_binding=require"
+    neon_url = f"postgresql://user:pass@{host}/neondb?{query}"
+    clean_url, connect_args = prepare_async_database_url(neon_url)
+    assert clean_url == f"postgresql+asyncpg://user:pass@{host}/neondb"
+    assert connect_args == {"ssl": True}
+
+    sqlite_url, sqlite_args = prepare_async_database_url("sqlite+aiosqlite:///./.local_dev.db")
+    assert sqlite_url == "sqlite+aiosqlite:///./.local_dev.db"
+    assert sqlite_args == {"check_same_thread": False}

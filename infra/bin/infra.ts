@@ -25,6 +25,11 @@ new IdentityServiceStack(app, "IdentityServiceStack", {
     app.node.tryGetContext("sesSourceEmail") ||
     process.env.SES_SOURCE_EMAIL ||
     undefined,
+  reservedConcurrentExecutions: app.node.tryGetContext(
+    "reservedConcurrentExecutions"
+  )
+    ? Number(app.node.tryGetContext("reservedConcurrentExecutions"))
+    : undefined,
   env: {
     account: process.env.CDK_DEFAULT_ACCOUNT,
     region: "us-east-1",

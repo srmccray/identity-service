@@ -75,7 +75,7 @@ jobs:
           SES_SOURCE_EMAIL: ${{ vars.SES_SOURCE_EMAIL }}
         run: |
           cd infra
-          npm install
+          npm install --no-package-lock
           npx cdk deploy --require-approval never
       - name: Resolve CloudFormation stack outputs
         id: stack

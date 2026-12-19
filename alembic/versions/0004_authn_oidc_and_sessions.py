@@ -1,7 +1,7 @@
 """Add OIDC clients, authorization codes, refresh families/tokens, portal sessions, and external OAuth states.
 
 Revision ID: 0004_authn_oidc_and_sessions
-Revises: 0003_identity_users_and_identities
+Revises: 0003_identity_users
 Create Date: 2026-12-18 01:00:00.000000
 
 """
@@ -15,7 +15,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "0004_authn_oidc_and_sessions"
-down_revision: str | Sequence[str] | None = "0003_identity_users_and_identities"
+down_revision: str | Sequence[str] | None = "0003_identity_users"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
