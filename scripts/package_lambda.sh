@@ -58,8 +58,10 @@ if [[ -z "$REQ_FILE" ]]; then
   uv export --frozen --no-dev --no-editable --no-emit-workspace --no-hashes -o "$REQ_FILE"
 fi
 
-rm -rf "$PKG_DIR"
 mkdir -p "$PKG_DIR"
+shopt -s dotglob nullglob
+rm -rf "${PKG_DIR:?}"/*
+shopt -u dotglob nullglob
 
 pip install --no-cache-dir -r "$REQ_FILE" -t "$PKG_DIR"
 pip install --no-cache-dir --no-deps \
