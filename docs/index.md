@@ -11,6 +11,20 @@ This documentation follows the 4-quadrant **Diataxis framework**:
 
 ---
 
+## Start Here by Use Case
+
+| Goal / Consumer | Guide |
+|---|---|
+| **Connect a Web / FastAPI App (or non-Python service)** | [End-to-End Integration Guide](how-to/sdk/integration-guide.md) |
+| **Authenticate M2M Workers, Cron Jobs & Scripts** | [M2M & Automation Guide](how-to/authn/m2m-and-automation.md) |
+| **Browse All HTTP Endpoints, Headers, Claims & Errors** | [Complete HTTP API Reference](reference/api-endpoints.md) · [`openapi.json`](openapi.json) |
+| **Admin Console, Audit Search & Webhook DLQ Replay** | [Admin & DLQ Runbook](how-to/audit/index.md) |
+| **Deploy, Roll Back & Operate AWS Infrastructure** | [AWS CDK & Go-Live Runbook](how-to/infra/index.md) |
+| **Review & Refresh Pinned Dependencies (`ADR-0020`)** | [Periodic Dependency Review Runbook](how-to/infra/dependency-review.md) |
+| **Run Locally & Contribute** | [Getting Started Tutorial](tutorials/01-getting-started.md) |
+
+---
+
 ## Interactive 2D Graph Visualizer
 
 Explore our living project dependency graph in real time:
