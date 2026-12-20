@@ -23,7 +23,9 @@ from identity.domain import (
     LinkedIdentityDTO,
     PasswordHasher,
     UserProfileDTO,
+    ensure_utc_datetime,
     normalize_email,
+    validate_password_policy,
 )
 from identity.models import UserModel  # noqa: F401
 from identity.service import IdentityService
@@ -265,3 +267,59 @@ def test_email_case_whitespace_variants_collide_on_register(
             await engine.dispose()
 
     asyncio.run(_run())
+
+
+def test_ensure_utc_datetime_and_password_policy_boundaries() -> None:
+    from datetime import timedelta
+
+    naive = datetime(2026, 1, 2, 3, 4, 5)
+    norm_naive = ensure_utc_datetime(naive)
+    assert norm_naive.tzinfo == timezone.utc
+    assert norm_naive.hour == 3
+
+    plus_two = timezone(timedelta(hours=2))
+    aware = datetime(2026, 1, 2, 5, 4, 5, tzinfo=plus_two)
+    norm_aware = ensure_utc_datetime(aware)
+    assert norm_aware.tzinfo == timezone.utc
+    assert norm_aware.hour == 3
+
+    assert normalize_email("USER@Example.COM") == "user@example.com"
+    with pytest.raises(ValueError, match="string"):
+        normalize_email(123)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="empty"):
+        normalize_email("   ")
+
+    with pytest.raises(ValueError, match="string"):
+        validate_password_policy(None)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match=str(MIN_PASSWORD_LENGTH)):
+        validate_password_policy("a" * (MIN_PASSWORD_LENGTH - 1))
+    with pytest.raises(ValueError, match=str(MAX_PASSWORD_LENGTH)):
+        validate_password_policy("a" * (MAX_PASSWORD_LENGTH + 1))
+    assert len(validate_password_policy("a" * MIN_PASSWORD_LENGTH)) == MIN_PASSWORD_LENGTH
+    assert len(validate_password_policy("a" * MAX_PASSWORD_LENGTH)) == MAX_PASSWORD_LENGTH
+
+    assert _FAST_HASHER.verify_and_check_upgrade("", "$argon2id$x") == (False, None)
+    assert _FAST_HASHER.verify_and_check_upgrade("validpassword123", "") == (False, None)
+    assert _FAST_HASHER.verify_and_check_upgrade("validpassword123", "unknown-hash") == (False, None)
+    assert _FAST_HASHER.verify_and_check_upgrade("validpassword123", "$2b$04$invalid") == (False, None)
+    assert _FAST_HASHER.verify_and_check_upgrade(123, "$argon2id$x") == (False, None)  # type: ignore[arg-type]
+    assert _FAST_HASHER.verify_and_check_upgrade("validpassword123", None) == (False, None)  # type: ignore[arg-type]
+
+    default_hasher = PasswordHasher()
+    assert default_hasher._argon2 is not None
+    # Verify exact boundary password upgrades cleanly from bcrypt (MIN) and argon2 (MAX)
+    min_pw = "p" * MIN_PASSWORD_LENGTH
+    legacy_min = bcrypt.hashpw(min_pw.encode("utf-8"), bcrypt.gensalt(rounds=4)).decode("utf-8")
+    ok, upgraded = _FAST_HASHER.verify_and_check_upgrade(min_pw, legacy_min)
+    assert ok is True and upgraded is not None and upgraded.startswith("$argon2id$")
+
+    max_pw = "p" * MAX_PASSWORD_LENGTH
+    old_argon = PasswordHasher(argon2_hasher=argon2.PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1))
+    new_argon = PasswordHasher(argon2_hasher=argon2.PasswordHasher(time_cost=2, memory_cost=2048, parallelism=1))
+    ok2, upgraded2 = new_argon.verify_and_check_upgrade(max_pw, old_argon.hash_password(max_pw))
+    assert ok2 is True and upgraded2 is not None and upgraded2.startswith("$argon2id$")
+
+    short_pw = "short"
+    legacy_short = bcrypt.hashpw(short_pw.encode("utf-8"), bcrypt.gensalt(rounds=4)).decode("utf-8")
+    ok3, upgraded3 = _FAST_HASHER.verify_and_check_upgrade(short_pw, legacy_short)
+    assert ok3 is True and upgraded3 is not None and upgraded3.startswith("$argon2id$")

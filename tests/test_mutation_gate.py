@@ -48,3 +48,24 @@ def test_property_mutation_score_bounds_and_threshold(
         killed=killed, survived=survived, timeout=timeout, min_score=80.0
     )
     assert report.passed is (score >= 80.0)
+
+
+def test_require_mutants_fails_on_empty_results(tmp_path: Path) -> None:
+    empty_file = tmp_path / "mutmut-results.txt"
+    empty_file.write_text("", encoding="utf-8")
+    assert check_mutation_score.main(["--results-file", str(empty_file), "--min-score", "80"]) == 0
+    assert (
+        check_mutation_score.main(
+            ["--results-file", str(empty_file), "--min-score", "80", "--require-mutants"]
+        )
+        == 1
+    )
+
+    populated_file = tmp_path / "mutmut-results-ok.txt"
+    populated_file.write_text("src.audit.domain.x__mutmut_1: killed\n", encoding="utf-8")
+    assert (
+        check_mutation_score.main(
+            ["--results-file", str(populated_file), "--min-score", "80", "--require-mutants"]
+        )
+        == 0
+    )

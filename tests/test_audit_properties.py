@@ -213,3 +213,43 @@ def test_signed_webhook_headers_verify_with_sdk(
     assert verified.event_id == event_id
     assert verified.event_type == event_type
     assert verified.data == data
+
+
+def test_audit_empty_chain_checked_counts_and_reasons() -> None:
+    import pytest
+
+    empty_res = verify_hash_chain([])
+    assert empty_res.valid is True
+    assert empty_res.checked_count == 0
+
+    now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    base_chain = _build_chain([("evt.one", "a", "s", {"b": 2, "a": 1}, now), ("evt.two", "a", "s", {}, now)])
+    assert verify_hash_chain(base_chain).valid is True
+
+    # Sequence mismatch reports exact checked_count and reason
+    bad_seq = [base_chain[0], replace(base_chain[1], seq=9)]
+    r_seq = verify_hash_chain(bad_seq)
+    assert r_seq.valid is False and r_seq.checked_count == 2 and r_seq.reason is not None and "Sequence" in r_seq.reason
+
+    # Prev hash mismatch reports exact checked_count and reason
+    bad_prev = [base_chain[0], replace(base_chain[1], prev_hash="0" * 64)]
+    r_prev = verify_hash_chain(bad_prev)
+    assert r_prev.valid is False and r_prev.checked_count == 2 and r_prev.reason is not None and "Previous" in r_prev.reason
+
+    # Digest mismatch reports exact checked_count and reason
+    bad_digest = [base_chain[0], replace(base_chain[1], event_hash="f" * 64)]
+    r_dig = verify_hash_chain(bad_digest)
+    assert r_dig.valid is False and r_dig.checked_count == 2 and r_dig.reason is not None and "digest" in r_dig.reason
+
+    # Key order independence proves sort_keys=True
+    h1 = compute_event_hash(prev_hash=GENESIS_HASH, seq=1, event_type="e", actor_id=None, subject_id=None, metadata={"b": 1, "a": 2}, occurred_at=now)
+    h2 = compute_event_hash(prev_hash=GENESIS_HASH, seq=1, event_type="e", actor_id=None, subject_id=None, metadata={"a": 2, "b": 1}, occurred_at=now)
+    assert h1 == h2
+
+    # Webhook empty secret / default timestamp
+    with pytest.raises(ValueError, match="secret"):
+        build_signed_webhook_headers("", b"{}")
+    with pytest.raises(ValueError, match="secret"):
+        build_signed_webhook_headers(None, b"{}")  # type: ignore[arg-type]
+    live_headers = build_signed_webhook_headers("unit-key", b"{}")
+    assert live_headers["X-Identity-Signature"].startswith("t=")

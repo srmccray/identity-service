@@ -87,3 +87,11 @@ def test_generated_invitation_tokens_hash_deterministically(_n: int) -> None:
     assert raw.startswith("wsinv_")
     assert hash_invitation_token(raw) == digest
     assert digest != raw
+
+
+def test_membership_check_returns_role_and_denies_unknown_member() -> None:
+    members = {"u_owner": "owner", "u_editor": "editor"}
+    assert ensure_workspace_member(members, "u_editor") == "editor"
+    assert can_remove_member(members, "u_missing") is False
+    with pytest.raises(ForbiddenError, match="member"):
+        ensure_workspace_member(members, "u_outsider")

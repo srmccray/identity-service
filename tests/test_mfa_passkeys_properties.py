@@ -57,3 +57,27 @@ def test_sign_count_rejects_non_monotonic_regressions(stored: int, incoming: int
 @given(raw=st.binary(min_size=0, max_size=128))
 def test_b64url_round_trip(raw: bytes) -> None:
     assert b64url_decode(b64url_encode(raw)) == raw
+
+
+def test_totp_edge_cases_and_rfc_6238_vector() -> None:
+    secret = generate_totp_secret()
+    assert len(secret) == 32
+    assert "=" not in secret
+
+    # RFC 6238 SHA-1 test vector (secret="12345678901234567890", T=59 -> step=1 -> 287082)
+    rfc_b32 = "gezdgn bvgy3tqojq gezdgnbvgy3tqojq"
+    assert compute_totp_code(rfc_b32, 1) == "287082"
+    assert verify_totp_code(secret_b32=rfc_b32, code="287082", now_timestamp=59.0) == 1
+    assert verify_totp_code(secret_b32=rfc_b32, code="12345", now_timestamp=59.0) is None
+    assert verify_totp_code(secret_b32=rfc_b32, code="abcdef", now_timestamp=59.0) is None
+    assert verify_totp_code(secret_b32=rfc_b32, code="287082", now_timestamp=30.0, last_used_step=0) == 1
+    # Step 0 must be accepted (candidate_step < 0, not <= 0)
+    code_zero = compute_totp_code(rfc_b32, 0)
+    assert verify_totp_code(secret_b32=rfc_b32, code=code_zero, now_timestamp=0.0) == 0
+    # Negative candidate skipped cleanly without breaking before step 0
+    assert verify_totp_code(secret_b32=rfc_b32, code=code_zero, now_timestamp=5.0, skew_windows=2) == 0
+    # Default now_timestamp path matches current live step
+    import time
+
+    live_code = compute_totp_code(secret, int(time.time() // 30))
+    assert verify_totp_code(secret_b32=secret, code=live_code) is not None

@@ -5,7 +5,7 @@ from __future__ import annotations
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from authz.domain import evaluate_permission, resolve_effective_permissions
+from authz.domain import evaluate_permission, permission_matches, resolve_effective_permissions
 
 _PERM_STRAT = st.from_regex(r"[a-z]{2,6}:[a-z]{2,6}", fullmatch=True)
 
@@ -43,3 +43,20 @@ def test_rbac_default_deny_and_monotonic_union(
 def test_owner_wildcard_grants_every_valid_permission(probe: str) -> None:
     owner_perms = resolve_effective_permissions(["owner"], {})
     assert evaluate_permission(owner_perms, probe) is True
+
+
+def test_permission_wildcards_and_malformed_inputs() -> None:
+    assert permission_matches("movies:*", "movies:write") is True
+    assert permission_matches("movies:*", "users:write") is False
+    assert permission_matches("movies:read", "movies:write") is False
+    assert permission_matches("*:read", "movies:read") is True
+    assert permission_matches("*:read", "movies:write") is False
+    assert permission_matches("movies:read", "invalid") is False
+    assert permission_matches("invalid", "movies:read") is False
+    assert permission_matches("a:b:c", "a:b:c") is True
+    assert permission_matches("a:b:c", "a:b:d") is False
+    assert permission_matches("a:*", "a:b:c") is True
+    assert permission_matches("*:b:c", "a:b:c") is True
+    assert evaluate_permission(resolve_effective_permissions(["custom"], {"custom": [" Movies:Read "]}), "movies:read") is True
+    assert evaluate_permission(frozenset({"*:*"}), "") is False
+    assert evaluate_permission(frozenset({"*:*"}), "   ") is False

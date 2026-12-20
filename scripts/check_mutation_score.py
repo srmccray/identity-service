@@ -84,6 +84,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Enforce minimum mutmut mutation kill score.")
     parser.add_argument("--results-file", type=Path, default=None)
     parser.add_argument("--min-score", type=float, default=80.0)
+    parser.add_argument("--require-mutants", action="store_true")
     parser.add_argument("--json", dest="as_json", action="store_true")
     args = parser.parse_args(argv)
 
@@ -100,6 +101,15 @@ def main(argv: list[str] | None = None) -> int:
         suspicious=suspicious,
         min_score=args.min_score,
     )
+    if args.require_mutants and report.total_scored == 0:
+        if args.as_json:
+            payload = asdict(report)
+            payload["passed"] = False
+            payload["error"] = "No scored mutants found in mutmut results output."
+            sys.stdout.write(json.dumps(payload, indent=2) + "\n")
+        else:
+            sys.stderr.write("FAIL: no scored mutants found in mutmut results output.\n")
+        return 1
     if args.as_json:
         sys.stdout.write(json.dumps(asdict(report), indent=2) + "\n")
     else:

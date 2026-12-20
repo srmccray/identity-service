@@ -77,3 +77,24 @@ no_implicit_optional = true
 check_untyped_defs = true
 explicit_package_bases = true
 mypy_path = ["src", "packages/identity-client/src"]
+
+[tool.mutmut]
+source_paths = ["src"]
+only_mutate = [
+    "src/audit/domain.py",
+    "src/identity/domain.py",
+    "src/authz/domain.py",
+    "src/tenants/domain.py",
+    "src/authn/pkce.py",
+    "src/authn/totp.py",
+]
+also_copy = ["packages"]
+disable_mutation_types = ["string.lower", "string.upper", "string.wrap"]
+pytest_add_cli_args_test_selection = [
+    "tests/test_audit_properties.py",
+    "tests/test_identity_properties.py",
+    "tests/test_authz_properties.py",
+    "tests/test_tenants_properties.py",
+    "tests/test_oidc_properties.py",
+    "tests/test_mfa_passkeys_properties.py",
+]
