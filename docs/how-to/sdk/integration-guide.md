@@ -87,9 +87,9 @@ curl -sS -X POST https://auth.stephenmccray.com/oauth/token \
 
 ## 3. Stateless Offline `EdDSA` (`Ed25519`) JWT Verification
 
-### Option A — Python / FastAPI (`identity-client` `0.2.0`)
+### Option A — Python / FastAPI (`identity-client` `0.3.0`)
 
-Build the wheel (`uv build --package identity-client`) or install via UV workspace, then wire `create_principal_dependency`:
+Build the wheel (`uv build --package identity-client`) or install via UV workspace, then wire `create_principal_dependency` (or use `identity_client.testing.LocalIssuer` for offline tests—see [Test a New System Locally](test-new-system-locally.md)):
 
 ```python
 from fastapi import Depends, FastAPI

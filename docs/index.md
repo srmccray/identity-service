@@ -15,9 +15,12 @@ This documentation follows the 4-quadrant **Diataxis framework**:
 
 | Goal / Consumer | Guide |
 |---|---|
+| **Boot the Local Sandbox in 5 Minutes (`scripts/dev.py up`)** | [Local Sandbox in 5 Minutes](tutorials/02-local-sandbox-in-5-minutes.md) |
+| **Prototype & Test a New Downstream App Locally (`identity_client.testing`)** | [Test a New System Locally](how-to/sdk/test-new-system-locally.md) |
 | **Connect a Web / FastAPI App (or non-Python service)** | [End-to-End Integration Guide](how-to/sdk/integration-guide.md) |
 | **Authenticate M2M Workers, Cron Jobs & Scripts** | [M2M & Automation Guide](how-to/authn/m2m-and-automation.md) |
 | **Browse All HTTP Endpoints, Headers, Claims & Errors** | [Complete HTTP API Reference](reference/api-endpoints.md) · [`openapi.json`](openapi.json) |
+| **Inspect Environment Tiers & Production Promotion** | [Environment Tiers & Promotion](explanation/environment-tiers-and-promotion.md) |
 | **Admin Console, Audit Search & Webhook DLQ Replay** | [Admin & DLQ Runbook](how-to/audit/index.md) |
 | **Deploy, Roll Back & Operate AWS Infrastructure** | [AWS CDK & Go-Live Runbook](how-to/infra/index.md) |
 | **Review & Refresh Pinned Dependencies (`ADR-0020`)** | [Periodic Dependency Review Runbook](how-to/infra/dependency-review.md) |
@@ -34,6 +37,13 @@ Explore our living project dependency graph in real time:
 ---
 
 ## Bounded Contexts
+
+### Local Developer Sandbox & Testing Kit (`devkit`)
+- [Local Sandbox Tutorial](tutorials/02-local-sandbox-in-5-minutes.md)
+- [How-To: Test a New System Locally](how-to/sdk/test-new-system-locally.md)
+- [Reference](reference/devkit/index.md)
+- [Explanation: Environment Tiers & Promotion](explanation/environment-tiers-and-promotion.md)
+
 
 ### AWS CDK Serverless Infrastructure (`infra`)
 - [Tutorials](tutorials/infra/index.md)

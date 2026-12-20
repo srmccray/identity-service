@@ -18,5 +18,5 @@ Understand the core domain boundaries, ubiquitous language, and DDD layering for
 👉 **[Explore Authentication, Sessions & Federation in Interactive 2D Visualizer](../../visualizer/?focus=authn#tab=canvas&focus=authn)**
 
 ## Specifications & Lineage
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
+- **Governing PRD**: [PRD Catalog](../../project/product/REGISTRY.md)
 - **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)

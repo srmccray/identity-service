@@ -18,5 +18,5 @@ Understand the core domain boundaries, ubiquitous language, and DDD layering for
 👉 **[Explore Authorization & RBAC Policies in Interactive 2D Visualizer](../../visualizer/?focus=authz#tab=canvas&focus=authz)**
 
 ## Specifications & Lineage
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
+- **Governing PRD**: [PRD Catalog](../../project/product/REGISTRY.md)
 - **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)

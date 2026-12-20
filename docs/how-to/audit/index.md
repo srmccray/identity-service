@@ -42,6 +42,8 @@ curl -X POST -H "X-Admin-Key: $ADMIN_KEY" \
   "https://auth.stephenmccray.com/v1/admin/webhooks/dispatch"
 ```
 
+> **Local Sandbox Tip**: When running `scripts/dev.py up` (`APP_ENV=local`), outbound webhooks auto-dispatch in the background (`DEV_WEBHOOK_DISPATCH_INTERVAL_SECONDS=1.0`) to `/_dev/webhooks/echo` and can be inspected with `uv run python scripts/dev.py webhooks tail --json`.
+
 ## 4. Contain Users & Revoke Active Sessions
 
 ```bash

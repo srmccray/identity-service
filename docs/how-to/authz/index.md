@@ -18,5 +18,5 @@ Find operational recipes and workflows for configuring and maintaining Authoriza
 👉 **[Explore Authorization & RBAC Policies in Interactive 2D Visualizer](../../visualizer/?focus=authz#tab=canvas&focus=authz)**
 
 ## Specifications & Requirements
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
+- **Governing PRD**: [PRD Catalog](../../project/product/REGISTRY.md)
 - **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)

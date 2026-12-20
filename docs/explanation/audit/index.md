@@ -18,5 +18,5 @@ Understand the core domain boundaries, ubiquitous language, and DDD layering for
 👉 **[Explore Security Events & Audit Trail in Interactive 2D Visualizer](../../visualizer/?focus=audit#tab=canvas&focus=audit)**
 
 ## Specifications & Lineage
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
+- **Governing PRD**: [PRD Catalog](../../project/product/REGISTRY.md)
 - **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)

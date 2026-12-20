@@ -81,20 +81,24 @@ Even before `movie-ranking` v2 exists, the full integration kit is ready:
      --admin-key "$IDENTITY_ADMIN_API_KEY" \
      --dry-run
    ```
-2. **Build `identity-client` `0.2.0`**:
+2. **Build `identity-client` `0.3.0`**:
    ```bash
    uv build --package identity-client
    ```
-3. **Follow the standalone reference app**: inspect `examples/reference-app/app.py` (OIDC + S256 PKCE login/callback, offline `CurrentPrincipal` JWKS verification, `require_permission("movies:write")`, and signed `user.deleted` webhook verification).
-4. **Run Playwright headless Chromium E2E tests** against the Hosted Portal SPA:
+3. **Prototype & test locally** before registering in production:
+   - Offline unit tests with `LocalIssuer` and `sign_test_webhook`: see [Test a New System Locally](test-new-system-locally.md)
+   - Full local Postgres 16 sandbox (`scripts/dev.py up`): see [Local Sandbox in 5 Minutes](../../tutorials/02-local-sandbox-in-5-minutes.md)
+4. **Follow the standalone reference app**: inspect `examples/reference-app/app.py` (OIDC + S256 PKCE login/callback, offline `CurrentPrincipal` JWKS verification, `require_permission("movies:write")`, and signed `user.deleted` webhook verification).
+5. **Run Playwright headless Chromium E2E tests** against the Hosted Portal SPA:
    ```bash
    uv run playwright install chromium
    uv run pytest tests/e2e/
    ```
 
 ## Specifications & Traceability
+- **Local Prototyping & Offline Testing**: [Test a New System Locally](test-new-system-locally.md)
 - **Full Integration Walkthrough**: [End-to-End Downstream App Integration Guide](integration-guide.md)
 - **M2M Workers & Scripts**: [M2M & Automation Guide](../authn/m2m-and-automation.md)
 - **Complete API Reference**: [HTTP API, Claims & Error Reference](../../reference/api-endpoints.md)
-- **Governing PRDs**: [PRD-0001](../../project/product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md), [PRD-0005](../../project/product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md)
+- **Governing PRDs**: [PRD-0001](../../project/product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md), [PRD-0005](../../project/product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md), [PRD-0009](../../project/product/shipped/prd-0009-local-developer-experience-and-integration-sandbox.md)
 - **User Stories**: [US-0005](../../project/user_stories/accepted/us-0005-zero-db-jwks-and-webhook-verification-fastapi-sdk.md), [US-0016](../../project/user_stories/accepted/us-0016-downstream-integration-kit-client-seeding-and-playwright-e2e.md)

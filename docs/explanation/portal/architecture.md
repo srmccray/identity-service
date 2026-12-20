@@ -18,4 +18,4 @@ Explore this subsystem on the living project dependency canvas:
 
 ## Domain Boundaries & Specifications
 - **Governing Specifications**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)
-- **PRD Catalog**: [PRD Specifications](../../project/product/accepted/)
+- **PRD Catalog**: [PRD Specifications](../../project/product/REGISTRY.md)

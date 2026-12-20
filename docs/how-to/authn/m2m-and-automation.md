@@ -11,6 +11,8 @@ governing_story: "US-0009, US-0016, US-0017"
 
 Authenticate non-interactive processes—background workers, cron jobs, ETL pipelines, and internal microservices—using scoped **service accounts** and **rotatable API keys** exchanged for short-lived `EdDSA` access tokens (`amr: ["m2m"]`).
 
+> **Local Sandbox Tip**: In local development (`uv run python scripts/dev.py up`), a seeded M2M service account is created automatically (`config/dev-seed.json`) and you can mint M2M tokens directly via `uv run python scripts/dev.py token --m2m --scope metrics:read --json`.
+
 ---
 
 ## 1. Create a Service Account
