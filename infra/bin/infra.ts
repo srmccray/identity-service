@@ -20,7 +20,10 @@ new IdentityServiceStack(app, stackId, {
     ? ["https://movies.stephenmccray.com", "https://auth.stephenmccray.com"]
     : [`https://${domainName}`],
   ssmParameterPrefix,
-  alertEmail: app.node.tryGetContext("alertEmail"),
+  alertEmail:
+    app.node.tryGetContext("alertEmail") ||
+    process.env.ALERT_EMAIL ||
+    undefined,
   certificateArn:
     app.node.tryGetContext("certificateArn") ||
     process.env.ACM_CERTIFICATE_ARN ||

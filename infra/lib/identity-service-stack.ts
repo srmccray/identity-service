@@ -9,7 +9,10 @@ import * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import { Construct } from "constructs";
-import { createGitHubDeployRole } from "./deploy-role";
+import {
+  createGitHubDeployRole,
+  createGitHubPreflightRole,
+} from "./deploy-role";
 import {
   AUTH_ROUTE_THROTTLES,
   SPA_REWRITE_CODE,
@@ -203,6 +206,14 @@ export class IdentityServiceStack extends cdk.Stack {
       apiRepository: this.apiRepository,
     });
 
+    const preflightRole = createGitHubPreflightRole(this, {
+      stage,
+      account: this.account,
+      region: this.region,
+      stackName: this.stackName,
+      githubRepo: props.githubRepo,
+    });
+
     new ApiMonitoring(this, "Monitoring", {
       stage,
       apiFunction: this.apiFunction,
@@ -236,6 +247,9 @@ export class IdentityServiceStack extends cdk.Stack {
     });
     new cdk.CfnOutput(this, "DeployRoleArn", {
       value: deployRole.roleArn,
+    });
+    new cdk.CfnOutput(this, "PreflightRoleArn", {
+      value: preflightRole.roleArn,
     });
   }
 }

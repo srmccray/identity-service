@@ -108,3 +108,87 @@ export function createGitHubDeployRole(
 
   return deployRole;
 }
+
+export interface PreflightRoleProps {
+  stage?: string;
+  account: string;
+  region: string;
+  stackName: string;
+  githubRepo: string;
+}
+
+export function createGitHubPreflightRole(
+  scope: Construct,
+  props: PreflightRoleProps
+): iam.Role {
+  const oidcProviderArn = `arn:aws:iam::${props.account}:oidc-provider/token.actions.githubusercontent.com`;
+  const [githubOwner, githubRepoName] = props.githubRepo.split("/", 2);
+  const stage = (props.stage || "prod").trim().toLowerCase() || "prod";
+  const nameSuffix = stage === "prod" ? "" : `-${stage}`;
+
+  const preflightRole = new iam.Role(scope, "GitHubActionsPreflightRole", {
+    roleName: `identity-service-preflight${nameSuffix}`,
+    assumedBy: new iam.FederatedPrincipal(
+      oidcProviderArn,
+      {
+        StringEquals: {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        },
+        StringLike: {
+          "token.actions.githubusercontent.com:sub": [
+            `repo:${props.githubRepo}:*`,
+            `repo:${githubOwner}@*/${githubRepoName}@*:*`,
+          ],
+        },
+      },
+      "sts:AssumeRoleWithWebIdentity"
+    ),
+  });
+
+  preflightRole.addToPolicy(
+    new iam.PolicyStatement({
+      actions: [
+        "cloudformation:DescribeStacks",
+        "cloudformation:DescribeStackEvents",
+        "cloudformation:DescribeStackResources",
+        "cloudformation:GetTemplate",
+      ],
+      resources: [
+        `arn:aws:cloudformation:${props.region}:${props.account}:stack/${props.stackName}/*`,
+      ],
+    })
+  );
+  preflightRole.addToPolicy(
+    new iam.PolicyStatement({
+      actions: [
+        "iam:SimulatePrincipalPolicy",
+        "iam:GetRole",
+        "iam:GetRolePolicy",
+        "iam:ListRolePolicies",
+        "iam:ListAttachedRolePolicies",
+        "iam:GetPolicy",
+        "iam:GetPolicyVersion",
+      ],
+      resources: [
+        `arn:aws:iam::${props.account}:role/identity-service-deploy*`,
+        `arn:aws:iam::${props.account}:policy/*`,
+      ],
+    })
+  );
+  preflightRole.addToPolicy(
+    new iam.PolicyStatement({
+      actions: ["sts:AssumeRole"],
+      resources: [`arn:aws:iam::${props.account}:role/cdk-*-lookup-role-*`],
+    })
+  );
+  preflightRole.addToPolicy(
+    new iam.PolicyStatement({
+      actions: ["ssm:GetParameter"],
+      resources: [
+        `arn:aws:ssm:${props.region}:${props.account}:parameter/cdk-bootstrap/*`,
+      ],
+    })
+  );
+
+  return preflightRole;
+}
