@@ -1,7 +1,7 @@
 ---
 id: '0064'
 title: Milestone 4 Docs and BDD Verification Capstone
-status: Refined
+status: Complete
 dependencies:
 - TASK-0060
 - TASK-0061

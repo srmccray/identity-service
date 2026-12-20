@@ -1,8 +1,9 @@
 ---
 id: '0008'
 title: Operational Wiring Verification, Acyclic DDD Composition Root & Modularity Hygiene
-status: Accepted
+status: Shipped
 created: 2026-12-19
+shipped_date: 2026-12-19
 target_persona: Devon, Sam
 component: core
 ---

@@ -1,7 +1,7 @@
 ---
 id: '0061'
 title: CDK Read-Only AWS Preflight Role and Optional Ops Variable Wiring
-status: Refined
+status: Complete
 dependencies:
 - TASK-0046
 governing_adrs:

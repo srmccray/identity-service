@@ -1,7 +1,7 @@
 ---
 id: '0062'
 title: Extract Composition Root to Eliminate Core Bounded-Context Cycles
-status: Refined
+status: Complete
 dependencies:
 - TASK-0050
 governing_adrs:
