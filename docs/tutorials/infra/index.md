@@ -18,5 +18,5 @@ This quadrant provides step-by-step learning guides for integrating and operatin
 👉 **[Explore AWS CDK Serverless Infrastructure in Interactive 2D Visualizer](../../visualizer/?focus=infra#tab=canvas&focus=infra)**
 
 ## Specifications & Requirements
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
+- **Governing PRD**: [PRD Catalog](../../project/product/REGISTRY.md)
 - **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)

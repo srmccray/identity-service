@@ -18,5 +18,5 @@ Understand the core domain boundaries, ubiquitous language, and DDD layering for
 👉 **[Explore Tenants & Organization Memberships in Interactive 2D Visualizer](../../visualizer/?focus=tenants#tab=canvas&focus=tenants)**
 
 ## Specifications & Lineage
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
+- **Governing PRD**: [PRD Catalog](../../project/product/REGISTRY.md)
 - **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)

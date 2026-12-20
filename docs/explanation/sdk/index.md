@@ -18,5 +18,5 @@ Understand the core domain boundaries, ubiquitous language, and DDD layering for
 👉 **[Explore Python & FastAPI Resource-Server SDK in Interactive 2D Visualizer](../../visualizer/?focus=sdk#tab=canvas&focus=sdk)**
 
 ## Specifications & Lineage
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
+- **Governing PRD**: [PRD Catalog](../../project/product/REGISTRY.md)
 - **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)

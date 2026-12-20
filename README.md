@@ -46,15 +46,15 @@ Managed as a UV workspace following Domain-Driven Design (DDD) with hexagonal po
 | `src/devkit/` | Local developer sandbox, production safety guard (`app_env`), `compose.dev.yml` Postgres resolver, declarative seeder, mailbox, webhook auto-dispatch, mock IdP |
 | `packages/identity-client/` | Installable `identity-client` `0.3.0` Python/FastAPI SDK (zero-DB offline JWKS verifier, RBAC dependencies, webhook verifier, `identity_client.testing` kit) |
 | `infra/` | AWS CDK v2 TypeScript stack (`IdentityServiceStack`, optional `-c stage=staging`), CloudFront + S3 OAC, HTTP API throttling, ARM64 container Lambda + ECR (`identity-service-api`), Route 53 + ACM TLS, CloudWatch alarms |
-| `config/` | Declarative OIDC client manifests (e.g., `config/clients.movie-ranking.json`) |
-| `examples/reference-app/` | Standalone FastAPI relying-party template integrating `identity-client` `0.2.0` |
+| `config/` | Declarative OIDC client manifests and local seed fixtures (`config/clients.movie-ranking.json`, `config/dev-seed.json`) |
+| `examples/reference-app/` | Standalone FastAPI relying-party template integrating `identity-client` `0.3.0` |
 | `docs/` | Diataxis documentation (`tutorials/`, `how-to/`, `reference/`, `explanation/`) and SpecOps PMaC artifacts (`docs/project/`) |
 
 ---
 
 ## Quickstart Snippets
 
-### 1. FastAPI Resource Server (`identity-client` `0.2.0`)
+### 1. FastAPI Resource Server (`identity-client` `0.3.0`)
 
 Verify `EdDSA` JWTs offline with **zero DB queries per request** and automatic single-flight JWKS refresh on key rotation:
 
@@ -105,6 +105,19 @@ async def identity_webhook(
     return {"received": event.event_id, "type": event.event_type}
 ```
 
+### 1b. Offline Unit Testing (`identity_client.testing`)
+
+```python
+from identity_client.testing import LocalIssuer, TestPrincipal, create_test_principal_dependency
+
+issuer = LocalIssuer(issuer="http://127.0.0.1:8000", audience="movie-ranking-web")
+token = issuer.mint_token(TestPrincipal(sub="usr_alice", email="alice@local.dev", permissions=["movies:write"]))
+# Or override FastAPI's dependency directly with zero HTTP/JWKS calls:
+app.dependency_overrides[current_principal] = create_test_principal_dependency(
+    TestPrincipal(sub="usr_alice", email="alice@local.dev", permissions=["movies:write"])
+)
+```
+
 ### 2. M2M Background Worker / Script Token Exchange
 
 ```bash
@@ -117,16 +130,27 @@ Or standard OAuth2 `POST /oauth/token` with `grant_type=client_credentials`. See
 
 ### 3. Local Development
 
-Prerequisites: Python **3.13+**, [`uv`](https://docs.astral.sh/uv/), and Node.js **22+** (for Portal and CDK checks).
+Prerequisites: Python **3.13+**, [`uv`](https://docs.astral.sh/uv/), Docker (for local PostgreSQL 16; optional if passing `--db sqlite`), and Node.js **22+** (for Portal and CDK checks).
 
 ```bash
 uv sync --locked
 bash scripts/install_hooks.sh
-uv run alembic upgrade head
-uv run uvicorn composition.app:app --app-dir src --reload
+uv run python scripts/dev.py up
 ```
 
-Open `http://127.0.0.1:8000` for the Hosted Portal and `http://127.0.0.1:8000/docs` for interactive Swagger UI. See [Getting Started Tutorial](docs/tutorials/01-getting-started.md).
+`dev.py up` starts a local PostgreSQL 16 container (`compose.dev.yml` on `127.0.0.1:54329` with an isolated per-worktree database `identity_dev_<slug>`), persists an Ed25519 keyring and `.local/dev.env`, runs `alembic upgrade head`, seeds `config/dev-seed.json`, and boots Uvicorn with `APP_ENV=local` and `/_dev/*` sandbox inspection endpoints enabled. Pass `--db sqlite` if Docker is unavailable.
+
+Inner-loop helpers:
+
+```bash
+uv run python scripts/dev.py seed                        # Re-apply config/dev-seed.json idempotently
+uv run python scripts/dev.py token --user owner --workspace household --perm movies:write --json  # Mint a local EdDSA access token
+uv run python scripts/dev.py mail --latest               # Inspect captured password-reset & verification emails
+uv run python scripts/dev.py webhooks tail --json        # Inspect delivered/pending outbound webhook events
+uv run python scripts/dev.py doctor --json               # Check local sandbox readiness
+```
+
+Open `http://127.0.0.1:8000` (or the printed worktree port) for the Hosted Portal and `/docs` for interactive Swagger UI. See [Getting Started Tutorial](docs/tutorials/01-getting-started.md), [Local Sandbox in 5 Minutes](docs/tutorials/02-local-sandbox-in-5-minutes.md), and [Test a New System Locally](docs/how-to/sdk/test-new-system-locally.md).
 
 ---
 
@@ -153,18 +177,22 @@ uv run python scripts/build_docs.py --out /tmp/site --base-url /identity-service
 
 | Variable / SSM Parameter | Default | Description |
 |---|---|---|
-| `DATABASE_URL` | `sqlite+aiosqlite:///./.local_dev.db` | Runtime DB URL (`postgresql://` and `sslmode=require` normalized for `asyncpg`) |
+| `APP_ENV` | `local` (`production` in `Dockerfile` / `build_offline_app`) | Runtime environment tier; `local` enables `/_dev/*` sandbox routes and fails closed if AWS Lambda or `SSM_PARAMETER_PREFIX` is detected |
+| `DATABASE_URL` | `sqlite+aiosqlite:///./.local_dev.db` | Runtime DB URL (`dev.py up` configures `postgresql+asyncpg://...` on `127.0.0.1:54329`; `postgresql://` and `sslmode=require` normalized for `asyncpg`) |
 | `DATABASE_URL_UNPOOLED` | `""` | Direct Postgres URL preferred for `alembic upgrade head` |
-| `ISSUER` | `https://auth.stephenmccray.com` | OIDC issuer and portal base URL |
+| `ISSUER` | `https://auth.stephenmccray.com` | OIDC issuer and portal base URL (`dev.py up` sets `http://127.0.0.1:<port>`) |
 | `COOKIE_SECURE` | `false` (`true` on Lambda) | Marks session & CSRF cookies `Secure` |
 | `CORS_ORIGINS` | `["http://localhost:3000","https://movies.stephenmccray.com"]` | JSON list or comma-separated allowed browser origins |
 | `USE_NULL_POOL` | `false` (`true` on Lambda) | Uses SQLAlchemy `NullPool` for pooled serverless Postgres |
 | `ALLOW_PASSWORD_AUTH` | `true` | Set `false` to disable password signup/login/set/reset (Google-only mode) |
 | `ALLOWED_EMAILS` | `[]` | Optional comma-separated/JSON allowlist restricting permitted emails |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | `""` | Google OAuth 2.0 Web Client credentials |
-| `ED25519_SIGNING_KEYS_JSON` | Dev ephemeral | JSON keyring (`{"active_kid": "...", "keys": {"...": "<pkcs8-pem>"}}`) |
-| `ADMIN_API_KEY` | `""` | Constant-time `X-Admin-Key` secret for admin APIs and `/admin` console |
-| `SES_SOURCE_EMAIL` | `""` | Enables `SESEmailSender` for password reset links (`InMemoryEmailSender` otherwise) |
+| `GOOGLE_AUTH_URL`, `GOOGLE_TOKEN_URL`, `GOOGLE_TOKENINFO_URL` | Google production endpoints | Overridable Google OAuth/tokeninfo URLs (pointed at `/_dev/google/*` in local sandbox mode) |
+| `ED25519_SIGNING_KEYS_JSON` | Dev ephemeral | JSON keyring (`{"active_kid": "...", "keys": {"...": "<pkcs8-pem>"}}`; persisted in `.local/dev-keys.json` by `dev.py up`) |
+| `ADMIN_API_KEY` | `""` | Constant-time `X-Admin-Key` secret for admin APIs and `/admin` console (`dev-admin-key` in local sandbox) |
+| `SES_SOURCE_EMAIL` | `""` | Enables `SESEmailSender` for password reset links (`FileMailboxEmailSender` in `local`, `InMemoryEmailSender` otherwise) |
+| `DEV_MAILBOX_DIR` | `.local/mailbox` | Directory where `FileMailboxEmailSender` writes local email JSON/HTML artifacts when `APP_ENV=local` |
+| `DEV_WEBHOOK_DISPATCH_INTERVAL_SECONDS` | `1.0` | Background auto-dispatch polling interval for outbound webhooks when `APP_ENV=local` |
 | `AWS_REGION` | `us-east-1` | Region for SSM and SES clients |
 
 ---

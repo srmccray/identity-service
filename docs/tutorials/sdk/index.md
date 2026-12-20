@@ -18,5 +18,5 @@ This quadrant provides step-by-step learning guides for integrating and operatin
 👉 **[Explore Python & FastAPI Resource-Server SDK in Interactive 2D Visualizer](../../visualizer/?focus=sdk#tab=canvas&focus=sdk)**
 
 ## Specifications & Requirements
-- **Governing PRD**: [PRD Catalog](../../project/product/accepted/)
+- **Governing PRD**: [PRD Catalog](../../project/product/REGISTRY.md)
 - **User Stories**: [User Stories Catalog](../../project/user_stories/PERSONAS.md)

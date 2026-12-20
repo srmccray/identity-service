@@ -150,3 +150,7 @@ Default stage limit is `100 req/s` (`200` burst). Stricter per-route limits appl
 | `GET` | `/v1/admin/webhooks/outbox` | `X-Admin-Key` | List pending/delivered/failed outbox rows |
 | `POST` | `/v1/admin/webhooks/outbox/{outbox_id}/replay` | `X-Admin-Key` | Re-queue failed DLQ delivery preserving `event_id` |
 | `POST` | `/v1/admin/webhooks/dispatch` | `X-Admin-Key` | Trigger pending webhook deliveries |
+
+> **Webhook Lifecycle Events**: `POST /v1/users/me/password` and `PATCH /v1/admin/users/{user_id}` emit `user.updated` outbox events alongside `user.deleted` on account deletion.
+>
+> **Local Sandbox Endpoints (`/_dev/*`)**: Mounted only when `APP_ENV=local` (`404` and omitted from production `openapi.json`). See [Devkit Reference](devkit/index.md).
