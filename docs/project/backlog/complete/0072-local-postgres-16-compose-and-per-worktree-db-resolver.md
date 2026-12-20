@@ -1,7 +1,7 @@
 ---
 id: '0072'
 title: Local Postgres 16 Compose Profile and Per-Worktree Database Resolver
-status: Refined
+status: Complete
 dependencies:
 - TASK-0065
 governing_adrs:

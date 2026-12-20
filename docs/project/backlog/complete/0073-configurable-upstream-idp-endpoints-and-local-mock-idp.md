@@ -1,7 +1,7 @@
 ---
 id: '0073'
 title: Configurable Upstream IdP Endpoints and Local Mock IdP
-status: Refined
+status: Complete
 dependencies:
 - TASK-0065
 governing_adrs:

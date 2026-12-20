@@ -1,7 +1,7 @@
 ---
 id: '0067'
 title: Declarative Dev Seed with Idempotent Frontdoor Seeding
-status: Refined
+status: Complete
 dependencies:
 - TASK-0066
 governing_adrs:

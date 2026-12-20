@@ -1,8 +1,9 @@
 ---
 id: '0009'
 title: Local Developer Experience & Integration Sandbox
-status: Accepted
+status: Shipped
 created: 2026-12-20
+shipped_date: 2026-12-20
 target_persona: Theo, Nina, Atlas, Devon
 component: devkit
 ---

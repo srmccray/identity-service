@@ -70,3 +70,5 @@ Make `identity-service` fast to iterate on and safe to prototype new systems aga
 - **P0 — Safe, 100%-Local Postgres Sandbox (`US-0030`, `US-0026`)**: `app_env` profile with a structural production safety guard (`TASK-0065`), digest-pinned local PostgreSQL 16 `compose.dev.yml` + per-worktree database resolver (`TASK-0072`), and one-command `scripts/dev.py up/doctor/reset` defaulting to `--db postgres` with persistent dev keys, local issuer, and per-worktree port/DB isolation (`TASK-0066`).
 - **P1 — Seed, Tokens, Mail, Webhooks & Offline SDK Kit (`US-0027`, `US-0028`, `US-0029`)**: Declarative idempotent dev seed, `/_dev/login-as` + token minting, file-backed dev mailbox, local webhook auto-delivery, and `identity_client.testing` (`TASK-0067`–`TASK-0071`).
 - **P2 — Fidelity & Docs (`US-0026`, `US-0028`)**: Configurable upstream IdP + local mock IdP (`TASK-0073`), and Diataxis docs (including optional external `DATABASE_URL`/Neon note) + Milestone 5 BDD capstone (`TASK-0074`).
+
+- Milestone completion date: 2026-12-20 (Horizon closed for PRD-0009 — Local Developer Experience & Integration Sandbox — Complete with 100% delivery).
