@@ -72,6 +72,12 @@ async def set_user_active_status(
             subject_id=user.id,
             metadata={"email": user.email, "is_active": user.is_active},
         )
+        if hasattr(audit_service, "enqueue_webhook"):
+            await audit_service.enqueue_webhook(
+                session,
+                event_type="user.updated",
+                data={"user_id": user.id, "email": user.email, "is_active": user.is_active},
+            )
     return to_user_profile_dto(user, user.linked_identities)
 
 

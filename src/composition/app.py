@@ -31,8 +31,8 @@ from core.database import check_db_ready, create_engine_and_sessionmaker, get_db
 from core.errors import UnauthorizedError, register_exception_handlers
 from core.logging_middleware import RequestIDMiddleware
 from core.portal_mount import create_portal_router, default_portal_dir
-from devkit.wiring import configure_dev_features
-from identity.email_port import EmailSender, InMemoryEmailSender, SESEmailSender
+from devkit.wiring import configure_dev_features, resolve_dev_email_sender
+from identity.email_port import EmailSender, SESEmailSender
 from identity.external_service import ExternalIdentityService
 from identity.password_service import PasswordLifecycleService, SessionRevocationPort
 from identity.router import create_identity_router
@@ -140,7 +140,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         async with AsyncExitStack() as stack:
-            for hook in lifespan_hooks:
+            for hook in [*lifespan_hooks, *dev_hooks]:
                 await stack.enter_async_context(hook(application))
             try:
                 yield
@@ -160,7 +160,7 @@ def create_app(
 
     application.state.settings = resolved_settings
     application.state.keyring = resolved_keyring
-    configure_dev_features(application, resolved_settings)
+    dev_flags, dev_hooks = configure_dev_features(application, resolved_settings)
     application.state.engine = engine
     application.state.sessionmaker = sessionmaker
     application.state.audit_service = AuditOutboxService()
@@ -199,7 +199,7 @@ def create_app(
             issuer=resolved_settings.issuer,
         )
     else:
-        resolved_email_sender = InMemoryEmailSender()
+        resolved_email_sender = resolve_dev_email_sender(resolved_settings, dev_flags)
     application.state.email_sender = resolved_email_sender
 
     async def _default_revoke_sessions(session: AsyncSession, uid: str) -> None:
