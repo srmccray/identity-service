@@ -90,6 +90,9 @@ only_mutate = [
     "src/authn/pkce.py",
     "src/authn/totp.py",
     "src/devkit/guard.py",
+    "src/devkit/seed_model.py",
+    "src/devkit/tokens.py",
+    "src/devkit/webhooks.py",
 ]
 also_copy = ["packages"]
 disable_mutation_types = ["string.lower", "string.upper", "string.wrap"]
@@ -101,4 +104,6 @@ pytest_add_cli_args_test_selection = [
     "tests/test_oidc_properties.py",
     "tests/test_mfa_passkeys_properties.py",
     "tests/test_devkit_guard_properties.py",
+    "tests/test_devkit_seed_and_tokens.py",
+    "tests/test_devkit_mailbox_and_webhooks.py",
 ]

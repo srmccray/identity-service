@@ -1,0 +1,81 @@
+{
+  "client_manifests": [
+    "config/clients.movie-ranking.json"
+  ],
+  "extra_clients": [
+    {
+      "client_id": "local-sandbox-app",
+      "display_name": "Local Sandbox App",
+      "redirect_uris": [
+        "http://localhost:3000/auth/callback",
+        "http://localhost:8000/auth/callback"
+      ],
+      "allowed_scopes": [
+        "openid",
+        "profile",
+        "email",
+        "offline_access"
+      ],
+      "is_public": true
+    }
+  ],
+  "users": [
+    {
+      "alias": "owner",
+      "email": "alice@example.com"
+    },
+    {
+      "alias": "viewer",
+      "email": "bob@example.com"
+    },
+    {
+      "alias": "admin",
+      "email": "carol@example.com"
+    }
+  ],
+  "workspaces": [
+    {
+      "slug": "household",
+      "name": "Household Sandbox",
+      "owner_alias": "owner",
+      "members": [
+        {
+          "alias": "viewer",
+          "role": "viewer"
+        }
+      ],
+      "custom_roles": [
+        {
+          "name": "movie_editor",
+          "permissions": [
+            "movies:read",
+            "movies:write"
+          ],
+          "assigned_aliases": [
+            "viewer"
+          ]
+        }
+      ]
+    }
+  ],
+  "service_accounts": [
+    {
+      "name": "local-worker",
+      "owner_alias": "owner",
+      "allowed_scopes": [
+        "jobs:run",
+        "users:read"
+      ],
+      "workspace_slug": "household"
+    }
+  ],
+  "webhooks": [
+    {
+      "url": "http://localhost:8000/_dev/webhooks/echo",
+      "event_types": [
+        "user.updated",
+        "user.deleted"
+      ]
+    }
+  ]
+}

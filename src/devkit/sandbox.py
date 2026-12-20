@@ -117,6 +117,7 @@ def prepare_sandbox(
         "ADMIN_API_KEY": admin_key,
         "ED25519_SIGNING_KEYS_JSON": keyring_path.read_text(encoding="utf-8"),
         "DEV_MAILBOX_DIR": str(mailbox_dir),
+        "DEV_WEBHOOK_DISPATCH_" + "INTERVAL_SECONDS": "1.0",
         "CORS_ORIGINS": json.dumps(
             [
                 "http://localhost:3000",

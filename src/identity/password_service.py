@@ -146,6 +146,10 @@ class PasswordLifecycleService:
             subject_id=user.id,
             metadata={"had_password": had_password},
         )
+        if self._audit is not None:
+            await self._audit.enqueue_webhook(
+                session, event_type="user.updated", data={"user_id": user.id, "email": user.email}
+            )
         await session.flush()
         return to_user_profile_dto(user, user.linked_identities)
 
