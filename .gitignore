@@ -14,6 +14,7 @@ HANDOVER.md
 .specops/*
 !.specops/grandfathered_debt.json
 .spec-ops/
+.local/
 .local_dev.db*
 .env
 .env.local

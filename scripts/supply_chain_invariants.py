@@ -105,6 +105,18 @@ def find_unpinned_docker_images(repo_root: Path) -> list[str]:
                 m_run = _DOCKER_RUN_IMG_RE.match(line)
                 if m_run and not is_digest_pinned_image(m_run.group(1)):
                     violations.append(f"{rel}:{line_no}: unpinned docker image '{m_run.group(1)}'")
+
+    compose_files = sorted(
+        list(repo_root.glob("*compose*.yml")) + list(repo_root.glob("*compose*.yaml"))
+    )
+    for compose_file in compose_files:
+        rel = compose_file.relative_to(repo_root)
+        for line_no, line in enumerate(compose_file.read_text(encoding="utf-8").splitlines(), 1):
+            if line.lstrip().startswith("#"):
+                continue
+            m_img = _WF_IMAGE_RE.match(line)
+            if m_img and not is_digest_pinned_image(m_img.group(1)):
+                violations.append(f"{rel}:{line_no}: unpinned compose image '{m_img.group(1)}'")
     return violations
 
 

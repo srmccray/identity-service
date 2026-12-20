@@ -60,6 +60,7 @@ packages = [
     "src/authz",
     "src/tenants",
     "src/audit",
+    "src/devkit",
 ]
 
 [tool.pytest.ini_options]
@@ -88,6 +89,7 @@ only_mutate = [
     "src/tenants/domain.py",
     "src/authn/pkce.py",
     "src/authn/totp.py",
+    "src/devkit/guard.py",
 ]
 also_copy = ["packages"]
 disable_mutation_types = ["string.lower", "string.upper", "string.wrap"]
@@ -98,4 +100,5 @@ pytest_add_cli_args_test_selection = [
     "tests/test_tenants_properties.py",
     "tests/test_oidc_properties.py",
     "tests/test_mfa_passkeys_properties.py",
+    "tests/test_devkit_guard_properties.py",
 ]
