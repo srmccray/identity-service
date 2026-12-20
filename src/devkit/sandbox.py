@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import subprocess
 from dataclasses import asdict, dataclass
@@ -126,6 +127,17 @@ def prepare_sandbox(
             ]
         ),
     }
+    if not os.environ.get("GOOGLE_CLIENT_ID"):
+        env_vars.update(
+            {
+                "GOOGLE_CLIENT_ID": "local-mock-google",
+                "GOOGLE_CLIENT_SECRET": secrets.token_urlsafe(16),
+                "GOOGLE_REDIRECT_URI": f"{issuer}/v1/auth/google/callback",
+                "GOOGLE_AUTH_URL": f"{issuer}/_dev/upstream-idp/authorize",
+                "GOOGLE_TOKEN_URL": f"{issuer}/_dev/upstream-idp/token",
+                "GOOGLE_TOKENINFO_URL": f"{issuer}/_dev/upstream-idp/tokeninfo",
+            }
+        )
     return state, env_vars
 
 

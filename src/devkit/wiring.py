@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from core.config import Settings
 from devkit.guard import DevFeatureFlags, evaluate_dev_features
 from devkit.mailbox import FileEmailSender
+from devkit.mock_idp import create_mock_idp_router
 from devkit.router import create_dev_router
 from devkit.webhooks import dev_webhook_autodispatch_lifespan
 from identity.email_port import EmailSender, InMemoryEmailSender
@@ -50,6 +51,8 @@ def configure_dev_features(
     extra_hooks: list[LifespanHook] = []
     if flags.dev_routes_enabled:
         application.include_router(create_dev_router())
+    if flags.mock_idp_enabled:
+        application.include_router(create_mock_idp_router())
     if flags.webhook_autodispatch_enabled:
         extra_hooks.append(dev_webhook_autodispatch_lifespan)
     return flags, extra_hooks

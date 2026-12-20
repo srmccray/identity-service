@@ -21,6 +21,7 @@ Jump straight to the guide matching the process or application you are building:
 
 | Consumer / Process | Start Here | What It Covers |
 |---|---|---|
+| **Local Sandbox & New-App Prototyping** | [Local Sandbox Tutorial](docs/tutorials/02-local-sandbox-in-5-minutes.md) · [Test a New System Locally](docs/how-to/sdk/test-new-system-locally.md) · [DevKit Reference](docs/reference/devkit/index.md) | `scripts/dev.py up`, local PostgreSQL 16, persistent dev keys, seeded data, mailbox, webhooks, mock IdP, `identity_client.testing` |
 | **Downstream Web / FastAPI Apps** | [Integration Guide](docs/how-to/sdk/integration-guide.md) · [SDK README](packages/identity-client/README.md) · [Reference App](examples/reference-app/README.md) | Client registration, OIDC + `S256` PKCE, silent SSO (`prompt=none`), offline `EdDSA` JWT verification, workspace RBAC, signed webhooks |
 | **Non-Python Services (TS/Node, Go, Rust)** | [Integration Guide](docs/how-to/sdk/integration-guide.md) · [API Reference](docs/reference/api-endpoints.md) | Language-agnostic JWKS verification, claim schema, `HMAC-SHA256` webhook verification, RFC 7807 errors |
 | **M2M Workers, Cron Jobs & Scripts** | [M2M & Automation Guide](docs/how-to/authn/m2m-and-automation.md) | Service accounts, rotatable `ids_live_*` API keys, `client_credentials` & `/v1/auth/m2m/token`, key rotation |
@@ -42,7 +43,8 @@ Managed as a UV workspace following Domain-Driven Design (DDD) with hexagonal po
 | `src/tenants/` | Optional shared workspaces/groups, memberships, and single-use hashed invitations |
 | `src/audit/` | SHA-256 hash-chained security audit trail (`/v1/audit-events/verify`), transactional webhook outbox, and DLQ replay |
 | `portal/` | Zero-dependency ES-module Hosted Portal SPA (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/account`, `/workspaces`, `/mfa-challenge`, `/admin`) with zero external CDN scripts |
-| `packages/identity-client/` | Installable `identity-client` `0.2.0` Python/FastAPI SDK (zero-DB offline JWKS verifier, RBAC dependencies, webhook verifier) |
+| `src/devkit/` | Local developer sandbox, production safety guard (`app_env`), `compose.dev.yml` Postgres resolver, declarative seeder, mailbox, webhook auto-dispatch, mock IdP |
+| `packages/identity-client/` | Installable `identity-client` `0.3.0` Python/FastAPI SDK (zero-DB offline JWKS verifier, RBAC dependencies, webhook verifier, `identity_client.testing` kit) |
 | `infra/` | AWS CDK v2 TypeScript stack (`IdentityServiceStack`, optional `-c stage=staging`), CloudFront + S3 OAC, HTTP API throttling, ARM64 container Lambda + ECR (`identity-service-api`), Route 53 + ACM TLS, CloudWatch alarms |
 | `config/` | Declarative OIDC client manifests (e.g., `config/clients.movie-ranking.json`) |
 | `examples/reference-app/` | Standalone FastAPI relying-party template integrating `identity-client` `0.2.0` |

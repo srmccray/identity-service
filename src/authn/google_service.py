@@ -24,6 +24,7 @@ from authn.google_helpers import (
     ensure_utc,
     exchange_google_code,
     hash_state,
+    resolve_google_endpoints,
     validate_safe_redirect,
 )
 from authn.keyring import Ed25519Keyring
@@ -71,11 +72,8 @@ class GoogleAuthService:
         self._external = external_identity_service
         self._audit = audit_service
         self._transport = http_transport
-        self._verifier = (
-            id_token_verifier
-            if id_token_verifier is not None
-            else TokeninfoGoogleVerifier(transport=http_transport)
-        )
+        _, _, info_url = resolve_google_endpoints(settings)
+        self._verifier = id_token_verifier or TokeninfoGoogleVerifier(transport=http_transport, tokeninfo_url=info_url)
 
     def _require_configured(self) -> tuple[str, str, str]:
         if not self._settings.google_client_id or not self._settings.google_client_secret:
@@ -123,7 +121,8 @@ class GoogleAuthService:
         raw_state = await self._create_oauth_state(
             session, flow_type="login", redirect_uri=safe_redirect, oidc_query=oidc_query
         )
-        return build_google_auth_url(client_id=client_id, redirect_uri=callback_uri, state=raw_state)
+        auth_url = resolve_google_endpoints(self._settings)[0]
+        return build_google_auth_url(client_id=client_id, redirect_uri=callback_uri, state=raw_state, auth_url=auth_url)
 
     async def start_link(
         self,
@@ -147,7 +146,8 @@ class GoogleAuthService:
             user_id=user_id,
             portal_session_id=portal_session_id,
         )
-        return build_google_auth_url(client_id=client_id, redirect_uri=callback_uri, state=raw_state)
+        auth_url = resolve_google_endpoints(self._settings)[0]
+        return build_google_auth_url(client_id=client_id, redirect_uri=callback_uri, state=raw_state, auth_url=auth_url)
 
     async def _consume_state(self, session: AsyncSession, raw_state: str) -> ExternalOAuthStateModel:
         state_row = (
@@ -207,12 +207,10 @@ class GoogleAuthService:
                 return GoogleCallbackResult(redirect_url=append_query(target_redirect, {"error": "session_mismatch"}))
 
         client_id, client_secret, callback_uri = self._require_configured()
+        token_url = resolve_google_endpoints(self._settings)[1]
         id_token = await exchange_google_code(
-            code=code,
-            client_id=client_id,
-            client_secret=client_secret,
-            callback_uri=callback_uri,
-            transport=self._transport,
+            code=code, client_id=client_id, client_secret=client_secret, callback_uri=callback_uri,
+            token_url=token_url, transport=self._transport,
         )
         claims = await self._verifier.verify(id_token, client_id=client_id)
         google_sub = str(claims.get("sub") or "").strip()
