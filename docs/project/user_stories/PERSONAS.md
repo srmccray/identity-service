@@ -41,3 +41,15 @@ Archetypes representing the end users, downstream application builders, group or
   - Idle server costs, in-memory session bugs across ephemeral Lambda instances, unrotated signing keys, and opaque credential events.
 - **Goals with this platform**:
   - Near-$0/month serverless AWS CDK stack with edge-cached JWKS, 100% Postgres-backed auth state, overlapping `kid` key rotation via SSM Parameter Store, and a tamper-evident hash-chained security audit trail.
+
+---
+
+## 5. Sam — The Supply-Chain & Dependency Security Steward
+- **Role**: Security-minded maintainer responsible for package provenance, cryptographic pinning, vulnerability triage, and periodic human-reviewed dependency upgrades across Python, Node/CDK, Docker, and GitHub Actions.
+- **Pain Points**:
+  - Floating `latest`/`^`/`>=` installs (`npm install --no-package-lock`, unpinned `uvx`, mutable Action tags, unpinned Docker tags) that expose CI and builds to compromised upstream releases.
+  - Automated bot PRs opening unvetted version upgrades before release cooldown windows (such as Dependabot proposing a jump to `lambda/python:3.15`).
+  - Dev, lint, and CI security tooling bypassing lockfiles and vulnerability scans (`pip-audit --no-dev`).
+- **Goals with this platform**:
+  - Every dependency, build tool, GitHub Action, and container image is cryptographically locked with verified checksums and immutable digests.
+  - Automated version-bump PRs are disabled in favor of scheduled read-only audit reports and periodic human-reviewed updates enforcing a `>= 7 day` release-age cooldown.

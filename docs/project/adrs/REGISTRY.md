@@ -19,3 +19,4 @@
 | ADR-0017 | Pre-Deploy Parity, Container Smoke Testing, Migration Verification, and Branch Protection | Accepted | 2026-12-18 |
 | ADR-0018 | AWS Lambda Container Images via ECR, Zero-Downtime Cutover, and CI/Docs Modernization | Accepted | 2026-12-19 |
 | ADR-0019 | AWS Preflight Verification, Path-Scoped Deploys, and Enforced Autonomous Quality Gates | Accepted | 2026-12-19 |
+| ADR-0020 | Immutable Pinning, Release-Age Cooldown, and Human-Reviewed Dependency Updates | Accepted | 2026-12-19 |
