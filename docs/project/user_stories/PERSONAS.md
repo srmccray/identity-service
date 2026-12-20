@@ -53,3 +53,35 @@ Archetypes representing the end users, downstream application builders, group or
 - **Goals with this platform**:
   - Every dependency, build tool, GitHub Action, and container image is cryptographically locked with verified checksums and immutable digests.
   - Automated version-bump PRs are disabled in favor of scheduled read-only audit reports and periodic human-reviewed updates enforcing a `>= 7 day` release-age cooldown.
+
+---
+
+## 6. Theo — The Identity-Service Core Contributor
+- **Role**: Engineer (or reviewer) changing `identity-service` itself and iterating many times per hour.
+- **Pain Points**:
+  - Every `--reload` regenerates the ephemeral signing key, invalidating tokens, sessions, and downstream JWKS caches.
+  - No seed data, invisible password-reset/invite emails, no Postgres parity, and Google flows that need real credentials and internet.
+- **Goals with this platform**:
+  - One command to a running, seeded, hot-reloading sandbox with stable keys that survive restarts.
+  - Visible mailbox, automatic webhook delivery, mock upstream IdP, and local PostgreSQL 16 parity by default with zero cloud dependency.
+
+---
+
+## 7. Nina — The New-System Prototyper
+- **Role**: Engineer building a brand-new app or service against identity before it is registered in production.
+- **Pain Points**:
+  - Cannot test auth without a running identity server or a production-looking issuer; hand-registers clients and users; no way to receive webhooks on `localhost`.
+  - Unclear path from "works on my laptop" to staging and production client registration.
+- **Goals with this platform**:
+  - Local issuer with seeded users/workspaces, test tokens (user, workspace, M2M), impersonation login, and webhooks delivered to `localhost`.
+  - Offline `identity_client.testing` fixtures for fast unit tests, and one client manifest that is promoted unchanged to staging and production.
+
+---
+
+## 8. Atlas — The Autonomous Coding Agent in Worktrees
+- **Role**: SpecOps worker agent implementing tasks in isolated git worktrees (`.worktrees/<task-id>`), often several in parallel.
+- **Pain Points**:
+  - Parallel worktrees collide on port `8000` and the local database; interactive setup steps stall non-interactive runs.
+  - No machine-readable way to know whether the local stack is healthy or what credentials/URLs it exposes.
+- **Goals with this platform**:
+  - One non-interactive command with per-worktree port/DB isolation, deterministic seeds, stable exit codes, and `--json` `doctor` output.

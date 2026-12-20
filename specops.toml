@@ -19,6 +19,7 @@ components = [
   { id = "audit", name = "Hash-Chained Security Audit & Webhook Outbox", path = "src/audit" },
   { id = "portal", name = "Hosted Login & Account Portal UI (auth.stephenmccray.com)", path = "portal" },
   { id = "sdk", name = "Python/FastAPI Resource-Server Verifier SDK", path = "packages/identity-client/src/identity_client" },
+  { id = "devkit", name = "Local Developer Sandbox & Integration Kit", path = "src/devkit" },
   { id = "infra", name = "AWS CDK Serverless Infrastructure (CloudFront, Lambda, SSM)", path = "infra" }
 ]
 

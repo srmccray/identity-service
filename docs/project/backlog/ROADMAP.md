@@ -64,3 +64,9 @@ Small polish milestone clearing live schedule verification, read-only AWS prefli
 - **P1 — Architecture & Modularity Hygiene (`US-0025`)**: Extract FastAPI composition root (`app.py`, `milestone2_wiring.py`, `openapi_export.py`) into `src/composition/` to clear all 5 `core <-> <bc>` cycles; split 4 Danger Zone files (`src/tenants/service.py`, `src/authn/federation.py`, `tests/test_core_foundation.py`, `packages/identity-client/tests/test_sdk_frontdoor.py`) below 320 lines; update docs and add Milestone 4 BDD capstone.
 
 - Milestone completion date: 2026-12-19 (Horizon closed for PRD-0008 — Operational Wiring Verification, Acyclic DDD Composition Root & Modularity Hygiene — Complete with 100% delivery).
+
+## Milestone 5: Local Developer Experience & Integration Sandbox (`PRD-0009`)
+Make `identity-service` fast to iterate on and safe to prototype new systems against before production integration (`ADR-0022`, Personas: Theo, Nina, Atlas & Devon):
+- **P0 — Safe, 100%-Local Postgres Sandbox (`US-0030`, `US-0026`)**: `app_env` profile with a structural production safety guard (`TASK-0065`), digest-pinned local PostgreSQL 16 `compose.dev.yml` + per-worktree database resolver (`TASK-0072`), and one-command `scripts/dev.py up/doctor/reset` defaulting to `--db postgres` with persistent dev keys, local issuer, and per-worktree port/DB isolation (`TASK-0066`).
+- **P1 — Seed, Tokens, Mail, Webhooks & Offline SDK Kit (`US-0027`, `US-0028`, `US-0029`)**: Declarative idempotent dev seed, `/_dev/login-as` + token minting, file-backed dev mailbox, local webhook auto-delivery, and `identity_client.testing` (`TASK-0067`–`TASK-0071`).
+- **P2 — Fidelity & Docs (`US-0026`, `US-0028`)**: Configurable upstream IdP + local mock IdP (`TASK-0073`), and Diataxis docs (including optional external `DATABASE_URL`/Neon note) + Milestone 5 BDD capstone (`TASK-0074`).
