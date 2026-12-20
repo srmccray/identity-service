@@ -5,9 +5,13 @@ set -e
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-# 1. Supply-chain lockfile verification (ADR-0011)
+# 1. Supply-chain lockfile verification (ADR-0011, ADR-0020)
 if command -v uv >/dev/null 2>&1; then
     uv lock --check
+fi
+if [ ! -f infra/package-lock.json ]; then
+    echo "Security Violation (ADR-0020): infra/package-lock.json is missing." >&2
+    exit 1
 fi
 
 # 2. SpecOps Invariant & Health Gate (<500 lines per ADR-0002)
@@ -31,9 +35,9 @@ for sh_file in scripts/*.sh scripts/hooks/*; do
     fi
 done
 
-# 4.5. Static type checking gate (mypy)
-if command -v uvx >/dev/null 2>&1 && [ -x .venv/bin/python ]; then
-    uvx mypy --python-executable .venv/bin/python src packages/identity-client/src scripts
+# 4.5. Static type checking gate (mypy, locked in uv.lock per ADR-0020)
+if command -v uv >/dev/null 2>&1; then
+    uv run mypy src packages/identity-client/src scripts
 fi
 
 # 5. Full Python blackbox test suite

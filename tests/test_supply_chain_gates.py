@@ -17,8 +17,8 @@ def test_p1_quality_and_supply_chain_gates_configured() -> None:
     infra_pkg = (REPO_ROOT / "infra" / "package.json").read_text(encoding="utf-8")
 
     assert "[tool.mypy]" in pyproject
-    assert "uvx mypy" in ci_yml
-    assert "uvx mypy" in pre_push
+    assert "uv run mypy" in ci_yml
+    assert "uv run mypy" in pre_push
     assert "pip-audit" in ci_yml
     assert "aquasec/trivy" in deploy_yml
     assert "CRITICAL" in deploy_yml

@@ -45,7 +45,7 @@ jobs:
       - name: Compile TypeScript, run CDK assertions, and synth offline
         run: |
           cd infra
-          npm install --no-package-lock
+          npm ci --ignore-scripts
           npm run typecheck
           npm run test:cdk
           npx cdk synth --quiet
@@ -159,7 +159,7 @@ jobs:
           DEPLOY_ROLE_ARN: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
         run: |
           uv sync --locked
-          cd infra && npm install --no-package-lock && npx cdk diff --no-color > /tmp/cdk-diff.txt 2>&1 || true
+          cd infra && npm ci --ignore-scripts && npx cdk diff --no-color > /tmp/cdk-diff.txt 2>&1 || true
           cd ..
           cat /tmp/cdk-diff.txt
           uv run python scripts/simulate_deploy_iam.py --check-diff-file /tmp/cdk-diff.txt
@@ -252,7 +252,7 @@ jobs:
           SES_SOURCE_EMAIL: ${{ vars.SES_SOURCE_EMAIL }}
         run: |
           cd infra
-          npm install --no-package-lock
+          npm ci --ignore-scripts
           npx cdk deploy --require-approval never
       - name: Resolve CloudFormation stack outputs
         id: stack
