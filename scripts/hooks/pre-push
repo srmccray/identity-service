@@ -23,9 +23,9 @@ else
     python3 -m spec_ops.cli.main health
 fi
 
-# 3. Standalone CI Invariants (file limits, numbering, registries, links)
+# 3. Standalone CI Invariants (file limits, numbering, registries, links, supply-chain)
 if command -v uv >/dev/null 2>&1 && [ -f scripts/ci_invariants.py ]; then
-    uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links
+    uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain
 fi
 
 # 4. Shell script syntax checks

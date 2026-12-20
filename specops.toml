@@ -36,7 +36,7 @@ require_bdd = true
 preflight = [
   "uv lock --check",
   "uv run spec-ops health",
-  "uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links",
+  "uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain",
   "uv run ruff check src tests scripts packages alembic examples",
   "uv run mypy src packages/identity-client/src scripts",
   "uv run pytest",

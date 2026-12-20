@@ -23,15 +23,15 @@ jobs:
     name: Test & SpecOps Gate
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "latest"
+          version: "0.9.26"
           enable-cache: true
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "22"
       - name: Verify lockfile sync
@@ -52,7 +52,7 @@ jobs:
           npx cdk synth -c stage=staging --quiet
       - name: Verify deterministic OpenAPI export
         run: uv run python scripts/export_openapi.py --out /tmp/openapi.json
-      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
         with:
           platforms: arm64
       - name: Build ARM64 Lambda container image and smoke-invoke
@@ -67,7 +67,7 @@ jobs:
         run: |
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
-            aquasec/trivy:0.58.2 image \
+            aquasec/trivy:0.58.2@sha256:665030f4d33a82c1e8d9d5e0453365842236723c1ee5cc3becca698268e66a56 image \
             --severity CRITICAL \
             --ignore-unfixed \
             --exit-code 1 \
@@ -78,7 +78,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:16
+        image: postgres:16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
         env:
           POSTGRES_USER: identity
           POSTGRES_PASSWORD: identity_ci
@@ -91,12 +91,12 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "latest"
+          version: "0.9.26"
           enable-cache: true
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.13"
       - name: Install Python dependencies
@@ -117,8 +117,8 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: infra_filter
         with:
           filters: |
@@ -135,21 +135,21 @@ jobs:
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: aws-actions/configure-aws-credentials@v6
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
         if: steps.check_preflight.outputs.configured == 'true' && steps.infra_filter.outputs.infra == 'true'
         with:
           role-to-assume: ${{ secrets.AWS_PREFLIGHT_ROLE_ARN }}
           aws-region: us-east-1
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.check_preflight.outputs.configured == 'true' && steps.infra_filter.outputs.infra == 'true'
         with:
           node-version: "22"
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.check_preflight.outputs.configured == 'true' && steps.infra_filter.outputs.infra == 'true'
         with:
-          version: "latest"
+          version: "0.9.26"
           enable-cache: true
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: steps.check_preflight.outputs.configured == 'true' && steps.infra_filter.outputs.infra == 'true'
         with:
           python-version: "3.13"
@@ -173,10 +173,10 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: changes
         with:
           filters: |
@@ -231,16 +231,16 @@ jobs:
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: aws-actions/configure-aws-credentials@v6
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
         if: steps.scope.outputs.should_deploy == 'true' && steps.check_aws.outputs.configured == 'true'
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
-      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
         if: steps.check_aws.outputs.configured == 'true' && (steps.scope.outputs.run_cdk == 'true' || steps.scope.outputs.run_runtime == 'true')
         with:
           platforms: arm64
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.check_aws.outputs.configured == 'true' && steps.scope.outputs.run_cdk == 'true' && vars.ENABLE_CDK_DEPLOY == 'true'
         with:
           node-version: "22"
@@ -274,12 +274,12 @@ jobs:
           echo "lambda=${FN}" >> "$GITHUB_OUTPUT"
           echo "dist=${DIST}" >> "$GITHUB_OUTPUT"
           echo "ecr_uri=${ECR_URI}" >> "$GITHUB_OUTPUT"
-      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.check_aws.outputs.configured == 'true' && (steps.scope.outputs.run_alembic == 'true' || vars.ENABLE_SMOKE_CHECK == 'true')
         with:
-          version: "latest"
+          version: "0.9.26"
           enable-cache: true
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: steps.check_aws.outputs.configured == 'true' && (steps.scope.outputs.run_alembic == 'true' || vars.ENABLE_SMOKE_CHECK == 'true')
         with:
           python-version: "3.13"

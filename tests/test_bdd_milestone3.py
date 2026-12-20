@@ -59,8 +59,8 @@ def then_infra_invariants_ok(m3_ctx: dict[str, Any]) -> None:
     assert "identity-service-api-img" in m3_ctx["stack"]
     assert "EcrRepositoryUri" in m3_ctx["stack"]
     assert "--provenance=false" in m3_ctx["deploy_yml"]
-    assert "actions/checkout@v7" in m3_ctx["deploy_yml"]
-    assert "actions/deploy-pages@v5" in m3_ctx["pages_yml"]
+    assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in m3_ctx["deploy_yml"]
+    assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in m3_ctx["pages_yml"]
     assert "scripts/build_docs.py" in m3_ctx["pages_yml"]
 
 

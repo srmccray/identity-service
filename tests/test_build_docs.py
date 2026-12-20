@@ -56,15 +56,15 @@ def test_workflows_use_node24_actions_and_all_portal_tests() -> None:
     pre_push = (REPO_ROOT / "scripts" / "hooks" / "pre-push").read_text(encoding="utf-8")
 
     for yml in (ci_yml, deploy_yml, pages_yml):
-        assert "actions/checkout@v7" in yml
-        assert "actions/setup-python@v7" in yml
-        assert "astral-sh/setup-uv@v10.4.2" in yml
+        assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in yml
+        assert "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0" in yml
+        assert "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951" in yml
         assert "actions/checkout@v4" not in yml
         assert "actions/setup-python@v5" not in yml
 
-    assert "actions/configure-pages@v6" in pages_yml
-    assert "actions/upload-pages-artifact@v5" in pages_yml
-    assert "actions/deploy-pages@v5" in pages_yml
+    assert "actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d" in pages_yml
+    assert "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf" in pages_yml
+    assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in pages_yml
     assert "scripts/build_docs.py" in pages_yml
     assert "command -v spec-ops" not in pages_yml
 

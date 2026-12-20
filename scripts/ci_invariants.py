@@ -7,6 +7,12 @@ import re
 import sys
 from pathlib import Path
 
+_REPO_ROOT_STR = str(Path(__file__).resolve().parent.parent)
+if _REPO_ROOT_STR not in sys.path:
+    sys.path.insert(0, _REPO_ROOT_STR)
+
+from scripts.supply_chain_invariants import find_supply_chain_violations  # noqa: E402
+
 _SOURCE_ROOTS = ("src", "packages", "tests", "portal", "infra", "scripts")
 _SOURCE_EXTS = frozenset({".py", ".ts", ".js", ".mjs", ".css", ".html"})
 _IGNORE_DIRS = frozenset({"node_modules", ".cdk.out", "__pycache__", ".venv", ".git"})
@@ -136,11 +142,12 @@ def main(argv: list[str] | None = None, *, repo_root: Path | None = None) -> int
     parser.add_argument("--numbering", action="store_true")
     parser.add_argument("--registries", action="store_true")
     parser.add_argument("--links", action="store_true")
+    parser.add_argument("--supply-chain", action="store_true")
     parser.add_argument("--max-lines", type=int, default=499)
     args = parser.parse_args(argv)
 
     root = repo_root if repo_root is not None else Path(__file__).resolve().parent.parent
-    run_all = not (args.file_limits or args.numbering or args.registries or args.links)
+    run_all = not (args.file_limits or args.numbering or args.registries or args.links or args.supply_chain)
     exit_code = 0
 
     if run_all or args.file_limits:
@@ -178,6 +185,15 @@ def main(argv: list[str] | None = None, *, repo_root: Path | None = None) -> int
             exit_code = 1
         else:
             sys.stdout.write("OK: all relative Markdown links under docs/project/ resolve\n")
+
+    if run_all or args.supply_chain:
+        sc_violations = find_supply_chain_violations(root)
+        if sc_violations:
+            for violation in sc_violations:
+                sys.stderr.write(f"Supply-chain invariant violation: {violation}\n")
+            exit_code = 1
+        else:
+            sys.stdout.write("OK: all supply-chain pinning and zero-CDN invariants pass\n")
 
     return exit_code
 
