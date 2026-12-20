@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 
 from audit.domain import ensure_utc_datetime
 from audit.models import WebhookOutboxModel
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 from core.database import Base
 

@@ -16,7 +16,7 @@ from pytest_bdd import given, scenarios, then, when
 
 from alembic import command
 from authn.keyring import Ed25519Keyring
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 
 scenarios("google_social.feature")

@@ -22,7 +22,7 @@ from alembic import command
 from authn.keyring import Ed25519Keyring
 from authn.passkeys import b64url_encode
 from authn.totp import compute_totp_code
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

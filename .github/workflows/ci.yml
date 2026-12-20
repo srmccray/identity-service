@@ -114,6 +114,7 @@ jobs:
         run: |
           if command -v spec-ops >/dev/null 2>&1; then
             spec-ops health
+            spec-ops health --architecture
           else
             uv run python scripts/ci_invariants.py --file-limits
           fi

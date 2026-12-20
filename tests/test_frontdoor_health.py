@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-from core.app import create_app
+from composition.app import create_app
 
 
 def test_healthz_frontdoor_returns_ok() -> None:

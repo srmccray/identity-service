@@ -19,7 +19,7 @@ from hypothesis import strategies as st
 from identity_client import sign_webhook_payload
 
 from authn.pkce import verify_pkce_s256
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 from core.database import Base
 

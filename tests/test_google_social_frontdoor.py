@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from alembic import command
 from authn.keyring import Ed25519Keyring
 from authn.pkce import compute_s256_challenge
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 
 

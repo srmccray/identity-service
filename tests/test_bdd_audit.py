@@ -20,9 +20,9 @@ from identity_client import verify_webhook_signature
 from pytest_bdd import given, parsers, scenarios, then, when
 
 from alembic import command as alembic_command
-from core.app import create_app
+from composition.app import create_app
+from composition.openapi_export import render_openapi_json
 from core.config import Settings
-from core.openapi_export import render_openapi_json
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

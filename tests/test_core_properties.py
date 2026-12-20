@@ -13,7 +13,7 @@ from hypothesis import settings as hypothesis_settings
 from hypothesis import strategies as st
 from pydantic import BaseModel
 
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 from core.errors import PROBLEM_MEDIA_TYPE, ValidationDomainError
 from core.logging_middleware import resolve_request_id
