@@ -5,11 +5,11 @@ description = "Zero-DB FastAPI/Python resource-server SDK for verifying EdDSA JW
 requires-python = ">=3.13"
 license = { text = "MIT" }
 dependencies = [
-    "cryptography>=44.0.0",
-    "fastapi>=0.115.0",
-    "httpx>=0.28.0",
-    "pydantic>=2.10.0",
-    "pyjwt[crypto]>=2.10.0",
+    "cryptography>=44.0.0,<52",
+    "fastapi>=0.115.0,<1",
+    "httpx>=0.28.0,<1",
+    "pydantic>=2.10.0,<3",
+    "pyjwt[crypto]>=2.10.0,<3",
 ]
 
 [build-system]

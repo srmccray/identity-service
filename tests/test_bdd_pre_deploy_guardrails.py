@@ -88,7 +88,7 @@ def then_infra_and_workflows_ok(guard_ctx: dict[str, Any]) -> None:
     assert "cancel-in-progress: false" in guard_ctx["deploy_yml"]
     assert "postgres:16" in guard_ctx["deploy_yml"]
     assert "infra_portal:" in guard_ctx["ci_yml"]
-    assert "uvx ruff check" in guard_ctx["ci_yml"]
+    assert "uv run ruff check" in guard_ctx["ci_yml"]
 
 
 @given('"scripts/install_hooks.sh" and "scripts/smoke_check.py"')

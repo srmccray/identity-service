@@ -120,17 +120,17 @@ jobs:
 
       - name: Run Ruff lint checks
         if: steps.filter.outputs.python == 'true'
-        run: uvx ruff check src tests scripts packages alembic examples
+        run: uv run ruff check src tests scripts packages alembic examples
 
       - name: Run mypy static type checks
         if: steps.filter.outputs.python == 'true'
-        run: uvx mypy --python-executable .venv/bin/python src packages/identity-client/src scripts
+        run: uv run mypy src packages/identity-client/src scripts
 
       - name: Run pip-audit supply-chain vulnerability scan
         if: steps.filter.outputs.lockfile == 'true' || steps.filter.outputs.python == 'true'
         run: |
-          uv export --frozen --no-dev --no-editable --no-emit-workspace --no-hashes -o /tmp/audit-reqs.txt
-          uvx pip-audit -r /tmp/audit-reqs.txt --no-deps --disable-pip
+          uv export --frozen --no-editable --no-emit-workspace --no-hashes -o /tmp/audit-reqs.txt
+          uv run pip-audit -r /tmp/audit-reqs.txt --no-deps --disable-pip
           rm -f /tmp/audit-reqs.txt
 
       - name: Execute blackbox test suite
@@ -149,6 +149,7 @@ jobs:
         run: |
           node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs
           cd infra
-          npm install --no-package-lock
+          npm ci --ignore-scripts
+          npm audit --audit-level=high
           npm run typecheck
           npm run test:cdk

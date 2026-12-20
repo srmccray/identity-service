@@ -16,7 +16,8 @@ from lambda_handler import handler  # noqa: E402
 
 def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> None:
     repo_root = Path(__file__).resolve().parent.parent
-    assert not (repo_root / "infra" / "package-lock.json").exists()
+    assert (repo_root / "infra" / "package-lock.json").is_file()
+    assert (repo_root / "infra" / ".npmrc").is_file()
     assert not (repo_root / "portal" / "package-lock.json").exists()
     assert (repo_root / "Dockerfile").is_file()
     assert (repo_root / ".dockerignore").is_file()
