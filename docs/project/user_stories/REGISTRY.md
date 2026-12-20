@@ -25,3 +25,5 @@
 | [US-0021](accepted/us-0021-locked-python-and-node-dependencies-with-zero-floating-installs.md) | Locked Python and Node Dependencies with Zero Floating Installs | Sam | `infra` | `PRD-0007` | Accepted |
 | [US-0022](accepted/us-0022-immutable-github-actions-shas-and-docker-digest-pinning.md) | Immutable GitHub Actions SHAs, Docker Digests, and Pinning Invariants | Sam | `infra` | `PRD-0007` | Accepted |
 | [US-0023](accepted/us-0023-periodic-human-reviewed-dependency-audit-and-cooldown-governance.md) | Periodic Human-Reviewed Dependency Audit and Cooldown Governance | Sam | `core` | `PRD-0007` | Accepted |
+| [US-0024](accepted/us-0024-verified-scheduled-workflows-and-readonly-aws-preflight-role.md) | Verified Scheduled Workflows and Read-Only AWS Preflight Role | Devon | `infra` | `PRD-0008` | Accepted |
+| [US-0025](accepted/us-0025-acyclic-ddd-composition-root-and-zero-danger-zone-modularity.md) | Acyclic DDD Composition Root and Zero Danger-Zone Modularity | Devon | `core` | `PRD-0008` | Accepted |
