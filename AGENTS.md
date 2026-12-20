@@ -54,6 +54,9 @@ These security and supply-chain guardrails are non-negotiable across all autonom
    - Keep pull requests narrowly scoped to a single milestone slice or vertical slice so diffs stay easy to review and roll back.
    - Isolate breaking AWS infrastructure cutovers (e.g., ECR/Lambda runtime migrations, CloudFront/API Gateway resource replacements) into standalone infra PRs separate from application code changes.
    - Inspect `cdk diff` output before merging infrastructure changes; never merge docs-only or application changes bundled with unreviewed CloudFormation replacements.
+5. **Locked Versions & Periodic Human-Reviewed Dependency Updates (ADR-0020)**:
+   - Keep all Python (`uv.lock` + locked dev tools), Node/CDK (`infra/package-lock.json` + `infra/.npmrc` `ignore-scripts=true`), GitHub Actions (40-char commit SHAs, no `version: "latest"`), and Docker images (`@sha256:` digests + `--require-hashes` wheels) strictly pinned; zero unpinned `uvx` calls or floating `^`/`~`/`>=` installs in app/infra manifests.
+   - Keep automated version-bump bot PRs disabled (`open-pull-requests-limit: 0`) and refresh dependencies only through periodic human-reviewed updates enforcing a `>= 7 day` release-age cooldown (except documented emergency CVEs).
 <!-- END CUSTOM INVARIANTS -->
 
 ---
