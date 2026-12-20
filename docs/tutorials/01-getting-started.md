@@ -23,7 +23,7 @@ uv run alembic upgrade head
 
 ## Step 3: Start the API & Hosted Portal
 ```bash
-uv run uvicorn core.app:app --app-dir src --reload
+uv run uvicorn composition.app:app --app-dir src --reload
 ```
 
 - Hosted Portal: `http://127.0.0.1:8000` (`/login`, `/register`, `/account`, `/workspaces`, `/mfa-challenge`, `/admin`)

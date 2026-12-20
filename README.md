@@ -121,7 +121,7 @@ Prerequisites: Python **3.13+**, [`uv`](https://docs.astral.sh/uv/), and Node.js
 uv sync --locked
 bash scripts/install_hooks.sh
 uv run alembic upgrade head
-uv run uvicorn core.app:app --app-dir src --reload
+uv run uvicorn composition.app:app --app-dir src --reload
 ```
 
 Open `http://127.0.0.1:8000` for the Hosted Portal and `http://127.0.0.1:8000/docs` for interactive Swagger UI. See [Getting Started Tutorial](docs/tutorials/01-getting-started.md).

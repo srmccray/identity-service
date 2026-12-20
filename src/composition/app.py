@@ -24,12 +24,12 @@ from authn.router_google import create_google_auth_router
 from authn.router_oidc import create_oidc_router
 from authn.router_well_known import create_well_known_router
 from authn.session_service import SessionService
+from composition.milestone2_wiring import wire_milestone2
 from core.admin import require_admin_api_key
 from core.config import Settings
 from core.database import check_db_ready, create_engine_and_sessionmaker, get_db_session
 from core.errors import UnauthorizedError, register_exception_handlers
 from core.logging_middleware import RequestIDMiddleware
-from core.milestone2_wiring import wire_milestone2
 from core.portal_mount import create_portal_router, default_portal_dir
 from identity.email_port import EmailSender, InMemoryEmailSender, SESEmailSender
 from identity.external_service import ExternalIdentityService

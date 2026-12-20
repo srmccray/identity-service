@@ -14,13 +14,16 @@ if [ ! -f infra/package-lock.json ]; then
     exit 1
 fi
 
-# 2. SpecOps Invariant & Health Gate (<500 lines per ADR-0002)
+# 2. SpecOps Invariant & Health Gate (<500 lines per ADR-0002, acyclic BCs per ADR-0007/ADR-0021)
 if command -v uv >/dev/null 2>&1; then
     uv run spec-ops health
+    uv run spec-ops health --architecture
 elif command -v spec-ops >/dev/null 2>&1; then
     spec-ops health
+    spec-ops health --architecture
 else
     python3 -m spec_ops.cli.main health
+    python3 -m spec_ops.cli.main health --architecture
 fi
 
 # 3. Standalone CI Invariants (file limits, numbering, registries, links, supply-chain)

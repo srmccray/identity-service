@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from pytest_bdd import given, scenarios, then, when
 
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 from identity.email_port import (
     InMemoryEmailSender,

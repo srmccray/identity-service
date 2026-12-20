@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from identity_client import LifecycleWebhookEvent, verify_webhook_signature
 
 from alembic import command as alembic_command
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 from core.errors import ForbiddenError, UnauthorizedError
 

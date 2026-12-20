@@ -10,7 +10,8 @@ buffer_target = 10
 buffer_warning_threshold = 6
 
 components = [
-  { id = "core", name = "Core Platform, Hexagonal Ports & Lambda/HTTP Frontdoor", path = "src/core" },
+  { id = "core", name = "Core Shared Kernel, Config, Database & Errors", path = "src/core" },
+  { id = "composition", name = "FastAPI Composition Root & OpenAPI Frontdoor", path = "src/composition" },
   { id = "identity", name = "Global User Accounts, Credentials & Migration", path = "src/identity" },
   { id = "authn", name = "OIDC/PKCE Provider, EdDSA JWKS, Sessions & Social Linking", path = "src/authn" },
   { id = "authz", name = "Client App Scopes, Workspace RBAC & Policy Evaluation", path = "src/authz" },
@@ -36,6 +37,7 @@ require_bdd = true
 preflight = [
   "uv lock --check",
   "uv run spec-ops health",
+  "uv run spec-ops health --architecture",
   "uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain",
   "uv run ruff check src tests scripts packages alembic examples",
   "uv run mypy src packages/identity-client/src scripts",

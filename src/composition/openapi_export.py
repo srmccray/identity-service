@@ -10,7 +10,7 @@ from typing import Any
 
 from fastapi import FastAPI
 
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 
 

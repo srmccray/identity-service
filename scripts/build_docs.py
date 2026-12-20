@@ -267,7 +267,7 @@ def build_docs_site(
     if export_openapi:
         import json
 
-        from core.openapi_export import export_openapi_schema
+        from composition.openapi_export import export_openapi_schema
 
         openapi_path = out_dir / "openapi.json"
         schema = export_openapi_schema()

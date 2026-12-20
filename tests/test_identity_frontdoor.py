@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from alembic import command as alembic_command
-from core.app import BearerVerifier, create_app
+from composition.app import BearerVerifier, create_app
 from core.config import Settings
 from core.errors import (
     ConflictError,

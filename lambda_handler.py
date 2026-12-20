@@ -13,7 +13,7 @@ _SRC_DIR = Path(__file__).resolve().parent / "src"
 if str(_SRC_DIR) not in sys.path:
     sys.path.insert(0, str(_SRC_DIR))
 
-from core.app import app  # noqa: E402
+from composition.app import app  # noqa: E402
 
 _mangum = Mangum(app, lifespan="off")
 

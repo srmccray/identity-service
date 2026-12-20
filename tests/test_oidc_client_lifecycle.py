@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from hypothesis import given
 from hypothesis import strategies as st
 
-from core.app import create_app
+from composition.app import create_app
 from core.config import Settings
 from core.database import Base
 
