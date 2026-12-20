@@ -16,7 +16,7 @@ scenarios:
 # US-0027 — Declarative Dev Seed, Impersonation Login and Dev Token Minting
 
 ## Governing PRD
-- [`PRD-0009: Local Developer Experience & Integration Sandbox`](../../product/accepted/prd-0009-local-developer-experience-and-integration-sandbox.md)
+- [`PRD-0009: Local Developer Experience & Integration Sandbox`](../../product/shipped/prd-0009-local-developer-experience-and-integration-sandbox.md)
 
 ## User Story
 

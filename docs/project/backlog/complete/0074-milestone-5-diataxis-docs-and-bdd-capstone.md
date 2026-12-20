@@ -1,7 +1,7 @@
 ---
 id: '0074'
 title: Milestone 5 Diataxis Docs and BDD Capstone
-status: Refined
+status: Complete
 dependencies:
 - TASK-0065
 - TASK-0066

@@ -1,7 +1,7 @@
 ---
 id: '0065'
 title: Environment Profile and Production Safety Guard
-status: Refined
+status: Complete
 dependencies: []
 governing_adrs:
 - ADR-0003

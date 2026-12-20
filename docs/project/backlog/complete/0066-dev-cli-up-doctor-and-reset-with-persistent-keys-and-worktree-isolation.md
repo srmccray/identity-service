@@ -1,7 +1,7 @@
 ---
 id: '0066'
 title: Dev CLI Up, Doctor and Reset with Persistent Keys and Worktree Isolation
-status: Refined
+status: Complete
 dependencies:
 - TASK-0065
 - TASK-0072

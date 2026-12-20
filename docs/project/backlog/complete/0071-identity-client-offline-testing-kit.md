@@ -1,7 +1,7 @@
 ---
 id: '0071'
 title: identity-client Offline Testing Kit
-status: Refined
+status: Complete
 dependencies: []
 governing_adrs:
 - ADR-0003

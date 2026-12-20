@@ -1,7 +1,7 @@
 ---
 id: '0069'
 title: File-Backed Dev Mailbox and Mail CLI
-status: Refined
+status: Complete
 dependencies:
 - TASK-0065
 governing_adrs:
