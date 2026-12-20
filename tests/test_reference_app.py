@@ -17,6 +17,7 @@ import identity_client
 from hypothesis import given
 from hypothesis import strategies as st
 from identity_client import sign_webhook_payload
+from identity_client.testing import LocalIssuer, sign_test_webhook
 
 from authn.pkce import verify_pkce_s256
 from composition.app import create_app
@@ -37,7 +38,7 @@ def _load_reference_app_module():
 
 
 def test_identity_client_version_and_uv_build(tmp_path: Path) -> None:
-    assert identity_client.__version__ == "0.2.0"
+    assert identity_client.__version__ == "0.3.0"
     dist_dir = tmp_path / "dist"
     res = subprocess.run(
         ["uv", "build", "--package", "identity-client", "--out-dir", str(dist_dir)],
@@ -47,8 +48,8 @@ def test_identity_client_version_and_uv_build(tmp_path: Path) -> None:
         text=True,
     )
     assert res.returncode == 0
-    wheels = list(dist_dir.glob("identity_client-0.2.0-*.whl"))
-    sdists = list(dist_dir.glob("identity_client-0.2.0.tar.gz"))
+    wheels = list(dist_dir.glob("identity_client-0.3.0-*.whl"))
+    sdists = list(dist_dir.glob("identity_client-0.3.0.tar.gz"))
     assert len(wheels) == 1
     assert len(sdists) == 1
 
@@ -185,6 +186,53 @@ def test_reference_app_full_oidc_rbac_and_webhook_contract(tmp_path: Path) -> No
             assert after_del.status_code == 404
 
         await id_app.state.engine.dispose()
+
+    asyncio.run(_run())
+
+
+def test_reference_app_offline_with_local_issuer() -> None:
+    ref_mod = _load_reference_app_module()
+    issuer = LocalIssuer(issuer="https://auth.offline.test", audience="movie-ranking-web")
+    webhook_secret = "offline-test-secret"
+    ref_app = ref_mod.create_reference_app(
+        issuer=issuer.issuer,
+        client_id=issuer.audience,
+        redirect_uri="https://movies.offline.test/auth/callback",
+        webhook_secret=webhook_secret,
+        identity_transport=issuer.mock_transport(),
+    )
+
+    async def _run() -> None:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=ref_app),
+            base_url="https://movies.offline.test",
+        ) as rp_cli:
+            token = issuer.mint_token(
+                sub="u-offline-1",
+                email="nina@offline.test",
+                ws_id="ws-offline",
+                ws_role="editor",
+                perms=("movies:write",),
+            )
+            me_resp = await rp_cli.get("/api/me", headers={"Authorization": f"Bearer {token}"})
+            assert me_resp.status_code == 200
+            assert me_resp.json()["ws_id"] == "ws-offline"
+
+            movie_resp = await rp_cli.post(
+                "/api/movies",
+                headers={"Authorization": f"Bearer {token}"},
+                json={"title": "Dune"},
+            )
+            assert movie_resp.status_code == 201
+
+            body, headers = sign_test_webhook(
+                webhook_secret, "user.deleted", {"user_id": "u-offline-1"}
+            )
+            wh_resp = await rp_cli.post("/webhooks/identity", content=body, headers=headers)
+            assert wh_resp.status_code == 200
+            assert (
+                await rp_cli.get("/api/me", headers={"Authorization": f"Bearer {token}"})
+            ).status_code == 404
 
     asyncio.run(_run())
 

@@ -13,7 +13,7 @@ Feature: Milestone 3 Container Lambda, Downstream Integration Kit, and Admin Ope
     Given the movie-ranking client manifest and identity-client 0.2.0 package
     When the client sync plan runs twice and package metadata is checked
     Then the first sync creates the client and the second sync is unchanged
-    And identity-client exposes version 0.2.0
+    And identity-client exposes version 0.2.0 or newer
 
   Scenario: Overlapping Ed25519 key rotation, admin key pruning safety, and portal /admin storage
     Given a generated Ed25519 keyring and the Hosted Portal admin assets

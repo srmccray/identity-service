@@ -92,9 +92,10 @@ def then_seed_idempotent(m3_ctx: dict[str, Any]) -> None:
     assert m3_ctx["second"][0]["action"] == "unchanged"
 
 
-@then("identity-client exposes version 0.2.0")
+@then("identity-client exposes version 0.2.0 or newer")
 def then_sdk_version() -> None:
-    assert identity_client.__version__ == "0.2.0"
+    parts = tuple(int(x) for x in identity_client.__version__.split("."))
+    assert parts >= (0, 2, 0)
 
 
 @given("a generated Ed25519 keyring and the Hosted Portal admin assets")
