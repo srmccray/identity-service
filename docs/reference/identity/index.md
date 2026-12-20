@@ -21,5 +21,5 @@ Authoritative reference for global user accounts, Argon2id + legacy `bcrypt` pas
 - `POST /v1/admin/migrations/users` — Admin (`X-Admin-Key`) idempotent bulk import preserving `movie-ranking` v1 `UUID`s, `$2a$/$2b$` `bcrypt` hashes (upgraded to Argon2id on first login), and `google_id` bindings.
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0001](../../project/product/accepted/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
+- **Governing PRD**: [PRD-0001](../../project/product/shipped/prd-0001-core-identity-oidc-hosted-portal-and-sdk.md)
 - **User Story**: [US-0001](../../project/user_stories/accepted/us-0001-global-user-registration-password-lifecycle-and-migration.md)

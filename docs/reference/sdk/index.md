@@ -31,3 +31,5 @@ Installable FastAPI verifier SDK performing zero-DB offline `EdDSA` JWT verifica
 - Client manifest: `config/clients.movie-ranking.json`
 - Seeder CLI: `scripts/seed_clients.py` (`--config`, `--base-url`, `--admin-key`, `--dry-run`, `--apply`)
 - Reference app: `examples/reference-app/app.py`
+- Full integration guide: [End-to-End Downstream App Integration Guide](../../how-to/sdk/integration-guide.md)
+- Complete API reference: [HTTP API Reference](../api-endpoints.md)
