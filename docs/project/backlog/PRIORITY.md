@@ -61,3 +61,8 @@ Strict sequential order of execution for engineering tasks.
 - **TASK-0057 (Complete)**: [`0057-automated-supply-chain-pinning-and-zero-cdn-invariants`](complete/0057-automated-supply-chain-pinning-and-zero-cdn-invariants.md)
 - **TASK-0058 (Complete)**: [`0058-disable-auto-dependabot-and-add-periodic-dependency-audit`](complete/0058-disable-auto-dependabot-and-add-periodic-dependency-audit.md)
 - **TASK-0059 (Complete)**: [`0059-dependency-review-runbook-governance-and-m3c-bdd-capstone`](complete/0059-dependency-review-runbook-governance-and-m3c-bdd-capstone.md)
+- **TASK-0060 (Refined)**: [`0060-dry-run-and-harden-scheduled-canary-mutation-and-audit-workflows`](refined/0060-dry-run-and-harden-scheduled-canary-mutation-and-audit-workflows.md)
+- **TASK-0061 (Refined)**: [`0061-cdk-readonly-aws-preflight-role-and-optional-ops-wiring`](refined/0061-cdk-readonly-aws-preflight-role-and-optional-ops-wiring.md)
+- **TASK-0062 (Refined)**: [`0062-extract-composition-root-to-eliminate-core-cycles`](refined/0062-extract-composition-root-to-eliminate-core-cycles.md)
+- **TASK-0063 (Refined)**: [`0063-decompose-modularity-danger-zone-files-below-320-lines`](refined/0063-decompose-modularity-danger-zone-files-below-320-lines.md)
+- **TASK-0064 (Refined)**: [`0064-milestone-4-docs-and-bdd-verification-capstone`](refined/0064-milestone-4-docs-and-bdd-verification-capstone.md)
