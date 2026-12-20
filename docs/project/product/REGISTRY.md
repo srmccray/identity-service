@@ -8,3 +8,4 @@
 | [PRD-0004](shipped/prd-0004-pre-deploy-guardrails-and-release-reliability.md) | Pre-Deploy Guardrails, Artifact & Migration Verification, and Release Hygiene | Shipped |
 | [PRD-0005](shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md) | Lambda Container Images, Downstream Integration Kit & Admin Operations Console | Shipped |
 | [PRD-0006](shipped/prd-0006-autonomous-delivery-hardening-and-aws-preflight.md) | Autonomous Delivery Hardening, AWS Preflight & Quality Gates | Shipped |
+| [PRD-0007](accepted/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md) | Supply-Chain Pinning, Lockfile Hardening & Periodic Dependency Review | Accepted |

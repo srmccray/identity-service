@@ -22,3 +22,6 @@
 | [US-0018](accepted/us-0018-aws-preflight-path-scoped-deploys-and-db-smoke-checks.md) | AWS Preflight, Path-Scoped Deploys, and DB-Aware Smoke Checks | Devon | `infra` | `PRD-0006` | Accepted |
 | [US-0019](accepted/us-0019-static-typing-mutation-enforcement-and-supply-chain-gates.md) | Static Typing, Mutation Enforcement, and Supply-Chain Security Gates | Devon | `core` | `PRD-0006` | Accepted |
 | [US-0020](accepted/us-0020-proactive-refactoring-synthetic-canary-and-small-pr-governance.md) | Proactive Refactoring, Synthetic Canary, and Small-PR Governance | Devon | `core` | `PRD-0006` | Accepted |
+| [US-0021](accepted/us-0021-locked-python-and-node-dependencies-with-zero-floating-installs.md) | Locked Python and Node Dependencies with Zero Floating Installs | Sam | `infra` | `PRD-0007` | Accepted |
+| [US-0022](accepted/us-0022-immutable-github-actions-shas-and-docker-digest-pinning.md) | Immutable GitHub Actions SHAs, Docker Digests, and Pinning Invariants | Sam | `infra` | `PRD-0007` | Accepted |
+| [US-0023](accepted/us-0023-periodic-human-reviewed-dependency-audit-and-cooldown-governance.md) | Periodic Human-Reviewed Dependency Audit and Cooldown Governance | Sam | `core` | `PRD-0007` | Accepted |
