@@ -15,7 +15,7 @@ scenarios:
 # US-0025 — Acyclic DDD Composition Root and Zero Danger-Zone Modularity
 
 ## Governing PRD
-- [`PRD-0008: Operational Wiring Verification, Acyclic DDD Composition Root & Modularity Hygiene`](../../product/accepted/prd-0008-operational-wiring-clean-architecture-and-modularity.md)
+- [`PRD-0008: Operational Wiring Verification, Acyclic DDD Composition Root & Modularity Hygiene`](../../product/shipped/prd-0008-operational-wiring-clean-architecture-and-modularity.md)
 
 ## User Story
 

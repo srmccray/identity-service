@@ -1,7 +1,7 @@
 ---
 id: '0060'
 title: Dry-Run and Harden Scheduled Canary, Mutation, and Dependency-Audit Workflows
-status: Refined
+status: Complete
 dependencies:
 - TASK-0048
 - TASK-0051

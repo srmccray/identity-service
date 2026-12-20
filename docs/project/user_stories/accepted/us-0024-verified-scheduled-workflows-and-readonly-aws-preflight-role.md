@@ -15,7 +15,7 @@ scenarios:
 # US-0024 — Verified Scheduled Workflows and Read-Only AWS Preflight Role
 
 ## Governing PRD
-- [`PRD-0008: Operational Wiring Verification, Acyclic DDD Composition Root & Modularity Hygiene`](../../product/accepted/prd-0008-operational-wiring-clean-architecture-and-modularity.md)
+- [`PRD-0008: Operational Wiring Verification, Acyclic DDD Composition Root & Modularity Hygiene`](../../product/shipped/prd-0008-operational-wiring-clean-architecture-and-modularity.md)
 
 ## User Story
 
