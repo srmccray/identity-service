@@ -27,3 +27,8 @@
 | [US-0023](accepted/us-0023-periodic-human-reviewed-dependency-audit-and-cooldown-governance.md) | Periodic Human-Reviewed Dependency Audit and Cooldown Governance | Sam | `core` | `PRD-0007` | Accepted |
 | [US-0024](accepted/us-0024-verified-scheduled-workflows-and-readonly-aws-preflight-role.md) | Verified Scheduled Workflows and Read-Only AWS Preflight Role | Devon | `infra` | `PRD-0008` | Accepted |
 | [US-0025](accepted/us-0025-acyclic-ddd-composition-root-and-zero-danger-zone-modularity.md) | Acyclic DDD Composition Root and Zero Danger-Zone Modularity | Devon | `core` | `PRD-0008` | Accepted |
+| [US-0026](accepted/us-0026-one-command-local-sandbox-with-stable-keys-local-issuer-and-worktree-isolation.md) | One-Command Local Sandbox with Stable Keys, Local Issuer and Worktree Isolation | Atlas | `devkit` | `PRD-0009` | Accepted |
+| [US-0027](accepted/us-0027-declarative-dev-seed-impersonation-login-and-dev-token-minting.md) | Declarative Dev Seed, Impersonation Login and Dev Token Minting | Nina | `devkit` | `PRD-0009` | Accepted |
+| [US-0028](accepted/us-0028-local-dev-mailbox-webhook-auto-delivery-and-offline-upstream-idp.md) | Local Dev Mailbox, Webhook Auto-Delivery and Offline Upstream IdP | Theo | `devkit` | `PRD-0009` | Accepted |
+| [US-0029](accepted/us-0029-offline-identity-client-testing-kit-for-new-systems.md) | Offline identity-client Testing Kit for New Systems | Nina | `sdk` | `PRD-0009` | Accepted |
+| [US-0030](accepted/us-0030-production-safety-guard-for-developer-features.md) | Production Safety Guard for Developer Features | Devon | `core` | `PRD-0009` | Accepted |

@@ -21,7 +21,7 @@ These rules are non-negotiable. Autonomous agents and human contributors must fo
    - Shared backlog files (`docs/project/backlog/`) must never be modified directly on feature branches; transitions are synchronized upon integration.
    - Governed by ADR-0005.
 4. **UV Workspace Package Management**:
-   - All Python tools and dependencies are managed through root UV workspace (`uv run pytest`, `uv run spec-ops ...`). Never invoke bare `pip` or create ad-hoc virtual environments.
+   - All Python tools and dependencies are managed through root UV workspace (`uv run pytest`, `uv lock --check`, `uv run spec-ops health`, `uv run spec-ops health --architecture`, `uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain`, `uv run ruff check src tests scripts packages alembic examples`, `uv run mypy src packages/identity-client/src scripts`, `uv run node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs`, `uv run spec-ops ...`). Never invoke bare `pip` or create ad-hoc virtual environments.
 5. **Specification as Code (PMaC)**:
    - Every requirement, persona, architectural decision, and work item lives under `docs/project/` as Markdown with YAML frontmatter.
    - Governed by ADR-0001.
@@ -50,6 +50,13 @@ These security and supply-chain guardrails are non-negotiable across all autonom
 3. **Allowlisted Command Execution**: Autonomous agents are strictly forbidden from executing non-allowlisted shell commands outside approved development toolchains.
 
 <!-- BEGIN CUSTOM INVARIANTS -->
+4. **Small-PR & Isolated Infra Cutover Discipline**:
+   - Keep pull requests narrowly scoped to a single milestone slice or vertical slice so diffs stay easy to review and roll back.
+   - Isolate breaking AWS infrastructure cutovers (e.g., ECR/Lambda runtime migrations, CloudFront/API Gateway resource replacements) into standalone infra PRs separate from application code changes.
+   - Inspect `cdk diff` output before merging infrastructure changes; never merge docs-only or application changes bundled with unreviewed CloudFormation replacements.
+5. **Locked Versions & Periodic Human-Reviewed Dependency Updates (ADR-0020)**:
+   - Keep all Python (`uv.lock` + locked dev tools), Node/CDK (`infra/package-lock.json` + `infra/.npmrc` `ignore-scripts=true`), GitHub Actions (40-char commit SHAs, no `version: "latest"`), and Docker images (`@sha256:` digests + `--require-hashes` wheels) strictly pinned; zero unpinned `uvx` calls or floating `^`/`~`/`>=` installs in app/infra manifests.
+   - Keep automated version-bump bot PRs disabled (`open-pull-requests-limit: 0`) and refresh dependencies only through periodic human-reviewed updates enforcing a `>= 7 day` release-age cooldown (except documented emergency CVEs).
 <!-- END CUSTOM INVARIANTS -->
 
 ---
@@ -132,6 +139,13 @@ When picking up engineering work:
 4. **Preflight Verification**:
    - Run `uv run spec-ops health` (verify 0 file limit violations, 0 warnings, and PRIORITY.md sync).
    - Run `uv run pytest` (verify 100% test pass rate across unit, BDD, and Hypothesis property tests).
+   - Run `uv lock --check` (verify quality preflight passes).
+   - Run `uv run spec-ops health` (verify quality preflight passes).
+   - Run `uv run spec-ops health --architecture` (verify quality preflight passes).
+   - Run `uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain` (verify quality preflight passes).
+   - Run `uv run ruff check src tests scripts packages alembic examples` (verify quality preflight passes).
+   - Run `uv run mypy src packages/identity-client/src scripts` (verify quality preflight passes).
+   - Run `uv run node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs` (verify quality preflight passes).
    - Run `uv run mutmut run` (verify mutant kill score on mutated domain modules).
    - Run `uv lock --check` (verify lockfile synchronization).
 5. **Complete**: Verify all Definition of Done (DoD) criteria; move task to `complete/` or use `spec-ops queue complete <task-id>`, update `PRIORITY.md`, and link commit or PR.

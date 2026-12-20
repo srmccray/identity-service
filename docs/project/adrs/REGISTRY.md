@@ -21,3 +21,4 @@
 | ADR-0019 | AWS Preflight Verification, Path-Scoped Deploys, and Enforced Autonomous Quality Gates | Accepted | 2026-12-19 |
 | ADR-0020 | Immutable Pinning, Release-Age Cooldown, and Human-Reviewed Dependency Updates | Accepted | 2026-12-19 |
 | ADR-0021 | Dedicated Composition Root, Read-Only AWS Preflight Role, and Verified Schedules | Accepted | 2026-12-19 |
+| ADR-0022 | Local Dev Profile, `devkit` Sandbox Bounded Context, and Production Safety Guard | Accepted | 2026-12-20 |
