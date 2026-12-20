@@ -106,6 +106,8 @@ test("custom domain, ACM TLS, optional Route 53 aliases, and SES/CI IAM are wire
   assert.ok(stackSource.includes("LambdaAliasName"));
   assert.ok(deployRoleSource.includes("ssm:GetParameter"));
   assert.ok(deployRoleSource.includes("cloudformation:DescribeStacks"));
+  assert.ok(deployRoleSource.includes("createGitHubPreflightRole"));
+  assert.ok(stackSource.includes("PreflightRoleArn"));
   assert.ok(deployRoleSource.includes("lambda:UpdateAlias"));
   assert.ok(deployRoleSource.includes("grantPullPush"));
   assert.ok(stackSource.includes("DistributionDomainName"));

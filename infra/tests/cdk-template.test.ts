@@ -7,6 +7,7 @@ import {
   AUTH_ROUTE_THROTTLES,
   IdentityServiceStack,
 } from "../lib/identity-service-stack";
+import { assertPreflightRoleReadOnly } from "./preflight-role-assertions";
 
 function buildStack(
   overrides: Partial<{
@@ -254,6 +255,13 @@ test("Staging stage synthesizes isolated resource names without colliding with p
   stagingTpl.hasResourceProperties("AWS::IAM::Role", {
     RoleName: "identity-service-deploy-staging",
   });
+  stagingTpl.hasResourceProperties("AWS::IAM::Role", {
+    RoleName: "identity-service-preflight-staging",
+  });
+});
+
+test("GitHubActionsPreflightRole grants strictly read-only permissions and exports PreflightRoleArn", () => {
+  assertPreflightRoleReadOnly(defaultTemplate);
 });
 
 test("cdk-nag AwsSolutionsChecks reports zero unsuppressed errors", () => {
