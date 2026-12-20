@@ -11,10 +11,10 @@ from hypothesis import strategies as st
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from authn.models import PortalSessionModel, RefreshFamilyModel, RefreshTokenModel  # noqa: F401
-from authn.pkce import compute_s256_challenge, verify_pkce_s256
+from authn.pkce import compute_s256_challenge, validate_code_verifier, verify_pkce_s256
 from authn.session_service import SessionService
 from core.database import Base
-from core.errors import UnauthorizedError
+from core.errors import BadRequestError, UnauthorizedError
 
 _VERIFIER_CHARS = st.sampled_from(list(string.ascii_letters + string.digits + "-._~"))
 
@@ -28,6 +28,20 @@ def test_s256_pkce_matches_only_exact_verifier(v1: str, v2: str) -> None:
     challenge = compute_s256_challenge(v1)
     assert verify_pkce_s256(v1, challenge) is True
     assert verify_pkce_s256(v2, challenge) is (v1 == v2)
+
+
+def test_pkce_rejects_malformed_verifiers_and_challenges() -> None:
+    with pytest.raises(BadRequestError, match="PKCE"):
+        validate_code_verifier("short")
+    with pytest.raises(BadRequestError, match="PKCE"):
+        validate_code_verifier(123)  # type: ignore[arg-type]
+    valid = "a" * 43
+    challenge = compute_s256_challenge(valid)
+    assert verify_pkce_s256("short", challenge) is False
+    assert verify_pkce_s256(valid, "") is False
+    assert verify_pkce_s256(123, challenge) is False  # type: ignore[arg-type]
+    assert verify_pkce_s256(valid, None) is False  # type: ignore[arg-type]
+    assert verify_pkce_s256(valid, "not-the-challenge") is False
 
 
 @settings(max_examples=15, deadline=None)
