@@ -1,7 +1,7 @@
 ---
 id: '0056'
 title: Pin Docker Image Digests and Verify Wheel Hashes in Dockerfile
-status: Refined
+status: Complete
 dependencies:
 - TASK-0034
 - TASK-0049

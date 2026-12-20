@@ -1,7 +1,7 @@
 ---
 id: '0053'
 title: Node/CDK Exact Pinning, Lockfile, npm ci --ignore-scripts, and npm audit
-status: Refined
+status: Complete
 dependencies:
 - TASK-0049
 governing_adrs:

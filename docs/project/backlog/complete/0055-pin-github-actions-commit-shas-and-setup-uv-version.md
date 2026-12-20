@@ -1,7 +1,7 @@
 ---
 id: '0055'
 title: Pin GitHub Actions Commit SHAs and Exact setup-uv Version
-status: Refined
+status: Complete
 dependencies:
 - TASK-0049
 - TASK-0051

@@ -16,7 +16,7 @@ scenarios:
 # US-0022 — Immutable GitHub Actions SHAs, Docker Digests, and Pinning Invariants
 
 ## Governing PRD
-- [`PRD-0007: Supply-Chain Pinning, Lockfile Hardening & Periodic Dependency Review`](../../product/accepted/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md)
+- [`PRD-0007: Supply-Chain Pinning, Lockfile Hardening & Periodic Dependency Review`](../../product/shipped/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md)
 
 ## User Story
 
