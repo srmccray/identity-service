@@ -63,7 +63,7 @@ def then_smoke_checks_default_db() -> None:
 
 @then("deploy workflows scope rollouts by changed paths while preserving manual dispatch")
 def then_deploy_workflows_scoped(m3b_p0: dict[str, str]) -> None:
-    assert "dorny/paths-filter@v4" in m3b_p0["deploy"]
+    assert "dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d" in m3b_p0["deploy"]
     assert "workflow_dispatch" in m3b_p0["deploy"]
     assert "docs/**" in m3b_p0["pages"]
     assert "workflow_dispatch" in m3b_p0["pages"]

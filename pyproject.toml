@@ -75,4 +75,5 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 no_implicit_optional = true
 check_untyped_defs = true
+explicit_package_bases = true
 mypy_path = ["src", "packages/identity-client/src"]
