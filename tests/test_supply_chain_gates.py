@@ -28,3 +28,4 @@ def test_p1_quality_and_supply_chain_gates_configured() -> None:
 
     for eco in ("github-actions", '"uv"', '"npm"', '"docker"'):
         assert eco in dependabot
+    assert dependabot.count("open-pull-requests-limit: 0") == 4
