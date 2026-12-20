@@ -14,15 +14,17 @@ uv sync --locked
 bash scripts/install_hooks.sh
 ```
 
-## Step 2: Run Database Migrations
-By default, `Settings` writes to a local SQLite database (`.local_dev.db`). If `.env.local` defines `DATABASE_URL_UNPOOLED` or `DATABASE_URL`, Alembic targets that PostgreSQL database automatically:
+## Step 2: Start the Local Sandbox (Recommended)
+Run one command to start a local PostgreSQL 16 container, persist dev signing keys, run migrations, and seed `config/dev-seed.json`:
+
+```bash
+uv run python scripts/dev.py up
+```
+
+(Pass `--db sqlite` if Docker is unavailable.) For manual uvicorn startup against `.local_dev.db`:
 
 ```bash
 uv run alembic upgrade head
-```
-
-## Step 3: Start the API & Hosted Portal
-```bash
 uv run uvicorn composition.app:app --app-dir src --reload
 ```
 

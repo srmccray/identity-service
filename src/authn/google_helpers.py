@@ -5,16 +5,28 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import httpx
 
 from core.errors import BadRequestError
 
+if TYPE_CHECKING:
+    from core.config import Settings
+
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 GOOGLE_TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo"
+
+
+def resolve_google_endpoints(settings: Settings) -> tuple[str, str, str]:
+    """Return configured (auth_url, token_url, tokeninfo_url) defaulting to Google prod."""
+    return (
+        settings.google_auth_url.strip() or GOOGLE_AUTH_URL,
+        settings.google_token_url.strip() or GOOGLE_TOKEN_URL,
+        settings.google_tokeninfo_url.strip() or GOOGLE_TOKENINFO_URL,
+    )
 
 
 class GoogleIdTokenVerifier(Protocol):
@@ -26,12 +38,18 @@ class GoogleIdTokenVerifier(Protocol):
 class TokeninfoGoogleVerifier:
     """HTTP verifier validating Google ID tokens via Google tokeninfo endpoint."""
 
-    def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        transport: httpx.AsyncBaseTransport | None = None,
+        *,
+        tokeninfo_url: str = GOOGLE_TOKENINFO_URL,
+    ) -> None:
         self._transport = transport
+        self._tokeninfo_url = tokeninfo_url
 
     async def verify(self, id_token: str, *, client_id: str) -> dict[str, Any]:
         async with httpx.AsyncClient(transport=self._transport, timeout=10.0) as client:
-            resp = await client.get(GOOGLE_TOKENINFO_URL, params={"id_token": id_token})
+            resp = await client.get(self._tokeninfo_url, params={"id_token": id_token})
         if resp.status_code != 200:
             raise BadRequestError("Invalid Google ID token.")
         claims = resp.json()
@@ -84,7 +102,13 @@ def validate_safe_redirect(redirect_uri: str | None, allowed_origins: list[str])
     raise BadRequestError("Invalid redirect_uri.")
 
 
-def build_google_auth_url(*, client_id: str, redirect_uri: str, state: str) -> str:
+def build_google_auth_url(
+    *,
+    client_id: str,
+    redirect_uri: str,
+    state: str,
+    auth_url: str = GOOGLE_AUTH_URL,
+) -> str:
     """Build the Google OAuth 2.0 authorization redirect URL."""
     params = {
         "client_id": client_id,
@@ -95,7 +119,7 @@ def build_google_auth_url(*, client_id: str, redirect_uri: str, state: str) -> s
         "access_type": "online",
         "prompt": "select_account",
     }
-    return f"{GOOGLE_AUTH_URL}?{urlencode(params)}"
+    return f"{auth_url}?{urlencode(params)}"
 
 
 async def exchange_google_code(
@@ -104,12 +128,13 @@ async def exchange_google_code(
     client_id: str,
     client_secret: str,
     callback_uri: str,
+    token_url: str = GOOGLE_TOKEN_URL,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> str:
     """Exchange a Google authorization code for a raw ID token string."""
     async with httpx.AsyncClient(transport=transport, timeout=10.0) as client:
         resp = await client.post(
-            GOOGLE_TOKEN_URL,
+            token_url,
             data={
                 "code": code,
                 "client_id": client_id,
