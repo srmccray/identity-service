@@ -63,6 +63,7 @@ def access_ctx(tmp_path: Path) -> Iterator[dict[str, Any]]:
     prefix = "/identity-service/prod"
     settings = Settings(
         _env_file=None,
+        app_env="production",
         database_url=db_url,
         ssm_parameter_prefix=prefix,
         ssm_loader=lambda _p: {

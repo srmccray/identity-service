@@ -21,6 +21,7 @@ def test_create_app_selects_email_sender_from_settings_and_ssm() -> None:
 
     prod_settings = Settings(
         _env_file=None,
+        app_env="production",
         ssm_parameter_prefix="/identity-service/prod",
         ssm_loader=lambda _prefix: {
             "SES_SOURCE_EMAIL": "noreply@stephenmccray.com",

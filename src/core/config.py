@@ -6,12 +6,14 @@ import json
 import re
 from collections.abc import Callable
 from contextvars import ContextVar
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import Field, field_validator
 from pydantic.fields import FieldInfo
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+
+AppEnv = Literal["local", "test", "staging", "production"]
 
 SsmLoader = Callable[[str], dict[str, str]]
 
@@ -125,6 +127,7 @@ class Settings(BaseSettings):
     )
 
     ssm_parameter_prefix: str = ""
+    app_env: AppEnv = "local"
     database_url: str = "sqlite+aiosqlite:///./.local_dev.db"
     database_url_unpooled: str = ""
     issuer: str = "https://auth.stephenmccray.com"
@@ -140,6 +143,11 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     google_client_secret: str = ""
     google_redirect_uri: str = "http://localhost:8000/v1/auth/google/callback"
+    google_auth_url: str = "https://accounts.google.com/o/oauth2/v2/auth"
+    google_token_url: str = "https://oauth2.googleapis.com/token"
+    google_tokeninfo_url: str = "https://oauth2.googleapis.com/tokeninfo"
+    dev_mailbox_dir: str = ""
+    dev_webhook_dispatch_interval_seconds: float = 0.0
     ses_source_email: str = ""
     aws_region: str = "us-east-1"
     allow_password_auth: bool = True

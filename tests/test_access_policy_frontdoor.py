@@ -69,6 +69,7 @@ def locked_env(tmp_path: Path) -> Iterator[tuple[TestClient, Path, Ed25519Keyrin
     prefix = "/identity-service/prod"
     settings = Settings(
         _env_file=None,
+        app_env="production",
         database_url=db_url,
         ssm_parameter_prefix=prefix,
         ssm_loader=lambda _p: {

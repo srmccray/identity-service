@@ -31,6 +31,7 @@ from core.database import check_db_ready, create_engine_and_sessionmaker, get_db
 from core.errors import UnauthorizedError, register_exception_handlers
 from core.logging_middleware import RequestIDMiddleware
 from core.portal_mount import create_portal_router, default_portal_dir
+from devkit.wiring import configure_dev_features
 from identity.email_port import EmailSender, InMemoryEmailSender, SESEmailSender
 from identity.external_service import ExternalIdentityService
 from identity.password_service import PasswordLifecycleService, SessionRevocationPort
@@ -159,6 +160,7 @@ def create_app(
 
     application.state.settings = resolved_settings
     application.state.keyring = resolved_keyring
+    configure_dev_features(application, resolved_settings)
     application.state.engine = engine
     application.state.sessionmaker = sessionmaker
     application.state.audit_service = AuditOutboxService()

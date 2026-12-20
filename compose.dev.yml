@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16@sha256:ecbbbb0453093dc78b6b392958709fe7a7c631c1e860f0123ef4938c2c5246ea
+    environment:
+      POSTGRES_USER: identity
+      POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "127.0.0.1:${DEV_PG_PORT:-54329}:5432"
+    volumes:
+      - identity_dev_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U identity -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  identity_dev_pgdata:

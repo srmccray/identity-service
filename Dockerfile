@@ -11,4 +11,5 @@ FROM public.ecr.aws/lambda/python:3.13@sha256:52dd585ea7dcaf2f13d7fc3c8413472c9a
 COPY --from=builder /opt/deps ${LAMBDA_TASK_ROOT}
 COPY src ${LAMBDA_TASK_ROOT}/src
 COPY lambda_handler.py ${LAMBDA_TASK_ROOT}/lambda_handler.py
+ENV APP_ENV=production
 CMD ["lambda_handler.handler"]

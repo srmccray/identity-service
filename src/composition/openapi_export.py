@@ -18,6 +18,7 @@ def build_offline_app() -> FastAPI:
     """Create a FastAPI instance configured for zero-DB offline schema export."""
     offline_settings = Settings(
         _env_file=None,
+        app_env="production",
         database_url="sqlite+aiosqlite:///:memory:",
         ssm_parameter_prefix="",
     )
