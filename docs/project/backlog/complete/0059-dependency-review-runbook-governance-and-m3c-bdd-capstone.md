@@ -1,7 +1,7 @@
 ---
 id: '0059'
 title: Dependency Review Runbook, AGENTS.md Policy, and Milestone 3c BDD Capstone
-status: Refined
+status: Complete
 dependencies:
 - TASK-0057
 - TASK-0058

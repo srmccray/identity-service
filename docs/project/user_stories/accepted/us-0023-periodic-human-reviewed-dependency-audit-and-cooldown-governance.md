@@ -16,7 +16,7 @@ scenarios:
 # US-0023 — Periodic Human-Reviewed Dependency Audit and Cooldown Governance
 
 ## Governing PRD
-- [`PRD-0007: Supply-Chain Pinning, Lockfile Hardening & Periodic Dependency Review`](../../product/accepted/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md)
+- [`PRD-0007: Supply-Chain Pinning, Lockfile Hardening & Periodic Dependency Review`](../../product/shipped/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md)
 
 ## User Story
 

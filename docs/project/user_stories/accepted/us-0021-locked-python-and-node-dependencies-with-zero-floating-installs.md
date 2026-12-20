@@ -16,7 +16,7 @@ scenarios:
 # US-0021 — Locked Python and Node Dependencies with Zero Floating Installs
 
 ## Governing PRD
-- [`PRD-0007: Supply-Chain Pinning, Lockfile Hardening & Periodic Dependency Review`](../../product/accepted/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md)
+- [`PRD-0007: Supply-Chain Pinning, Lockfile Hardening & Periodic Dependency Review`](../../product/shipped/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md)
 
 ## User Story
 

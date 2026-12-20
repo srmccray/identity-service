@@ -1,7 +1,8 @@
 ---
 id: '0007'
 title: Supply-Chain Pinning, Lockfile Hardening & Periodic Dependency Review
-status: Accepted
+status: Shipped
+shipped_date: 2026-12-19
 created: 2026-12-19
 target_persona: Sam, Devon
 component: infra

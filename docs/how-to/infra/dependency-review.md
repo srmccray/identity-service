@@ -79,6 +79,6 @@ When a `HIGH` or `CRITICAL` advisory affects a pinned package and the fixed vers
 3. Verify `pip-audit`, `npm audit --audit-level=high`, Trivy container scan, and full CI pass cleanly before merging.
 
 ## Specifications & Traceability
-- **Governing PRD**: [PRD-0007](../../project/product/accepted/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md)
+- **Governing PRD**: [PRD-0007](../../project/product/shipped/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md)
 - **Governing ADRs**: [ADR-0011](../../project/adrs/accepted/adr-0011-immutable-supply-chain-lockfile-enforcement.md), [ADR-0020](../../project/adrs/accepted/adr-0020-immutable-pinning-cooldown-and-human-reviewed-dependency-updates.md)
 - **User Stories**: [US-0021](../../project/user_stories/accepted/us-0021-locked-python-and-node-dependencies-with-zero-floating-installs.md), [US-0022](../../project/user_stories/accepted/us-0022-immutable-github-actions-shas-and-docker-digest-pinning.md), [US-0023](../../project/user_stories/accepted/us-0023-periodic-human-reviewed-dependency-audit-and-cooldown-governance.md)

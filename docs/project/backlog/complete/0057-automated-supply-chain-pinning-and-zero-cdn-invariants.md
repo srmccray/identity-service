@@ -1,7 +1,7 @@
 ---
 id: '0057'
 title: Automated Supply-Chain Pinning and Zero-CDN Portal Invariants
-status: Refined
+status: Complete
 dependencies:
 - TASK-0053
 - TASK-0054

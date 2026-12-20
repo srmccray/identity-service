@@ -1,7 +1,7 @@
 ---
 id: '0058'
 title: Disable Auto-PR Dependabot and Add Periodic Dependency Audit Workflow
-status: Refined
+status: Complete
 dependencies:
 - TASK-0049
 - TASK-0053
