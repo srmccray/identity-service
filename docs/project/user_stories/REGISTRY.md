@@ -32,3 +32,4 @@
 | [US-0028](accepted/us-0028-local-dev-mailbox-webhook-auto-delivery-and-offline-upstream-idp.md) | Local Dev Mailbox, Webhook Auto-Delivery and Offline Upstream IdP | Theo | `devkit` | `PRD-0009` | Accepted |
 | [US-0029](accepted/us-0029-offline-identity-client-testing-kit-for-new-systems.md) | Offline identity-client Testing Kit for New Systems | Nina | `sdk` | `PRD-0009` | Accepted |
 | [US-0030](accepted/us-0030-production-safety-guard-for-developer-features.md) | Production Safety Guard for Developer Features | Devon | `core` | `PRD-0009` | Accepted |
+| [US-0031](accepted/us-0031-per-client-allowed-auth-methods-and-idp-hint.md) | Per-Client Allowed Auth Methods and OIDC idp_hint=google Routing | Sam | `authn` | `PRD-0001` | Accepted |

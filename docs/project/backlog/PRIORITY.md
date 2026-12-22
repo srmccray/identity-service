@@ -2,6 +2,7 @@
 
 Strict sequential order of execution for engineering tasks.
 
+- **TASK-0075 (Refined)**: [`0075-per-client-allowed-auth-methods-and-idp-hint`](refined/0075-per-client-allowed-auth-methods-and-idp-hint.md)
 - **TASK-0001 (Complete)**: [`0001-serverless-hexagonal-foundation-postgres-ssm-and-openapi`](complete/0001-serverless-hexagonal-foundation-postgres-ssm-and-openapi.md)
 - **TASK-0009 (Complete)**: [`0009-identity-client-fastapi-jwks-and-webhook-sdk`](complete/0009-identity-client-fastapi-jwks-and-webhook-sdk.md)
 - **TASK-0002 (Complete)**: [`0002-hash-chained-security-audit-and-webhook-outbox`](complete/0002-hash-chained-security-audit-and-webhook-outbox.md)
