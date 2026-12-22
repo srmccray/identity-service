@@ -1,7 +1,7 @@
 ---
 id: '0075'
 title: "Per-client allowed_auth_methods and OIDC idp_hint=google routing"
-status: Refined
+status: Complete
 created: 2026-12-21
 persona: Sam
 target_bc: authn
