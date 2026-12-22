@@ -62,6 +62,7 @@ component: core
 - [US-0004: Hosted Auth & Account Portal (`auth.stephenmccray.com`) with Multi-App Silent SSO](../../user_stories/accepted/us-0004-hosted-auth-portal-and-multi-app-silent-sso.md)
 - [US-0005: Zero-DB Offline JWKS Token and Webhook Verification via `identity-client` FastAPI SDK](../../user_stories/accepted/us-0005-zero-db-jwks-and-webhook-verification-fastapi-sdk.md)
 - [US-0006: Hash-Chained Security Audit Trail, Webhook Outbox, and Serverless CDK Deployment](../../user_stories/accepted/us-0006-hash-chained-audit-webhook-outbox-and-serverless-cdk.md)
+- [US-0031: Per-Client Allowed Auth Methods and OIDC idp_hint=google Routing](../../user_stories/accepted/us-0031-per-client-allowed-auth-methods-and-idp-hint.md)
 
 ## Implementing Backlog Tasks
 
@@ -75,3 +76,4 @@ component: core
 - `TASK-0008`: Hosted Login and Account Portal UI (`auth.stephenmccray.com`) with Per-Client Branding (`portal`)
 - `TASK-0009`: `identity-client` FastAPI SDK (Zero-DB Cached JWKS Verifier and Signed Webhook Verifier) (`sdk`)
 - `TASK-0010`: AWS CDK Serverless Stack (`auth.stephenmccray.com`, Edge-Cached JWKS, S3 Portal, and Mangum Lambda) (`infra`)
+- `TASK-0075`: Per-client `allowed_auth_methods` and OIDC `idp_hint=google` routing (`authn`)
