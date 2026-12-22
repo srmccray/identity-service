@@ -53,18 +53,28 @@ export async function renderPortalApp({
     }
   }
   const passwordAuthEnabled = authConfig?.password_auth_enabled !== false;
+  const clientAllowed = Array.isArray(branding?.allowed_auth_methods)
+    ? branding.allowed_auth_methods
+    : null;
+  const idpHint = (searchParams.get("idp_hint") || "").toLowerCase();
+  const effectivePasswordEnabled =
+    passwordAuthEnabled &&
+    (!clientAllowed || clientAllowed.includes("password")) &&
+    idpHint !== "google";
+  const effectivePasskeyEnabled =
+    (!clientAllowed || clientAllowed.includes("passkey")) && idpHint !== "google";
 
-  if (passwordAuthEnabled && pathname === "/register") {
+  if (effectivePasswordEnabled && pathname === "/register") {
     root.innerHTML = renderRegisterView({ branding, error: errorParam, query });
     attachRegisterHandlers(root, { api, searchParams, navigate, redirect });
     return;
   }
-  if (passwordAuthEnabled && pathname === "/forgot-password") {
+  if (effectivePasswordEnabled && pathname === "/forgot-password") {
     root.innerHTML = renderForgotPasswordView({ error: errorParam });
     attachResetHandlers(root, { api, navigate });
     return;
   }
-  if (passwordAuthEnabled && pathname === "/reset-password") {
+  if (effectivePasswordEnabled && pathname === "/reset-password") {
     root.innerHTML = renderResetConfirmView({
       token: searchParams.get("token") || "",
       error: errorParam,
@@ -153,7 +163,13 @@ export async function renderPortalApp({
     }
   }
 
-  root.innerHTML = renderLoginView({ branding, error: errorParam, query, passwordAuthEnabled });
+  root.innerHTML = renderLoginView({
+    branding,
+    error: errorParam,
+    query,
+    passwordAuthEnabled: effectivePasswordEnabled,
+    passkeyAuthEnabled: effectivePasskeyEnabled,
+  });
   attachLoginHandlers(root, { api, searchParams, navigate, redirect });
 }
 

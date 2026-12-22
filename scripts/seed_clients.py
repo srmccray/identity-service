@@ -15,6 +15,7 @@ _COMPARE_FIELDS = (
     "display_name",
     "redirect_uris",
     "allowed_scopes",
+    "allowed_auth_methods",
     "logo_url",
     "accent_color",
     "is_public",
@@ -35,6 +36,10 @@ def _normalize_client(entry: dict[str, Any]) -> dict[str, Any]:
             if str(s).strip()
         )
     )
+    raw_methods = entry.get("allowed_auth_methods") or ["password", "google", "passkey"]
+    allowed_auth_methods = list(
+        dict.fromkeys(str(m).strip().lower() for m in raw_methods if str(m).strip())
+    )
     accent = entry.get("accent_color")
     accent_clean = str(accent).strip().lower() if isinstance(accent, str) and accent.strip() else None
     logo = entry.get("logo_url")
@@ -44,6 +49,7 @@ def _normalize_client(entry: dict[str, Any]) -> dict[str, Any]:
         "display_name": str(entry.get("display_name") or client_id).strip(),
         "redirect_uris": redirect_uris,
         "allowed_scopes": allowed_scopes,
+        "allowed_auth_methods": allowed_auth_methods,
         "logo_url": logo_clean,
         "accent_color": accent_clean,
         "is_public": bool(entry.get("is_public", True)),

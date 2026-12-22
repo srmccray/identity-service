@@ -73,6 +73,7 @@ class OidcService:
         display_name: str,
         redirect_uris: Sequence[str],
         allowed_scopes: Sequence[str] = ("openid", "profile", "email", "offline_access"),
+        allowed_auth_methods: Sequence[str] | None = None,
         logo_url: str | None = None,
         accent_color: str | None = None,
         is_public: bool = True,
@@ -81,6 +82,7 @@ class OidcService:
         result = await register_oauth_client(
             session, client_id=client_id, display_name=display_name,
             redirect_uris=redirect_uris, allowed_scopes=allowed_scopes,
+            allowed_auth_methods=allowed_auth_methods,
             logo_url=logo_url, accent_color=accent_color, is_public=is_public,
         )
         await self._emit_audit(
@@ -110,6 +112,7 @@ class OidcService:
         display_name: str | None = None,
         redirect_uris: Sequence[str] | None = None,
         allowed_scopes: Sequence[str] | None = None,
+        allowed_auth_methods: Sequence[str] | None = None,
         logo_url: Any = UNSET,
         accent_color: Any = UNSET,
         is_public: bool | None = None,
@@ -118,6 +121,7 @@ class OidcService:
         result = await update_oauth_client(
             session, client_id=client_id, display_name=display_name,
             redirect_uris=redirect_uris, allowed_scopes=allowed_scopes,
+            allowed_auth_methods=allowed_auth_methods,
             logo_url=logo_url, accent_color=accent_color, is_public=is_public,
         )
         await self._emit_audit(
@@ -132,6 +136,19 @@ class OidcService:
         await self._emit_audit(
             session, event_type="oidc.client_deleted", subject_id=client_id, metadata={}
         )
+
+    async def ensure_client_allows_auth_method(
+        self, session: AsyncSession, *, client_id: str | None, method: str
+    ) -> None:
+        """Reject authentication attempts using a method disallowed by the target OIDC client."""
+        if not client_id:
+            return
+        client = await session.get(OAuthClientModel, client_id)
+        if client is None:
+            return
+        allowed = set(json.loads(getattr(client, "allowed_auth_methods_json", '["password","google","passkey"]')))
+        if method not in allowed:
+            raise BadRequestError(f"Authentication method '{method}' is not enabled for this client.")
 
     async def validate_authorize_request(
         self,
@@ -275,12 +292,7 @@ class OidcService:
         return payload
 
     async def exchange_refresh_token(
-        self,
-        session: AsyncSession,
-        *,
-        client_id: str,
-        refresh_token: str,
-        access_ttl_seconds: int = 900,
+        self, session: AsyncSession, *, client_id: str, refresh_token: str, access_ttl_seconds: int = 900,
     ) -> dict[str, Any]:
         """Rotate a single-use refresh token and mint a fresh EdDSA access token."""
         family, next_refresh = await self._sessions.rotate_refresh_token(
@@ -293,16 +305,10 @@ class OidcService:
         if not profile.is_active:
             raise UnauthorizedError("Account is disabled.")
         access_token = self._keyring.mint_access_token(
-            sub=profile.id, aud=family.client_id, email=profile.email,
-            expires_in_seconds=access_ttl_seconds,
+            sub=profile.id, aud=family.client_id, email=profile.email, expires_in_seconds=access_ttl_seconds,
         )
         await self._emit_audit(
             session, event_type="oidc.token_exchanged",
             actor_id=profile.id, subject_id=family.client_id, metadata={"grant_type": "refresh_token"},
         )
-        return {
-            "access_token": access_token,
-            "token_type": "Bearer",
-            "expires_in": access_ttl_seconds,
-            "refresh_token": next_refresh,
-        }
+        return {"access_token": access_token, "token_type": "Bearer", "expires_in": access_ttl_seconds, "refresh_token": next_refresh}

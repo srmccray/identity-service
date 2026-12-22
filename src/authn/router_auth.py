@@ -79,6 +79,11 @@ def create_auth_router(
         if not email or not password:
             raise BadRequestError("Email and password are required.")
         ensure_email_allowed(email, settings)
+        oidc_svc = getattr(request.app.state, "oidc_service", None)
+        if oidc_svc is not None and client_id:
+            await oidc_svc.ensure_client_allows_auth_method(
+                session, client_id=client_id, method="password"
+            )
 
         identity_svc: IdentityPort = request.app.state.identity_service
         session_svc: SessionService = request.app.state.session_service

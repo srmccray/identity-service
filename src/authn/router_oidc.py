@@ -28,6 +28,7 @@ class RegisterClientRequest(BaseModel):
     allowed_scopes: list[str] = Field(
         default_factory=lambda: ["openid", "profile", "email", "offline_access"]
     )
+    allowed_auth_methods: list[str] | None = None
     logo_url: str | None = None
     accent_color: str | None = None
     is_public: bool = True
@@ -39,6 +40,7 @@ class UpdateClientRequest(BaseModel):
     display_name: str | None = None
     redirect_uris: list[str] | None = None
     allowed_scopes: list[str] | None = None
+    allowed_auth_methods: list[str] | None = None
     logo_url: str | None = None
     accent_color: str | None = None
     is_public: bool | None = None
@@ -87,6 +89,7 @@ def create_oidc_router(
             display_name=payload.display_name,
             redirect_uris=payload.redirect_uris,
             allowed_scopes=payload.allowed_scopes,
+            allowed_auth_methods=payload.allowed_auth_methods,
             logo_url=payload.logo_url,
             accent_color=payload.accent_color,
             is_public=payload.is_public,
@@ -115,7 +118,15 @@ def create_oidc_router(
         oidc_svc: OidcService = request.app.state.oidc_service
         fields = payload.model_fields_set
         kwargs: dict[str, Any] = {}
-        for key in ("display_name", "redirect_uris", "allowed_scopes", "logo_url", "accent_color", "is_public"):
+        for key in (
+            "display_name",
+            "redirect_uris",
+            "allowed_scopes",
+            "allowed_auth_methods",
+            "logo_url",
+            "accent_color",
+            "is_public",
+        ):
             if key in fields:
                 kwargs[key] = getattr(payload, key)
         updated = await oidc_svc.update_client(session, client_id=client_id, **kwargs)
@@ -155,11 +166,12 @@ def create_oidc_router(
         state: str | None = Query(None),
         nonce: str | None = Query(None),
         prompt: str | None = Query(None),
+        idp_hint: str | None = Query(None),
         session: AsyncSession = Depends(get_session),
     ) -> RedirectResponse:
         oidc_svc: OidcService = request.app.state.oidc_service
         session_svc: SessionService = request.app.state.session_service
-        await oidc_svc.validate_authorize_request(
+        client_row = await oidc_svc.validate_authorize_request(
             session,
             client_id=client_id,
             redirect_uri=redirect_uri,
@@ -167,6 +179,15 @@ def create_oidc_router(
             code_challenge=code_challenge,
             code_challenge_method=code_challenge_method,
             scope=scope,
+        )
+        client_allowed = set(
+            json.loads(
+                getattr(
+                    client_row,
+                    "allowed_auth_methods_json",
+                    '["password", "google", "passkey"]',
+                )
+            )
         )
 
         raw_portal = request.cookies.get(PORTAL_SESSION_COOKIE)
@@ -185,23 +206,30 @@ def create_oidc_router(
                 raise UnauthorizedError("Account is disabled.") from exc
 
         if portal_session is not None and prompt != "login":
-            assert code_challenge is not None
             amr = json.loads(portal_session.amr_json)
-            code = await oidc_svc.issue_authorization_code(
-                session,
-                client_id=client_id,
-                user_id=portal_session.user_id,
-                redirect_uri=redirect_uri,
-                code_challenge=code_challenge,
-                scope=scope,
-                nonce=nonce,
-                amr=amr,
-            )
-            await session.commit()
-            params: dict[str, str] = {"code": code}
-            if state is not None:
-                params["state"] = state
-            return RedirectResponse(url=_append_query_params(redirect_uri, params), status_code=302)
+            amr_methods = {
+                "google" if m == "google" else "passkey" if m in ("hwk", "passkey") else "password"
+                for m in amr
+            }
+            hint = (idp_hint or "").strip().lower()
+            hint_ok = not hint or hint in amr_methods
+            if (amr_methods & client_allowed) and hint_ok:
+                assert code_challenge is not None
+                code = await oidc_svc.issue_authorization_code(
+                    session,
+                    client_id=client_id,
+                    user_id=portal_session.user_id,
+                    redirect_uri=redirect_uri,
+                    code_challenge=code_challenge,
+                    scope=scope,
+                    nonce=nonce,
+                    amr=amr,
+                )
+                await session.commit()
+                params: dict[str, str] = {"code": code}
+                if state is not None:
+                    params["state"] = state
+                return RedirectResponse(url=_append_query_params(redirect_uri, params), status_code=302)
 
         if prompt == "none":
             err_params: dict[str, str] = {"error": "login_required"}
@@ -210,6 +238,37 @@ def create_oidc_router(
             return RedirectResponse(
                 url=_append_query_params(redirect_uri, err_params), status_code=302
             )
+
+        settings = request.app.state.settings
+        google_configured = bool(
+            str(getattr(settings, "google_client_id", "")).strip()
+            and str(getattr(settings, "google_client_secret", "")).strip()
+        )
+        hint_clean = (idp_hint or "").strip().lower()
+        want_google_direct = hint_clean == "google" or client_allowed == {"google"}
+        google_svc = getattr(request.app.state, "google_service", None)
+        if (
+            want_google_direct
+            and google_configured
+            and google_svc is not None
+            and "error" not in request.query_params
+            and code_challenge
+        ):
+            oidc_q: dict[str, str] = {
+                "client_id": client_id,
+                "redirect_uri": redirect_uri,
+                "response_type": response_type,
+                "code_challenge": code_challenge,
+                "code_challenge_method": code_challenge_method or "S256",
+                "scope": scope,
+            }
+            if state is not None:
+                oidc_q["state"] = state
+            if nonce is not None:
+                oidc_q["nonce"] = nonce
+            auth_url = await google_svc.start_login(session, redirect_uri=None, oidc_query=oidc_q)
+            await session.commit()
+            return RedirectResponse(url=auth_url, status_code=302)
 
         login_query = urlencode(list(request.query_params.multi_items()))
         return RedirectResponse(url=f"/login?{login_query}" if login_query else "/login", status_code=302)
