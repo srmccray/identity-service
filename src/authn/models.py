@@ -22,6 +22,9 @@ class OAuthClientModel(Base):
     accent_color: Mapped[str | None] = mapped_column(String(32), nullable=True)
     redirect_uris_json: Mapped[str] = mapped_column(Text, nullable=False)
     allowed_scopes_json: Mapped[str] = mapped_column(Text, nullable=False)
+    allowed_auth_methods_json: Mapped[str] = mapped_column(
+        Text, nullable=False, default='["password", "google", "passkey"]'
+    )
     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     client_secret_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

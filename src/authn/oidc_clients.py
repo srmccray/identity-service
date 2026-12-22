@@ -16,7 +16,24 @@ from authn.models import OAuthClientModel
 from core.errors import ConflictError, NotFoundError, ValidationDomainError
 
 _HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+VALID_AUTH_METHODS = frozenset({"password", "google", "passkey"})
+DEFAULT_ALLOWED_AUTH_METHODS: tuple[str, ...] = ("password", "google", "passkey")
 UNSET: Any = object()
+
+
+def validate_allowed_auth_methods(methods: Sequence[str] | None) -> list[str]:
+    """Validate and deduplicate allowed authentication methods for an OIDC client."""
+    if methods is None:
+        return list(DEFAULT_ALLOWED_AUTH_METHODS)
+    clean = [str(m).strip().lower() for m in methods if isinstance(m, str) and str(m).strip()]
+    if not clean:
+        raise ValidationDomainError("At least one allowed_auth_method is required.")
+    for item in clean:
+        if item not in VALID_AUTH_METHODS:
+            raise ValidationDomainError(
+                f"Unsupported auth method '{item}'; expected one of {sorted(VALID_AUTH_METHODS)}."
+            )
+    return list(dict.fromkeys(clean))
 
 
 def validate_redirect_uris(redirect_uris: Sequence[str]) -> list[str]:
@@ -45,6 +62,8 @@ def validate_accent_color(accent_color: str | None) -> str | None:
 
 def client_to_dict(client: OAuthClientModel) -> dict[str, Any]:
     """Serialize an OAuthClientModel into a public dictionary."""
+    raw_methods = getattr(client, "allowed_auth_methods_json", None)
+    methods = json.loads(raw_methods) if raw_methods else list(DEFAULT_ALLOWED_AUTH_METHODS)
     return {
         "client_id": client.client_id,
         "display_name": client.display_name,
@@ -52,6 +71,7 @@ def client_to_dict(client: OAuthClientModel) -> dict[str, Any]:
         "accent_color": client.accent_color,
         "redirect_uris": json.loads(client.redirect_uris_json),
         "allowed_scopes": json.loads(client.allowed_scopes_json),
+        "allowed_auth_methods": methods,
         "is_public": client.is_public,
     }
 
@@ -63,6 +83,7 @@ async def register_oauth_client(
     display_name: str,
     redirect_uris: Sequence[str],
     allowed_scopes: Sequence[str] = ("openid", "profile", "email", "offline_access"),
+    allowed_auth_methods: Sequence[str] | None = None,
     logo_url: str | None = None,
     accent_color: str | None = None,
     is_public: bool = True,
@@ -73,6 +94,7 @@ async def register_oauth_client(
         raise ValidationDomainError("client_id must not be empty.")
     clean_uris = validate_redirect_uris(redirect_uris)
     clean_color = validate_accent_color(accent_color)
+    clean_methods = validate_allowed_auth_methods(allowed_auth_methods)
     existing = await session.get(OAuthClientModel, clean_id)
     if existing is not None:
         raise ConflictError(f"OIDC client '{clean_id}' is already registered.")
@@ -83,6 +105,7 @@ async def register_oauth_client(
         accent_color=clean_color,
         redirect_uris_json=json.dumps(clean_uris),
         allowed_scopes_json=json.dumps(list(allowed_scopes)),
+        allowed_auth_methods_json=json.dumps(clean_methods),
         is_public=is_public,
         client_secret_hash=None,
         created_at=datetime.now(timezone.utc),
@@ -106,6 +129,7 @@ async def update_oauth_client(
     display_name: str | None = None,
     redirect_uris: Sequence[str] | None = None,
     allowed_scopes: Sequence[str] | None = None,
+    allowed_auth_methods: Sequence[str] | None = None,
     logo_url: Any = UNSET,
     accent_color: Any = UNSET,
     is_public: bool | None = None,
@@ -126,6 +150,10 @@ async def update_oauth_client(
         if not clean_scopes:
             raise ValidationDomainError("At least one allowed_scope is required.")
         client.allowed_scopes_json = json.dumps(list(dict.fromkeys(clean_scopes)))
+    if allowed_auth_methods is not None:
+        client.allowed_auth_methods_json = json.dumps(
+            validate_allowed_auth_methods(allowed_auth_methods)
+        )
     if logo_url is not UNSET:
         client.logo_url = logo_url
     if accent_color is not UNSET:

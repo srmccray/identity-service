@@ -130,4 +130,13 @@ test("google-only portal mode hides password forms and maps access_denied errors
   });
   assert.equal(googleOnlyAcct.includes('id="password-form"'), false);
   assert.ok(googleOnlyAcct.includes("Google (Linked)"));
+
+  const clientGoogleOnly = renderLoginView({
+    branding: { display_name: "Movie Ranking", allowed_auth_methods: ["google"] },
+    passwordAuthEnabled: false,
+    passkeyAuthEnabled: false,
+  });
+  assert.ok(clientGoogleOnly.includes("Continue with Google"));
+  assert.equal(clientGoogleOnly.includes('id="login-form"'), false);
+  assert.equal(clientGoogleOnly.includes('id="passkey-login-btn"'), false);
 });

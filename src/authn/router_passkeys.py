@@ -110,6 +110,11 @@ def create_passkeys_router(
         session_svc: SessionService = request.app.state.session_service
         keyring: Ed25519Keyring = request.app.state.keyring
         settings = request.app.state.settings
+        oidc_svc = getattr(request.app.state, "oidc_service", None)
+        if oidc_svc is not None and payload.client_id:
+            await oidc_svc.ensure_client_allows_auth_method(
+                session, client_id=payload.client_id, method="passkey"
+            )
 
         uid = await svc.finish_authentication(
             session, challenge_b64=payload.challenge, credential=payload.credential

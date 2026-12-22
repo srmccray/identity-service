@@ -26,6 +26,7 @@ export function renderLoginView({
   error = "",
   query = "",
   passwordAuthEnabled = true,
+  passkeyAuthEnabled = passwordAuthEnabled,
 } = {}) {
   const qsSuffix = query ? `?${query}` : "";
   const resolvedError = LOGIN_ERROR_MESSAGES[error] || error;
@@ -33,7 +34,7 @@ export function renderLoginView({
     ? `<div class="alert alert-error" role="alert">${escapeHtml(resolvedError)}</div>`
     : "";
 
-  if (!passwordAuthEnabled) {
+  if (!passwordAuthEnabled && !passkeyAuthEnabled) {
     return `
       ${renderBrandingHeader(branding, "Sign in to")}
       ${errorBanner}
@@ -47,7 +48,9 @@ export function renderLoginView({
   return `
     ${renderBrandingHeader(branding, "Sign in to")}
     ${errorBanner}
-    <form id="login-form" class="stack">
+    ${
+      passwordAuthEnabled
+        ? `<form id="login-form" class="stack">
       <label class="field">
         <span>Email</span>
         <input name="email" type="email" autocomplete="email" required />
@@ -57,19 +60,29 @@ export function renderLoginView({
         <input name="password" type="password" autocomplete="current-password" required />
       </label>
       <button type="submit" class="btn btn-primary">Sign In</button>
-    </form>
+    </form>`
+        : ""
+    }
     <div style="margin-top: 12px;">
-      <button id="google-login-btn" type="button" class="btn btn-secondary">
+      <button id="google-login-btn" type="button" class="btn ${passwordAuthEnabled ? "btn-secondary" : "btn-primary"}">
         Continue with Google
       </button>
-      <button id="passkey-login-btn" type="button" class="btn btn-secondary" style="margin-top:8px;">
+      ${
+        passkeyAuthEnabled
+          ? `<button id="passkey-login-btn" type="button" class="btn btn-secondary" style="margin-top:8px;">
         Sign in with Passkey
-      </button>
+      </button>`
+          : ""
+      }
     </div>
-    <div class="portal-links">
+    ${
+      passwordAuthEnabled
+        ? `<div class="portal-links">
       <a href="/register${escapeHtml(qsSuffix)}">Create account</a>
       <a href="/forgot-password${escapeHtml(qsSuffix)}">Forgot password?</a>
-    </div>
+    </div>`
+        : ""
+    }
   `;
 }
 

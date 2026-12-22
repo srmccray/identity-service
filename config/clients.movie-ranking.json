@@ -5,8 +5,10 @@
       "display_name": "Movie Ranking",
       "redirect_uris": [
         "https://movies.stephenmccray.com/auth/callback",
+        "https://movies.stephenmccray.com/api/v1/auth/callback",
         "http://localhost:8000/auth/callback",
-        "http://localhost:5173/auth/callback"
+        "http://localhost:5173/auth/callback",
+        "http://localhost:5173/api/v1/auth/callback"
       ],
       "allowed_scopes": [
         "openid",
@@ -14,7 +16,10 @@
         "email",
         "offline_access"
       ],
-      "logo_url": null,
+      "allowed_auth_methods": [
+        "google"
+      ],
+      "logo_url": "https://movies.stephenmccray.com/logo-mark.png",
       "accent_color": "#a855f7",
       "is_public": true
     }
