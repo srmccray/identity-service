@@ -1,7 +1,7 @@
 ---
 id: '0011'
 title: Shared Platform CDK Cutover
-status: Accepted
+status: Shipped
 created: 2026-12-24
 target_persona: "Devon"
 component: infra
@@ -34,4 +34,4 @@ component: infra
 
 ## Implementing Backlog Tasks
 
-- [`TASK-0078`: Cut infra over to SHA-pinned platform-cdk with zero replacements](../../backlog/refined/0078-cut-infra-over-to-sha-pinned-platform-cdk-zero-replac.md)
+- [`TASK-0078`: Cut infra over to SHA-pinned platform-cdk with zero replacements](../../backlog/complete/0078-cut-infra-over-to-sha-pinned-platform-cdk-zero-replac.md)

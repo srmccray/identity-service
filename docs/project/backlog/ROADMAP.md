@@ -82,3 +82,5 @@ Make `identity-service` fast to iterate on and safe to prototype new systems aga
 ## Milestone 7: Shared Platform CDK Migration (`PRD-0011`, `US-0034`, `TASK-0078`, `ADR-0024`)
 - **Zero-Replacement Infra Swap (`TASK-0078`)**: Compose `IdentityServiceStack` from `@srmccray/platform-cdk` pinned by 40-char SHA, delete the duplicated `infra/lib` constructs, prove identical synth output and a 0-replacement live `cdk diff`, and verify live OIDC/JWKS/DB smoke checks.
 
+- Milestone completion date: 2026-12-24 (Horizon closed for PRD-0011 — Shared Platform CDK Cutover — Complete with 100% delivery; zero-replacement deploy in #48).
+
