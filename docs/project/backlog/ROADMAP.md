@@ -84,3 +84,8 @@ Make `identity-service` fast to iterate on and safe to prototype new systems aga
 
 - Milestone completion date: 2026-12-24 (Horizon closed for PRD-0011 — Shared Platform CDK Cutover — Complete with 100% delivery; zero-replacement deploy in #48).
 
+## Milestone 7b: Post-Extraction Hygiene, Consumer Contracts & TLS Hardening (`TASK-0079`–`TASK-0084`)
+- **Hook-Test Isolation & `platform-ci` Sync (`TASK-0080`, `TASK-0081`)**: Isolate `tests/test_git_hooks.py` from inherited `GIT_*` environment variables, bump `platform-ci` SHA for worktree-safe hooks, and prune stale merged Milestone 5 remote branches.
+- **TLS-Only S3 & SNS Policies (`TASK-0079`)**: Enable `platform-cdk` default `enforceSSL: true` on `PortalBucket` and `ApiMonitoring` alarm topic with zero replacements and remove obsolete `cdk-nag` suppressions.
+- **Legacy Cleanup, Consumer Contracts & Docs Sync (`TASK-0082`, `TASK-0083`, `TASK-0084`)**: Remove orphaned root `package.json`/`neon.ts`, `scripts/package_lambda.sh`, and `.pre-commit-config.yaml`; consolidate duplicated `platform_ci.*` internal unit tests into thin CLI consumer contracts; synchronize `docs/operating-manual.md`, `README.md`, `infra/README.md`, Diataxis infra docs, and agent rule files.
+
