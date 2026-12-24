@@ -1,26 +1,39 @@
 import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
-import * as apigatewayv2 from "aws-cdk-lib/aws-apigatewayv2";
-import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
-import * as ecr from "aws-cdk-lib/aws-ecr";
-import * as ecr_assets from "aws-cdk-lib/aws-ecr-assets";
-import * as iam from "aws-cdk-lib/aws-iam";
-import * as lambda from "aws-cdk-lib/aws-lambda";
+import type * as apigatewayv2 from "aws-cdk-lib/aws-apigatewayv2";
+import type * as cloudfront from "aws-cdk-lib/aws-cloudfront";
+import type * as ecr from "aws-cdk-lib/aws-ecr";
+import type * as lambda from "aws-cdk-lib/aws-lambda";
 import * as logs from "aws-cdk-lib/aws-logs";
-import * as s3 from "aws-cdk-lib/aws-s3";
-import { Construct } from "constructs";
+import type * as s3 from "aws-cdk-lib/aws-s3";
 import {
+  ApiMonitoring,
+  type RouteThrottles,
+  SPA_REWRITE_CODE,
+  createApiRepository,
+  createContainerFunction,
+  createEdgeRouting,
   createGitHubDeployRole,
   createGitHubPreflightRole,
-} from "./deploy-role";
-import {
-  AUTH_ROUTE_THROTTLES,
-  SPA_REWRITE_CODE,
-  createEdgeRouting,
-} from "./edge-routing";
-import { ApiMonitoring } from "./monitoring";
+  createSiteBucket,
+  dockerAssetExcludes,
+  emitStandardOutputs,
+  resolveStage,
+} from "@srmccray/platform-cdk";
+import type { Construct } from "constructs";
 
-export { AUTH_ROUTE_THROTTLES, SPA_REWRITE_CODE };
+export { SPA_REWRITE_CODE };
+
+const SERVICE_NAME = "identity-service";
+
+/** Per-route `$default` stage throttles for credential and OAuth endpoints. */
+export const AUTH_ROUTE_THROTTLES: RouteThrottles = {
+  "POST /v1/auth/login": { rateLimit: 5, burstLimit: 10 },
+  "POST /v1/auth/password-reset/request": { rateLimit: 2, burstLimit: 5 },
+  "POST /oauth/token": { rateLimit: 10, burstLimit: 20 },
+  "GET /v1/auth/google/login": { rateLimit: 5, burstLimit: 10 },
+  "GET /v1/auth/google/callback": { rateLimit: 5, burstLimit: 10 },
+};
 
 export interface IdentityServiceStackProps extends cdk.StackProps {
   stage?: string;
@@ -36,54 +49,12 @@ export interface IdentityServiceStackProps extends cdk.StackProps {
   reservedConcurrentExecutions?: number;
 }
 
-const DOCKER_ASSET_EXCLUDES = [
-  "portal",
-  "portal/**",
-  "infra",
-  "infra/**",
-  "infra/.cdk.out",
-  "infra/.cdk.out/**",
-  "infra/node_modules",
-  "infra/node_modules/**",
-  "tests",
-  "tests/**",
-  "docs",
-  "docs/**",
-  "site",
-  "site/**",
-  "dist",
-  "dist/**",
-  "examples",
-  "examples/**",
-  "config",
-  "config/**",
-  "node_modules",
-  "node_modules/**",
-  ".venv",
-  ".venv/**",
-  ".worktrees",
-  ".worktrees/**",
-  ".git",
-  ".git/**",
-  ".specops",
-  ".specops/**",
-  ".spec-ops",
-  ".spec-ops/**",
-  ".pytest_cache",
-  ".pytest_cache/**",
-  ".hypothesis",
-  ".hypothesis/**",
-  ".mutmut-cache",
-  ".mutmut-cache/**",
-  ".cdk.out",
-  ".cdk.out/**",
-  ".neon",
-  "*.md",
-  ".env*",
-  "**/__pycache__",
-  "**/__pycache__/**",
-];
-
+/**
+ * Identity Service stack, composed from SHA-pinned `@srmccray/platform-cdk`
+ * factories. The `ids`, logging mode, origin strategy, legacy output keys and
+ * `enforceSSL: false` keep construct ids, physical names and outputs identical
+ * to the pre-extraction stack, so cutover is zero-replacement.
+ */
 export class IdentityServiceStack extends cdk.Stack {
   public readonly portalBucket: s3.Bucket;
   public readonly apiRepository: ecr.Repository;
@@ -96,160 +67,114 @@ export class IdentityServiceStack extends cdk.Stack {
     super(scope, id, props);
 
     const stage = (props.stage || "prod").trim().toLowerCase() || "prod";
-    const nameSuffix = stage === "prod" ? "" : `-${stage}`;
+    const { nameSuffix } = resolveStage(stage);
 
-    this.portalBucket = new s3.Bucket(this, "PortalBucket", {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      removalPolicy: cdk.RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
+    this.portalBucket = createSiteBucket(this, { id: "PortalBucket", enforceSSL: false });
+    this.apiRepository = createApiRepository(this, {
+      serviceName: SERVICE_NAME,
+      stage,
+      lambdaFunctionNamePattern: "*",
     });
 
-    this.apiRepository = new ecr.Repository(this, "ApiRepository", {
-      repositoryName: `identity-service-api${nameSuffix}`,
-      imageScanOnPush: true,
-      removalPolicy: cdk.RemovalPolicy.RETAIN,
-      lifecycleRules: [
-        {
-          maxImageCount: 10,
-          description: "Retain latest 10 Lambda container images",
-        },
-      ],
-    });
-
-    this.apiFunction = new lambda.DockerImageFunction(this, "ApiFunction", {
+    const { fn, liveAlias } = createContainerFunction(this, {
+      serviceName: SERVICE_NAME,
+      stage,
+      // An explicit functionName is used verbatim, so carry the stage suffix here.
       functionName: `identity-service-api-img${nameSuffix}`,
-      architecture: lambda.Architecture.ARM_64,
-      memorySize: 512,
-      timeout: cdk.Duration.seconds(30),
-      tracing: lambda.Tracing.ACTIVE,
-      logRetention: logs.RetentionDays.ONE_MONTH,
-      ...(props.reservedConcurrentExecutions !== undefined
-        ? { reservedConcurrentExecutions: props.reservedConcurrentExecutions }
-        : {}),
-      code: lambda.DockerImageCode.fromImageAsset(
-        path.join(__dirname, "../.."),
-        {
-          platform: ecr_assets.Platform.LINUX_ARM64,
-          exclude: DOCKER_ASSET_EXCLUDES,
-        }
-      ),
+      code: {
+        kind: "asset",
+        directory: path.join(__dirname, "../.."),
+        exclude: dockerAssetExcludes("portal", "portal/**"),
+      },
+      repository: this.apiRepository,
+      logging: { kind: "retention", retention: logs.RetentionDays.ONE_MONTH },
+      reservedConcurrentExecutions: props.reservedConcurrentExecutions,
       environment: {
         SSM_PARAMETER_PREFIX: props.ssmParameterPrefix,
         USE_NULL_POOL: "true",
         COOKIE_SECURE: "true",
         ISSUER: `https://${props.domainName}`,
         CORS_ORIGINS: JSON.stringify(props.allowedAppOrigins),
-        ...(props.sesSourceEmail
-          ? { SES_SOURCE_EMAIL: props.sesSourceEmail }
-          : {}),
+        ...(props.sesSourceEmail ? { SES_SOURCE_EMAIL: props.sesSourceEmail } : {}),
       },
+      ssmParameterPrefix: props.ssmParameterPrefix,
+      ssmActions: ["ssm:GetParametersByPath", "ssm:GetParameters"],
+      allowSesSend: true,
     });
-
-    const cleanPrefix = props.ssmParameterPrefix.replace(/^\/+|\/+$/g, "");
-    this.apiFunction.addToRolePolicy(
-      new iam.PolicyStatement({
-        effect: iam.Effect.ALLOW,
-        actions: ["ssm:GetParametersByPath", "ssm:GetParameters"],
-        resources: [
-          `arn:aws:ssm:${this.region}:${this.account}:parameter/${cleanPrefix}/*`,
-        ],
-      })
-    );
-    this.apiFunction.addToRolePolicy(
-      new iam.PolicyStatement({
-        effect: iam.Effect.ALLOW,
-        actions: ["ses:SendEmail", "ses:SendRawEmail"],
-        resources: [`arn:aws:ses:${this.region}:${this.account}:identity/*`],
-      })
-    );
-    this.apiRepository.grantPull(this.apiFunction);
-    this.apiRepository.addToResourcePolicy(
-      new iam.PolicyStatement({
-        principals: [new iam.ServicePrincipal("lambda.amazonaws.com")],
-        actions: ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"],
-        conditions: {
-          StringLike: {
-            "aws:sourceArn": `arn:aws:lambda:${this.region}:${this.account}:function:*`,
-          },
-        },
-      })
-    );
-
-    this.liveAlias = new lambda.Alias(this, "LiveAlias", {
-      aliasName: "live",
-      version: this.apiFunction.currentVersion,
-    });
+    this.apiFunction = fn;
+    this.liveAlias = liveAlias;
 
     const edge = createEdgeRouting(this, {
-      nameSuffix,
+      serviceName: SERVICE_NAME,
+      stage,
+      siteBucket: this.portalBucket,
+      apiHandler: liveAlias,
+      routes: "default-integration",
+      apiOriginDomain: "execute-api",
+      ids: { distributionId: "Distribution", integrationId: "LambdaIntegration", explicitOacId: "PortalOAC" },
+      routeThrottles: AUTH_ROUTE_THROTTLES,
+      defaultRouteThrottle: { rateLimit: 100, burstLimit: 200 },
+      cachedBehaviors: {
+        "/.well-known/*": {
+          cachePolicyId: "JwksEdgeCachePolicy",
+          minTtl: cdk.Duration.seconds(60),
+          defaultTtl: cdk.Duration.seconds(300),
+          maxTtl: cdk.Duration.seconds(3600),
+        },
+      },
+      uncachedPathPatterns: ["/v1/*", "/oauth/*", "/healthz", "/openapi.json"],
       domainName: props.domainName,
       hostedZoneName: props.hostedZoneName,
-      certificateArn: props.certificateArn,
       hostedZoneId: props.hostedZoneId,
-      portalBucket: this.portalBucket,
-      liveAlias: this.liveAlias,
+      certificateArn: props.certificateArn,
     });
     this.httpApi = edge.httpApi;
     this.distribution = edge.distribution;
 
+    const roleCommon = {
+      serviceName: SERVICE_NAME,
+      githubRepo: props.githubRepo,
+      stage,
+      stackNamePattern: this.stackName,
+      legacyWildcardScopes: true,
+    };
     const deployRole = createGitHubDeployRole(this, {
-      stage,
-      account: this.account,
-      region: this.region,
-      stackName: this.stackName,
-      githubRepo: props.githubRepo,
-      cleanSsmPrefix: cleanPrefix,
-      portalBucket: this.portalBucket,
-      distributionId: this.distribution.distributionId,
-      apiFunction: this.apiFunction,
-      apiRepository: this.apiRepository,
+      ...roleCommon,
+      ssmParameterPrefix: props.ssmParameterPrefix,
+      targets: {
+        kind: "resources",
+        bucket: this.portalBucket,
+        repository: this.apiRepository,
+        fn,
+        distributionId: this.distribution.distributionId,
+      },
     });
-
-    const preflightRole = createGitHubPreflightRole(this, {
-      stage,
-      account: this.account,
-      region: this.region,
-      stackName: this.stackName,
-      githubRepo: props.githubRepo,
-    });
+    const preflightRole = createGitHubPreflightRole(this, roleCommon);
 
     new ApiMonitoring(this, "Monitoring", {
+      serviceName: SERVICE_NAME,
       stage,
-      apiFunction: this.apiFunction,
+      apiFunction: fn,
       httpApi: this.httpApi,
       alertEmail: props.alertEmail,
+      enforceSSL: false,
     });
 
-    new cdk.CfnOutput(this, "PortalBucketName", {
-      value: this.portalBucket.bucketName,
-    });
-    new cdk.CfnOutput(this, "DistributionId", {
-      value: this.distribution.distributionId,
-    });
-    new cdk.CfnOutput(this, "DistributionDomainName", {
-      value: this.distribution.distributionDomainName,
-    });
-    new cdk.CfnOutput(this, "CustomDomainUrl", {
-      value: `https://${props.domainName}`,
-    });
-    new cdk.CfnOutput(this, "EcrRepositoryUri", {
-      value: this.apiRepository.repositoryUri,
-    });
-    new cdk.CfnOutput(this, "LambdaFunctionName", {
-      value: this.apiFunction.functionName,
-    });
-    new cdk.CfnOutput(this, "LambdaAliasName", {
-      value: this.liveAlias.aliasName,
-    });
-    new cdk.CfnOutput(this, "HttpApiUrl", {
-      value: this.httpApi.apiEndpoint,
-    });
-    new cdk.CfnOutput(this, "DeployRoleArn", {
-      value: deployRole.roleArn,
-    });
-    new cdk.CfnOutput(this, "PreflightRoleArn", {
-      value: preflightRole.roleArn,
+    emitStandardOutputs(this, {
+      siteBucket: this.portalBucket,
+      distribution: this.distribution,
+      fn,
+      repository: this.apiRepository,
+      httpApi: this.httpApi,
+      domainName: props.domainName,
+      legacyAliases: ["SiteBucketName", "DomainUrl", "HttpApiEndpoint"],
+      omit: ["CloudFrontUrl"],
+      extra: {
+        DistributionDomainName: this.distribution.distributionDomainName,
+        LambdaAliasName: liveAlias.aliasName,
+        DeployRoleArn: deployRole.roleArn,
+        PreflightRoleArn: preflightRole.roleArn,
+      },
     });
   }
 }

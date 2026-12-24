@@ -11,6 +11,7 @@
     "deploy": "npx cdk deploy"
   },
   "dependencies": {
+    "@srmccray/platform-cdk": "git+https://github.com/srmccray/platform-cdk.git#3884a30dc09cfa2dc8f21c56947c4fb09e1250a1",
     "aws-cdk-lib": "2.279.0",
     "constructs": "10.8.1"
   },

@@ -31,7 +31,7 @@ uv run platform-ci hooks check --repo .
 - **`pre-commit`** enforces backlog isolation (ADR-0005), `uv lock --check` + `infra/package-lock.json` sync (ADR-0011, ADR-0020), `bash -n` (plus `shellcheck` if installed) on staged shell scripts, locked `uv run ruff check` on staged Python files, anti-mock test audit (ADR-0003), secret scanning on staged non-lockfile files (ADR-0012), and `uv run spec-ops health` (ADR-0002).
 - **`pre-push`** runs `uv lock --check`, `infra/package-lock.json` presence, `uv run spec-ops health`, `uv run platform-ci invariants --all && uv run platform-ci supply-chain`, locked `uv run mypy src packages/identity-client/src scripts`, `bash -n` on scripts, `uv run pytest`, Node portal/infra tests, and conditional `infra` `tsc --noEmit` + `cdk-template.test.ts` + `cdk synth --quiet` when `infra/` changes (or `FORCE_INFRA_CHECKS=1`).
 
-## 3. Choose Custom Domain & ACM TLS Strategy (`infra/lib/domain.ts`)
+## 3. Choose Custom Domain & ACM TLS Strategy (platform-cdk `createEdgeRouting`)
 
 - **Option A — DNS hosted in AWS Route 53:** Pass your `hostedZoneId` (`-c hostedZoneId=Z...` or `HOSTED_ZONE_ID` GitHub repo variable). CDK provisions a DNS-validated ACM certificate in `us-east-1`, attaches `auth.stephenmccray.com` to CloudFront, and creates `A` + `AAAA` Alias records automatically.
 - **Option B — External DNS (Cloudflare / registrar):** Request an ACM certificate in `us-east-1` for `auth.stephenmccray.com`, complete DNS CNAME validation, then pass its ARN (`-c certificateArn=arn:aws:acm:...` or `ACM_CERTIFICATE_ARN` variable). Point `auth.stephenmccray.com` CNAME to the `DistributionDomainName` output.

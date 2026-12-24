@@ -64,7 +64,9 @@ def then_infra_invariants_ok(m3_ctx: dict[str, Any]) -> None:
     assert "public.ecr.aws/lambda/python:3.13" in m3_ctx["dockerfile"]
     assert "DockerImageFunction" in m3_ctx["stack"]
     assert "identity-service-api-img" in m3_ctx["stack"]
-    assert "EcrRepositoryUri" in m3_ctx["stack"]
+    # EcrRepositoryUri and the other deploy.yml output keys come from platform-cdk
+    # emitStandardOutputs; infra/tests/cdk-template.test.ts asserts them on the template.
+    assert "emitStandardOutputs" in m3_ctx["stack"]
     assert "verify-lambda-container@" in m3_ctx["ci_yml"]
     assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in m3_ctx["ci_yml"]
     assert "reusable-deploy-serverless.yml@" in m3_ctx["deploy_yml"]

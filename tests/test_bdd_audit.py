@@ -268,14 +268,13 @@ def then_cdk_stack_verified(infra_bdd: dict[str, str]) -> None:
     stack_ts = (REPO_ROOT / "infra" / "lib" / "identity-service-stack.ts").read_text(
         encoding="utf-8"
     )
-    edge_ts = (REPO_ROOT / "infra" / "lib" / "edge-routing.ts").read_text(
-        encoding="utf-8"
-    )
-    assert "S3OriginAccessControl" in edge_ts
-    assert "/.well-known/*" in edge_ts
-    assert "DockerImageFunction" in stack_ts
+    # The S3 OAC, the ARM64 container function and the /.well-known/* cache behavior
+    # are platform-cdk factory output, asserted on the template in cdk-template.test.ts.
+    assert 'explicitOacId: "PortalOAC"' in stack_ts
+    assert '"/.well-known/*"' in stack_ts
+    assert "createContainerFunction" in stack_ts
+    assert 'kind: "asset"' in stack_ts
     dockerfile = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "public.ecr.aws/lambda/python:3.13" in dockerfile
-    assert "ARM_64" in stack_ts
     assert "SSM_PARAMETER_PREFIX" in stack_ts
     assert "fail 0" in infra_bdd["cdk_test_stdout"]
