@@ -33,6 +33,6 @@ Scenario: TLS-only policies are added without replacing any resource
 ```
 
 ## Definition of Done (Blackbox Frontdoor TDD)
-1. `infra/tests/cdk-template.test.ts` asserts a `aws:SecureTransport` Deny statement on the PortalBucket policy and on the topic policy.
+1. `infra/tests/cdk-template.test.ts` asserts a `aws:SecureTransport` Deny statement on the PortalBucket policy and on the topic policy, and removes the obsolete `AwsSolutions-S10` and `AwsSolutions-SNS3` `cdk-nag` suppressions.
 2. The PR records the `cdk diff`, which must contain only policy additions or modifications. Merging is the owner's call, because it deploys.
 3. All 3 required checks pass, and the live smoke check passes after deploy.
