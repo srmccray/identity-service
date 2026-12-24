@@ -56,3 +56,7 @@ component: infra
 5. `scripts/ci_invariants.py --supply-chain` passes and rejects floating tags/ranges/unpinned `uvx`/external CDN scripts in property tests.
 6. `.github/dependabot.yml` sets `open-pull-requests-limit: 0` on every ecosystem, and `.github/workflows/dependency-audit.yml` runs read-only with `scripts/dependency_audit.py` reporting outdated/vulnerable packages and a `>= 7 day` cooldown cutoff.
 7. `docs/how-to/infra/dependency-review.md`, `AGENTS.md`, and `tests/test_bdd_milestone3c.py` pass cleanly.
+
+## Implementing Backlog Tasks
+
+- `TASK-0056`, `TASK-0057`, `TASK-0058`, `TASK-0059`

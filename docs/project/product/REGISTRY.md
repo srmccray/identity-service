@@ -11,3 +11,4 @@
 | [PRD-0007](shipped/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md) | Supply-Chain Pinning, Lockfile Hardening & Periodic Dependency Review | Shipped |
 | [PRD-0008](shipped/prd-0008-operational-wiring-clean-architecture-and-modularity.md) | Operational Wiring Verification, Acyclic DDD Composition Root & Modularity Hygiene | Shipped |
 | [PRD-0009](shipped/prd-0009-local-developer-experience-and-integration-sandbox.md) | Local Developer Experience & Integration Sandbox | Shipped |
+| [PRD-0010](accepted/prd-0010-shared-platform-ci-cutover.md) | Shared Platform CI Cutover | Accepted |

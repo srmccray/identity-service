@@ -2,6 +2,8 @@
 
 Strict sequential order of execution for engineering tasks.
 
+- **TASK-0076 (Refined)**: [`0076-migrate-ci-guardrails-and-hooks-onto-sha-pinned-platfo`](refined/0076-migrate-ci-guardrails-and-hooks-onto-sha-pinned-platfo.md)
+- **TASK-0077 (Refined)**: [`0077-migrate-deploy-canary-pages-mutation-and-audit-workflo`](refined/0077-migrate-deploy-canary-pages-mutation-and-audit-workflo.md)
 - **TASK-0075 (Complete)**: [`0075-per-client-allowed-auth-methods-and-idp-hint`](complete/0075-per-client-allowed-auth-methods-and-idp-hint.md)
 - **TASK-0001 (Complete)**: [`0001-serverless-hexagonal-foundation-postgres-ssm-and-openapi`](complete/0001-serverless-hexagonal-foundation-postgres-ssm-and-openapi.md)
 - **TASK-0009 (Complete)**: [`0009-identity-client-fastapi-jwks-and-webhook-sdk`](complete/0009-identity-client-fastapi-jwks-and-webhook-sdk.md)

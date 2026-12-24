@@ -45,3 +45,7 @@ component: core
 3. `uv run spec-ops health --architecture` exits `0` with **0 cycles** and **0 boundary violations**.
 4. `uv run spec-ops health --modularity` reports **0 Danger Zone files** (all 4 target files strictly `<320` lines).
 5. All Milestone 4 BDD scenarios in `tests/milestone4.feature` pass cleanly and Diataxis docs build with zero broken links.
+
+## Implementing Backlog Tasks
+
+- `TASK-0060`, `TASK-0061`, `TASK-0062`, `TASK-0063`, `TASK-0064`

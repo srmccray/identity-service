@@ -33,3 +33,5 @@
 | [US-0029](accepted/us-0029-offline-identity-client-testing-kit-for-new-systems.md) | Offline identity-client Testing Kit for New Systems | Nina | `sdk` | `PRD-0009` | Accepted |
 | [US-0030](accepted/us-0030-production-safety-guard-for-developer-features.md) | Production Safety Guard for Developer Features | Devon | `core` | `PRD-0009` | Accepted |
 | [US-0031](accepted/us-0031-per-client-allowed-auth-methods-and-idp-hint.md) | Per-Client Allowed Auth Methods and OIDC idp_hint=google Routing | Sam | `authn` | `PRD-0001` | Accepted |
+| [US-0032](accepted/us-0032-migrate-ci-guardrails-and-hooks-to-platform-ci.md) | Migrate CI guardrails, hooks, and ci.yml to SHA-pinned platform-ci | Sam | `core` | `PRD-0010` | Accepted |
+| [US-0033](accepted/us-0033-migrate-deploy-canary-pages-mutation-and-audit-workflows-to-platform-ci.md) | Migrate deploy, canary, pages, mutation, and dependency-audit workflows to platform-ci | Devon | `infra` | `PRD-0010` | Accepted |
