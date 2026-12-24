@@ -1,7 +1,10 @@
 ---
 id: '0077'
 title: "Migrate deploy, canary, pages, mutation, and dependency-audit workflows to platform-ci"
-status: Refined
+status: Complete
+prs:
+  - 44
+  - 45
 created: 2026-12-23
 target_bc: infra
 dependencies:
@@ -20,7 +23,7 @@ governing_stories:
 # TASK-0077: Migrate deploy, canary, pages, mutation, and dependency-audit workflows to platform-ci
 
 ## Summary
-Relocate `"Test & SpecOps Gate"` and `"PostgreSQL Alembic Migration Gate"` into `.github/workflows/ci.yml`, replace `.github/workflows/{deploy,canary,deploy-pages,mutation,dependency-audit}.yml` with thin SHA-pinned callers to `srmccray/platform-ci` (`13b39205d306fad5299e261498ac5c293a52abe8`), retire remaining extracted scripts (`scripts/{simulate_deploy_iam,smoke_check,build_docs,check_mutation_score}.py`), update tests and Diataxis docs, and verify live production deploy and OIDC/JWKS/DB smoke checks (`<400` lines/file).
+Relocate `"Test & SpecOps Gate"` and `"PostgreSQL Alembic Migration Gate"` into `.github/workflows/ci.yml`, replace `.github/workflows/{deploy,canary,deploy-pages,mutation,dependency-audit}.yml` with thin SHA-pinned callers to `srmccray/platform-ci` (`b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a`), retire remaining extracted scripts (`scripts/{simulate_deploy_iam,smoke_check,build_docs,check_mutation_score}.py`), update tests and Diataxis docs, and verify live production deploy and OIDC/JWKS/DB smoke checks (`<400` lines/file).
 
 ## Definition of Done
 1. All 3 required branch-protection checks run cleanly in `ci.yml`, operational workflows delegate to SHA-pinned `srmccray/platform-ci` reusable workflows, and zero retired local CI scripts remain.

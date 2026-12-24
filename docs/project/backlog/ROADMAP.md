@@ -73,6 +73,8 @@ Make `identity-service` fast to iterate on and safe to prototype new systems aga
 
 - Milestone completion date: 2026-12-20 (Horizon closed for PRD-0009 — Local Developer Experience & Integration Sandbox — Complete with 100% delivery).
 
-## Milestone 6 (In Progress): Shared Platform CI Migration (`PRD-0010`, `US-0032`, `US-0033`, `TASK-0076`, `TASK-0077`, `ADR-0023`)
+## Milestone 6: Shared Platform CI Migration (`PRD-0010`, `US-0032`, `US-0033`, `TASK-0076`, `TASK-0077`, `ADR-0023`)
 - **CI Guardrails & Hooks Cutover (`TASK-0076`)**: Adopt dev-only 40-char SHA-pinned `srmccray/platform-ci`, `[tool.platform_ci.*]` config, `ci.yml` composite actions, and `platform-ci hooks install`.
 - **Reusable Workflows & Live Verification (`TASK-0077`)**: Relocate required PR checks into `ci.yml`, migrate `deploy.yml`, `canary.yml`, `deploy-pages.yml`, `mutation.yml`, and `dependency-audit.yml` to SHA-pinned reusable workflows, retire extracted scripts, and verify live `https://auth.stephenmccray.com` OIDC/JWKS/DB smoke checks.
+
+- Milestone completion date: 2026-12-23 (Horizon closed for PRD-0010 — Shared Platform CI Cutover — Complete with 100% delivery).

@@ -15,7 +15,7 @@ scenarios:
 # US-0033 — Migrate deploy, canary, pages, mutation, and dependency-audit workflows to platform-ci
 
 ## Governing PRD
-- [`PRD-0010: Shared Platform CI Cutover`](../../product/accepted/prd-0010-shared-platform-ci-cutover.md)
+- [`PRD-0010: Shared Platform CI Cutover`](../../product/shipped/prd-0010-shared-platform-ci-cutover.md)
 
 ## User Story
 
