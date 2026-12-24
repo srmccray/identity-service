@@ -28,7 +28,7 @@ scenarios:
 
 ```gherkin
 Scenario: Attach auth.stephenmccray.com custom domain, ACM TLS certificate, and optional Route 53 alias to CloudFront in CDK
-  Given the CDK stack definition in "infra/lib/identity-service-stack.ts" and "infra/lib/domain.ts"
+  Given the CDK stack composition in "infra/lib/identity-service-stack.ts" built from "@srmccray/platform-cdk"
   When the stack configures custom domain support and IAM grants
   Then CloudFront accepts "domainNames" and an ACM certificate, optional Route 53 A/AAAA aliases are supported, Lambda is granted "ses:SendEmail", and zero secret values are embedded
 

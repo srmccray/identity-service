@@ -46,7 +46,6 @@ def then_mutmut3_config(m4_ops: dict[str, str]) -> None:
 @given("the CDK deploy role and stack definitions", target_fixture="m4_cdk")
 def given_m4_cdk() -> dict[str, str]:
     return {
-        "deploy_role": (ROOT / "infra/lib/deploy-role.ts").read_text(encoding="utf-8"),
         "stack": (ROOT / "infra/lib/identity-service-stack.ts").read_text(encoding="utf-8"),
         "bin": (ROOT / "infra/bin/infra.ts").read_text(encoding="utf-8"),
     }
@@ -59,10 +58,11 @@ def when_inspect_cdk(m4_cdk: dict[str, str]) -> None:
 
 @then("createGitHubPreflightRole is defined and PreflightRoleArn is exported")
 def then_preflight_exported(m4_cdk: dict[str, str]) -> None:
-    assert "createGitHubPreflightRole" in m4_cdk["deploy_role"]
-    assert "identity-service-preflight" in m4_cdk["deploy_role"]
+    # Role names and the read-only policy come from platform-cdk; the template test
+    # (assertPreflightRoleReadOnly) checks the synthesized identity-service-preflight role.
+    assert "createGitHubPreflightRole(this, roleCommon)" in m4_cdk["stack"]
+    assert "legacyWildcardScopes: true" in m4_cdk["stack"]
     assert "PreflightRoleArn" in m4_cdk["stack"]
-    assert "cdk-*-lookup-role-*" in m4_cdk["deploy_role"]
 
 
 @then("optional ALERT_EMAIL fallback is supported in the CDK entrypoint")

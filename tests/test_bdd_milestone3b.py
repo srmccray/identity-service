@@ -140,7 +140,6 @@ def given_m3b_p2() -> dict[str, object]:
         ROOT / "src/authn/google_service.py",
         ROOT / "src/authn/google_helpers.py",
         ROOT / "infra/lib/identity-service-stack.ts",
-        ROOT / "infra/lib/edge-routing.ts",
     ]
     return {
         "line_counts": {str(m.relative_to(ROOT)): len(m.read_text(encoding="utf-8").splitlines()) for m in modules},

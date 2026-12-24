@@ -56,7 +56,9 @@ def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> No
         encoding="utf-8"
     )
     assert "DockerImageFunction" in stack_ts
-    assert "EcrRepositoryUri" in stack_ts
+    # EcrRepositoryUri and the other deploy.yml output keys come from platform-cdk
+    # emitStandardOutputs; infra/tests/cdk-template.test.ts asserts them on the template.
+    assert "emitStandardOutputs" in stack_ts
     for forbidden in (
         "DATABASE_URL:",
         "ADMIN_API_KEY:",

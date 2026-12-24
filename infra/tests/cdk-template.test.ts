@@ -99,6 +99,18 @@ test("Lambda uses ARM64 container image, ECR lifecycle rule, 512 MB, X-Ray, live
   defaultTemplate.hasOutput("LambdaAliasName", { Value: "live" });
   defaultTemplate.hasOutput("EcrRepositoryUri", Match.anyValue());
   defaultTemplate.hasOutput("LambdaFunctionName", Match.anyValue());
+  // Output keys read by deploy.yml (reusable-deploy-serverless *-output-key inputs).
+  for (const key of ["PortalBucketName", "DistributionId", "CustomDomainUrl", "HttpApiUrl", "DeployRoleArn", "PreflightRoleArn", "DistributionDomainName"]) {
+    defaultTemplate.hasOutput(key, Match.anyValue());
+  }
+});
+
+test("HTTP API has no CORS preflight configuration", () => {
+  const apis = defaultTemplate.findResources("AWS::ApiGatewayV2::Api");
+  assert.equal(Object.keys(apis).length, 1);
+  for (const api of Object.values(apis)) {
+    assert.equal(api.Properties?.CorsConfiguration, undefined);
+  }
 });
 
 test("API Gateway stage sets PascalCase RouteSettings and depends on all throttled routes", () => {

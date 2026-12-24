@@ -26,16 +26,10 @@ def go_live_bdd() -> dict[str, Any]:
     return {}
 
 
-@given('the CDK stack definition in "infra/lib/identity-service-stack.ts" and "infra/lib/domain.ts"')
+@given('the CDK stack composition in "infra/lib/identity-service-stack.ts" built from "@srmccray/platform-cdk"')
 def given_cdk_sources(go_live_bdd: dict[str, Any]) -> None:
     go_live_bdd["stack_ts"] = (
         REPO_ROOT / "infra" / "lib" / "identity-service-stack.ts"
-    ).read_text(encoding="utf-8")
-    go_live_bdd["edge_ts"] = (
-        REPO_ROOT / "infra" / "lib" / "edge-routing.ts"
-    ).read_text(encoding="utf-8")
-    go_live_bdd["domain_ts"] = (
-        REPO_ROOT / "infra" / "lib" / "domain.ts"
     ).read_text(encoding="utf-8")
 
 
@@ -55,14 +49,16 @@ def when_run_cdk_node_tests(go_live_bdd: dict[str, Any]) -> None:
     'are supported, Lambda is granted "ses:SendEmail", and zero secret values are embedded'
 )
 def then_cdk_custom_domain_verified(go_live_bdd: dict[str, Any]) -> None:
+    # Distribution aliases, ACM certificate and Route 53 A/AAAA records come from
+    # platform-cdk createEdgeRouting; infra/tests/cdk-template.test.ts asserts them
+    # on the synthesized template.
     stack_ts: str = go_live_bdd["stack_ts"]
-    edge_ts: str = go_live_bdd["edge_ts"]
-    domain_ts: str = go_live_bdd["domain_ts"]
-    assert "domainNames: domainRouting.domainNames" in edge_ts
-    assert "certificate: domainRouting.certificate" in edge_ts
-    assert "ses:SendEmail" in stack_ts
-    assert "ARecord" in domain_ts
-    assert "AaaaRecord" in domain_ts
+    assert 'from "@srmccray/platform-cdk"' in stack_ts
+    for wiring in ("domainName: props.domainName", "hostedZoneId: props.hostedZoneId", "certificateArn: props.certificateArn"):
+        assert wiring in stack_ts
+    assert "allowSesSend: true" in stack_ts
+    for forbidden in ("DATABASE_URL:", "ADMIN_API_KEY:", "ED25519_SIGNING_KEYS_JSON:", "GOOGLE_CLIENT_SECRET:", "SECRET_KEY:"):
+        assert forbidden not in stack_ts
     assert "fail 0" in go_live_bdd["cdk_out"]
 
 

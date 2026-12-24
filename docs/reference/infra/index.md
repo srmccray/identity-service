@@ -13,14 +13,14 @@ Authoritative technical reference for the **AWS CDK Serverless Infrastructure** 
 
 ## CDK Modules (`infra/lib/`)
 
+The stack is composed from [`@srmccray/platform-cdk`](https://github.com/srmccray/platform-cdk) factories, pinned in `infra/package.json` as `git+https://github.com/srmccray/platform-cdk.git#<40-char-sha>` (`ignore-scripts=true`). The library's consumer-parity tests reproduce this stack's synthesized template resource for resource.
+
 | Module | Responsibility |
 |---|---|
-| `infra/lib/identity-service-stack.ts` | S3 OAC Portal bucket, ECR repository (`identity-service-api`, 10-image lifecycle), ARM64 `DockerImageFunction` (`identity-service-api-img`, `512 MB`, X-Ray) + `live` alias, multi-stage `-c stage=staging` suffixing, `GitHubActionsPreflightRole`, and stack outputs (`EcrRepositoryUri`, `LambdaFunctionName`, `DeployRoleArn`, `PreflightRoleArn`). |
-| `infra/lib/edge-routing.ts` | API Gateway HTTP API with per-route PascalCase throttles, CloudFront distribution, `SpaRewriteFunction`, `JwksEdgeCachePolicy`, and custom domain attachment attached directly to the owning `Stack` for byte-identical logical IDs. |
-| `infra/lib/domain.ts` | Custom domain routing (`certificateArn` import or `hostedZoneId` DNS-validated ACM cert) and optional Route 53 A/AAAA Alias records. |
-| `infra/lib/deploy-role.ts` | Least-privilege GitHub Actions OIDC deploy role (`createGitHubDeployRole`) and read-only preflight role (`createGitHubPreflightRole`, `identity-service-preflight`) supporting both `repo:<owner>/<repo>:*` and numeric `@id` suffix `sub` patterns. Preflight grants read-only CloudFormation describe/template, IAM simulation/describe, `sts:AssumeRole` limited to `cdk-*-lookup-role-*`, and `ssm:GetParameter` limited to `/cdk-bootstrap/*`. |
+| `infra/lib/identity-service-stack.ts` | Service composition and constants. Each factory is called with identity's overrides:<br>• `createSiteBucket` (`PortalBucket`, `enforceSSL: false`)<br>• `createApiRepository` (`identity-service-api`, 10-image lifecycle)<br>• `createContainerFunction`: ARM64 Docker image asset `identity-service-api-img[-stage]`, 512 MB, X-Ray, `live` alias, one-month log retention, SSM and SES grants<br>• `createEdgeRouting`: `$default` integration, the `execute-api` origin, `AUTH_ROUTE_THROTTLES`, the `/.well-known/*` `JwksEdgeCachePolicy`, the `PortalOAC`, `Distribution` and `LambdaIntegration` ids, and the custom domain/ACM/Route 53 aliases<br>• `createGitHubDeployRole` / `createGitHubPreflightRole` (`legacyWildcardScopes`, so both `repo:<owner>/<repo>:*` and `@id` `sub` patterns work)<br>• `ApiMonitoring` (`Monitoring`, `identity-service-alarms`)<br>• `emitStandardOutputs`, with legacy keys `PortalBucketName`, `CustomDomainUrl`, `HttpApiUrl` and the extras `DistributionDomainName`, `LambdaAliasName`, `DeployRoleArn`, `PreflightRoleArn` |
 | `infra/bin/infra.ts` | CDK app entrypoint accepting context or env fallbacks (`ACM_CERTIFICATE_ARN`, `HOSTED_ZONE_ID`, `SES_SOURCE_EMAIL`, `ALERT_EMAIL`). |
-| `infra/lib/monitoring.ts` | CloudWatch alarms (`identity-service-alarms`) for API 5XX errors and Lambda errors. |
+
+To upgrade platform-cdk, take a SHA from its `docs/reference/releases.md`, run `npm --prefix infra pkg set "dependencies.@srmccray/platform-cdk=git+https://github.com/srmccray/platform-cdk.git#<sha>"` and `npm --prefix infra install --ignore-scripts`, and attach a `cdk diff` showing 0 replacements to the PR. Do not use `npm install <git-url>`: it writes `github:` shorthand, which `platform-ci supply-chain` rejects.
 
 ## Verification & Operations Scripts (`scripts/`)
 
