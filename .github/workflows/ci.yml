@@ -33,7 +33,6 @@ jobs:
               - '.github/workflows/**'
             artifacts:
               - 'docs/project/**'
-              - 'scripts/ci_invariants.py'
               - '.github/workflows/**'
             health:
               - 'src/**'
@@ -74,18 +73,11 @@ jobs:
               - 'pyproject.toml'
               - 'uv.lock'
 
-      - name: Install uv
+      - name: Set up Python & uv
         if: steps.filter.outputs.lockfile == 'true' || steps.filter.outputs.artifacts == 'true' || steps.filter.outputs.health == 'true' || steps.filter.outputs.python == 'true' || steps.filter.outputs.e2e == 'true'
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        uses: srmccray/platform-ci/actions/setup-toolchain@53ba406c955abffcc665019fe55b10ad7a3a372b
         with:
-          version: "0.9.26"
-          enable-cache: true
-
-      - name: Set up Python
-        if: steps.filter.outputs.artifacts == 'true' || steps.filter.outputs.health == 'true' || steps.filter.outputs.python == 'true' || steps.filter.outputs.e2e == 'true'
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.13"
+          sync: "false"
 
       - name: Set up Node
         if: steps.filter.outputs.infra_portal == 'true'
@@ -101,13 +93,19 @@ jobs:
         if: steps.filter.outputs.lockfile == 'true'
         run: uv lock --check
 
-      - name: Verify artifact numbering, registries, and link integrity
+      - name: Verify artifact numbering, registries, links, supply-chain, and SpecOps graph
         if: steps.filter.outputs.artifacts == 'true'
         run: |
           if command -v spec-ops >/dev/null 2>&1; then
             spec-ops health --numbering
           fi
-          uv run python scripts/ci_invariants.py --numbering --registries --links --supply-chain
+          uv run platform-ci invariants --all
+          uv run platform-ci supply-chain
+          uv run platform-ci specops-guard --check-graph
+
+      - name: Enforce active Refined SpecOps-Task on non-docs PRs
+        if: github.event_name == 'pull_request'
+        run: uv run platform-ci specops-guard --verify-pr --base-ref origin/main
 
       - name: Verify SpecOps health & file length invariants (<500 lines)
         if: steps.filter.outputs.health == 'true'
@@ -116,7 +114,7 @@ jobs:
             spec-ops health
             spec-ops health --architecture
           else
-            uv run python scripts/ci_invariants.py --file-limits
+            uv run platform-ci invariants --all
           fi
 
       - name: Run Ruff lint checks
@@ -145,12 +143,13 @@ jobs:
           uv run playwright install-deps chromium
           uv run pytest tests/e2e/
 
-      - name: Run Portal & Infra Node/CDK checks
+      - name: Run Portal Node checks
         if: steps.filter.outputs.infra_portal == 'true'
-        run: |
-          node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs
-          cd infra
-          npm ci --ignore-scripts
-          npm audit --audit-level=high
-          npm run typecheck
-          npm run test:cdk
+        run: node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs
+
+      - name: Run Infra CDK checks and offline synth
+        if: steps.filter.outputs.infra_portal == 'true'
+        uses: srmccray/platform-ci/actions/verify-cdk@53ba406c955abffcc665019fe55b10ad7a3a372b
+        with:
+          working-directory: "infra"
+          test-command: "npm test"

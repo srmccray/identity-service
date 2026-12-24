@@ -1,12 +1,11 @@
-"""Blackbox tests for scripts/install_hooks.sh and managed git hooks (TASK-0023)."""
+"""Blackbox tests for platform_ci.scaffold.hooks and managed git hooks (TASK-0023, TASK-0076)."""
 
 from __future__ import annotations
 
 import subprocess
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-INSTALL_SCRIPT = REPO_ROOT / "scripts" / "install_hooks.sh"
+from platform_ci.scaffold import install_git_hooks
 
 
 def _init_temp_repo(repo_dir: Path) -> None:
@@ -19,34 +18,22 @@ def test_install_hooks_installs_and_verifies_temp_repo(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     _init_temp_repo(repo)
 
-    before = subprocess.run(
-        ["bash", str(INSTALL_SCRIPT), "--repo", str(repo), "--check"],
-        capture_output=True,
-        text=True,
-    )
-    assert before.returncode == 1
+    before = install_git_hooks(repo, check_only=True)
+    assert before.compliant is False
 
-    install = subprocess.run(
-        ["bash", str(INSTALL_SCRIPT), "--repo", str(repo)],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    assert "Installed SpecOps" in install.stdout
+    install = install_git_hooks(repo)
+    assert install.compliant is True
+    assert set(install.installed) == {"pre-commit", "commit-msg", "pre-push"}
 
-    after = subprocess.run(
-        ["bash", str(INSTALL_SCRIPT), "--repo", str(repo), "--check"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    assert "OK:" in after.stdout
+    after = install_git_hooks(repo, check_only=True)
+    assert after.compliant is True
+    assert after.drifted == ()
 
 
 def test_pre_commit_blocks_invalid_shell_syntax(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     _init_temp_repo(repo)
-    subprocess.run(["bash", str(INSTALL_SCRIPT), "--repo", str(repo)], check=True, capture_output=True)
+    install_git_hooks(repo)
 
     bad_sh = repo / "broken.sh"
     bad_sh.write_text("#!/usr/bin/env bash\nif true; then\n  echo oops\n", encoding="utf-8")
@@ -61,7 +48,7 @@ def test_pre_commit_blocks_invalid_shell_syntax(tmp_path: Path) -> None:
 def test_pre_commit_blocks_backlog_edit_on_feature_branch(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     _init_temp_repo(repo)
-    subprocess.run(["bash", str(INSTALL_SCRIPT), "--repo", str(repo)], check=True, capture_output=True)
+    install_git_hooks(repo)
     subprocess.run(["git", "-C", str(repo), "checkout", "-b", "feat/test-branch"], check=True, capture_output=True)
 
     backlog_file = repo / "docs" / "project" / "backlog" / "note.md"

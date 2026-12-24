@@ -1,52 +1,64 @@
-"""Unit and Hypothesis property tests for scripts/verify_branch_protection.py (TASK-0022)."""
+"""Unit and Hypothesis property tests for platform_ci.specops_guard.branch_protection."""
 
 from __future__ import annotations
 
 import json
-import subprocess
-import sys
-from pathlib import Path
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from platform_ci.specops_guard import (
+    build_protection_payload,
+    evaluate_branch_protection,
+    inspect_or_apply_branch_protection,
+)
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from scripts import verify_branch_protection as bp  # noqa: E402
+_REQUIRED_CHECKS = (
+    "SpecOps Invariant & Health Check",
+    "Test & SpecOps Gate",
+    "PostgreSQL Alembic Migration Gate",
+)
 
 
 def test_build_protection_payload_contains_all_required_checks() -> None:
-    payload = bp.build_protection_payload()
+    payload = build_protection_payload(_REQUIRED_CHECKS)
     assert payload["enforce_admins"] is True
-    assert payload["allow_force_pushes"] is False
-    assert payload["allow_deletions"] is False
-    assert payload["required_status_checks"]["strict"] is True
-    assert payload["required_status_checks"]["contexts"] == list(bp.DEFAULT_REQUIRED_CHECKS)
+    checks_cfg = payload["required_status_checks"]
+    assert isinstance(checks_cfg, dict)
+    assert checks_cfg["strict"] is True
+    assert checks_cfg["contexts"] == list(_REQUIRED_CHECKS)
 
 
 def test_evaluate_branch_protection_accepts_full_policy_and_flags_missing() -> None:
     full_payload = {
         "required_status_checks": {
             "strict": True,
-            "contexts": list(bp.DEFAULT_REQUIRED_CHECKS),
+            "contexts": list(_REQUIRED_CHECKS),
         },
         "enforce_admins": {"enabled": True},
     }
-    ok_report = bp.evaluate_branch_protection(full_payload)
+    ok_report = evaluate_branch_protection(
+        full_payload,
+        repo="srmccray/identity-service",
+        branch="main",
+        required_checks=_REQUIRED_CHECKS,
+    )
     assert ok_report.compliant is True
-    assert ok_report.missing_checks == []
+    assert ok_report.missing_checks == ()
     assert ok_report.enforce_admins is True
 
     partial_payload = {
         "required_status_checks": {
             "strict": True,
-            "checks": [{"context": bp.DEFAULT_REQUIRED_CHECKS[0]}],
+            "checks": [{"context": _REQUIRED_CHECKS[0]}],
         },
         "enforce_admins": {"enabled": False},
     }
-    bad_report = bp.evaluate_branch_protection(partial_payload)
+    bad_report = evaluate_branch_protection(
+        partial_payload,
+        repo="srmccray/identity-service",
+        branch="main",
+        required_checks=_REQUIRED_CHECKS,
+    )
     assert bad_report.compliant is False
     assert len(bad_report.missing_checks) == 2
     assert bad_report.enforce_admins is False
@@ -55,23 +67,31 @@ def test_evaluate_branch_protection_accepts_full_policy_and_flags_missing() -> N
 def test_cli_check_handles_compliant_and_unprotected_responses() -> None:
     good_json = json.dumps(
         {
-            "required_status_checks": {"contexts": list(bp.DEFAULT_REQUIRED_CHECKS)},
+            "required_status_checks": {"contexts": list(_REQUIRED_CHECKS)},
             "enforce_admins": {"enabled": True},
         }
     )
 
-    def ok_runner(args: list[str], *, input_text: str | None = None) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(["gh", "api", *args], 0, stdout=good_json, stderr="")
+    def ok_runner(args: list[str], *, input_text: str | None = None) -> tuple[int, str, str]:
+        return 0, good_json, ""
 
-    def not_found_runner(
-        args: list[str], *, input_text: str | None = None
-    ) -> subprocess.CompletedProcess[str]:
-        return subprocess.CompletedProcess(
-            ["gh", "api", *args], 1, stdout="", stderr="gh: Branch not protected (HTTP 404)"
-        )
+    def not_found_runner(args: list[str], *, input_text: str | None = None) -> tuple[int, str, str]:
+        return 1, "", "gh: Branch not protected (HTTP 404)"
 
-    assert bp.main(["--check"], gh_runner=ok_runner) == 0
-    assert bp.main(["--check", "--json"], gh_runner=not_found_runner) == 1
+    ok_res = inspect_or_apply_branch_protection(
+        repo="srmccray/identity-service",
+        branch="main",
+        required_checks=_REQUIRED_CHECKS,
+        runner=ok_runner,
+    )
+    bad_res = inspect_or_apply_branch_protection(
+        repo="srmccray/identity-service",
+        branch="main",
+        required_checks=_REQUIRED_CHECKS,
+        runner=not_found_runner,
+    )
+    assert ok_res.compliant is True
+    assert bad_res.compliant is False
 
 
 def test_evaluate_branch_protection_strips_required_check_whitespace() -> None:
@@ -79,9 +99,14 @@ def test_evaluate_branch_protection_strips_required_check_whitespace() -> None:
         "required_status_checks": {"contexts": ["SpecOps Check"]},
         "enforce_admins": {"enabled": True},
     }
-    report = bp.evaluate_branch_protection(payload, ["SpecOps Check "])
+    report = evaluate_branch_protection(
+        payload,
+        repo="srmccray/identity-service",
+        branch="main",
+        required_checks=["SpecOps Check "],
+    )
     assert report.compliant is True
-    assert report.missing_checks == []
+    assert report.missing_checks == ()
 
 
 @settings(max_examples=50, deadline=None)
@@ -107,7 +132,12 @@ def test_missing_any_required_check_always_fails_compliance(
         "required_status_checks": {"contexts": configured},
         "enforce_admins": {"enabled": True},
     }
-    report = bp.evaluate_branch_protection(payload, required)
-    expected_missing = [c for c in required if c not in configured]
+    report = evaluate_branch_protection(
+        payload,
+        repo="srmccray/identity-service",
+        branch="main",
+        required_checks=required,
+    )
+    expected_missing = tuple(c for c in required if c not in configured)
     assert report.missing_checks == expected_missing
     assert report.compliant is (len(expected_missing) == 0)

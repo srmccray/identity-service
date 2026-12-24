@@ -41,7 +41,7 @@ def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> No
     assert "npm run typecheck" in deploy_yml
     assert "npm run test:cdk" in deploy_yml
     assert "npx cdk synth --quiet" in deploy_yml
-    assert "scripts/lambda_smoke.py" in deploy_yml
+    assert "verify-lambda-container" in deploy_yml
     assert "--max-zip-mb 35" not in deploy_yml
     assert "package_lambda.sh" not in deploy_yml
     assert "postgres:16" in deploy_yml

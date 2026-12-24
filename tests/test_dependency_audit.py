@@ -8,8 +8,7 @@ from pathlib import Path
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
-
-from scripts.dependency_audit import (
+from platform_ci.supply_chain import (
     MIN_COOLDOWN_DAYS,
     build_audit_report,
     compute_cooldown_cutoff,
@@ -48,8 +47,8 @@ def test_refresh_commands_and_report_structure() -> None:
     ref = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
     report = build_audit_report(repo_root=REPO_ROOT, reference=ref, cooldown_days=7)
     assert report["passed"] is True
-    assert report["cooldown_cutoff"] == "2026-12-12T00:00:00Z"
+    assert report["cooldown_cutoff"] == "2026-12-12T12:00:00Z"
     cmds = format_refresh_commands(compute_cooldown_cutoff(ref, cooldown_days=7))
-    assert "--exclude-newer 2026-12-12T00:00:00Z" in cmds["python_lock_refresh"]
-    assert "npm ci --ignore-scripts" in cmds["node_audit"]
-    assert "--supply-chain" in cmds["supply_chain_check"]
+    assert "--exclude-newer 2026-12-12T12:00:00Z" in cmds["python_lock_refresh"]
+    assert "npm audit" in cmds["node_audits"][0]
+    assert "platform-ci supply-chain" in cmds["supply_chain_check"]

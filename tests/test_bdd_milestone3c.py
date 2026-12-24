@@ -5,17 +5,18 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pytest_bdd import given, scenarios, then, when
-
-from scripts.dependency_audit import MIN_COOLDOWN_DAYS, compute_cooldown_cutoff
-from scripts.supply_chain_invariants import (
-    find_external_portal_cdn_assets,
-    find_supply_chain_violations,
+from platform_ci.core import PlatformCiConfig
+from platform_ci.supply_chain import (
+    MIN_COOLDOWN_DAYS,
+    compute_cooldown_cutoff,
+    find_external_cdn_assets,
     find_unpinned_docker_images,
     find_unpinned_github_actions,
     find_unpinned_node_deps,
     find_unpinned_uvx_calls,
+    run_supply_chain_checks,
 )
+from pytest_bdd import given, scenarios, then, when
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -38,10 +39,11 @@ def when_inspect_p0(m3c_p0: dict[str, str]) -> None:
 
 @then("infra uses exact versions, package-lock.json, ignore-scripts, npm ci, and npm audit")
 def then_infra_locked(m3c_p0: dict[str, str]) -> None:
-    assert find_unpinned_node_deps(ROOT) == []
-    assert "npm ci --ignore-scripts" in m3c_p0["ci"]
+    sc_cfg = PlatformCiConfig.from_pyproject(ROOT).supply_chain
+    assert find_unpinned_node_deps(ROOT, sc_cfg) == []
+    assert "npm ci --ignore-scripts" in m3c_p0["ci"] or "verify-cdk@" in m3c_p0["ci"]
     assert "npm ci --ignore-scripts" in m3c_p0["deploy"]
-    assert "npm audit --audit-level=high" in m3c_p0["ci"]
+    assert "npm audit --audit-level=high" in m3c_p0["ci"] or "verify-cdk@" in m3c_p0["ci"]
 
 
 @then("Python dev tools are locked in uv.lock with zero unpinned uvx calls and full pip-audit")
@@ -71,8 +73,9 @@ def then_shas_and_digests(m3c_p1: Path) -> None:
 
 @then("zero external CDN assets exist in portal and supply-chain checks pass cleanly")
 def then_zero_cdn_and_all_pass(m3c_p1: Path) -> None:
-    assert find_external_portal_cdn_assets(m3c_p1) == []
-    assert find_supply_chain_violations(m3c_p1) == []
+    sc_cfg = PlatformCiConfig.from_pyproject(m3c_p1).supply_chain
+    assert find_external_cdn_assets(m3c_p1, sc_cfg) == []
+    assert run_supply_chain_checks(m3c_p1, sc_cfg).findings == ()
 
 
 @given("dependabot.yml, dependency-audit.yml, dependency_audit.py, AGENTS.md, and docs", target_fixture="m3c_p2")

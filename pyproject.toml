@@ -34,6 +34,7 @@ dev = [
     "mutmut==3.10.0",
     "mypy==2.5.0",
     "pip-audit==2.10.1",
+    "platform-ci",
     "playwright==1.66.1",
     "pytest==9.2.0",
     "pytest-asyncio==1.5.0",
@@ -46,6 +47,7 @@ members = ["packages/identity-client"]
 
 [tool.uv.sources]
 identity-client = { workspace = true }
+platform-ci = { git = "https://github.com/srmccray/platform-ci.git", rev = "53ba406c955abffcc665019fe55b10ad7a3a372b" }
 
 [build-system]
 requires = ["hatchling"]
@@ -104,4 +106,46 @@ pytest_add_cli_args_test_selection = [
     "tests/test_mfa_passkeys_properties.py",
     "tests/test_devkit_guard_properties.py",
     "tests/test_devkit_properties.py",
+]
+
+[tool.platform_ci.invariants]
+source_roots = ["src", "packages", "tests", "portal", "infra", "scripts", "alembic", "examples"]
+max_lines = 499
+warn_lines = 400
+bc_names = ["core", "composition", "identity", "authn", "authz", "tenants", "audit", "devkit"]
+css_styles_dir = "portal/assets"
+
+[tool.platform_ci.invariants.allowed_bc_deps]
+core = []
+audit = ["core"]
+identity = ["core"]
+tenants = ["audit", "core", "identity"]
+authn = ["audit", "core", "identity", "tenants"]
+authz = ["audit", "authn", "core", "identity", "tenants"]
+devkit = ["authn", "core", "identity"]
+composition = ["audit", "authn", "authz", "core", "devkit", "identity", "tenants"]
+
+[tool.platform_ci.supply_chain]
+node_dirs = ["infra"]
+cdn_html_globs = ["portal/**/*.html"]
+git_sha_packages = ["platform-ci"]
+
+[tool.platform_ci.specops_guard]
+require_prs_on_complete = false
+
+[tool.platform_ci.aws]
+region = "us-east-1"
+stack_prefix = "IdentityServiceStack"
+ssm_prefix = "/identity-service/prod"
+function_name = "identity-service-api-img"
+ecr_repo_name = "identity-service-api"
+bucket_prefix = "identityservicestack"
+
+[tool.platform_ci.branch_protection]
+repo = "srmccray/identity-service"
+branch = "main"
+required_checks = [
+    "SpecOps Invariant & Health Check",
+    "Test & SpecOps Gate",
+    "PostgreSQL Alembic Migration Gate",
 ]

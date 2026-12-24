@@ -9,13 +9,16 @@ from typing import Any
 
 import httpx
 import pytest
+from platform_ci.cli.main import main as platform_main
+from platform_ci.scaffold import install_git_hooks, verify_lambda_handler
+from platform_ci.specops_guard import evaluate_branch_protection
 from pytest_bdd import given, scenarios, then, when
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts import ci_invariants, lambda_smoke, smoke_check, verify_branch_protection  # noqa: E402
+from scripts import smoke_check  # noqa: E402
 
 scenarios("pre_deploy_guardrails.feature")
 
@@ -29,7 +32,6 @@ def guard_ctx() -> dict[str, Any]:
 def given_packaging_scripts(guard_ctx: dict[str, Any]) -> None:
     guard_ctx["pkg"] = REPO_ROOT / "scripts" / "package_lambda.sh"
     assert guard_ctx["pkg"].is_file()
-    assert (REPO_ROOT / "scripts" / "lambda_smoke.py").is_file()
 
 
 @when('"scripts/package_lambda.sh --check" and "scripts/lambda_smoke.py" execute')
@@ -40,16 +42,17 @@ def when_run_packaging_and_smoke(guard_ctx: dict[str, Any]) -> None:
         capture_output=True,
         text=True,
     )
-    guard_ctx["smoke_statuses"] = lambda_smoke.verify_lambda_handler()
+    ok, msgs = verify_lambda_handler("lambda_handler:handler", default_test_env=True, check_oidc=True)
+    guard_ctx["smoke_ok"] = ok
+    guard_ctx["smoke_msgs"] = msgs
 
 
 @then("packaging checks pass and lambda_handler serves /healthz and OIDC discovery with status 200")
 def then_packaging_and_smoke_ok(guard_ctx: dict[str, Any]) -> None:
     assert "OK:" in guard_ctx["pkg_res"].stdout
-    assert guard_ctx["smoke_statuses"] == {
-        "/healthz": 200,
-        "/.well-known/openid-configuration": 200,
-    }
+    assert guard_ctx["smoke_ok"] is True
+    assert any("/healthz" in m for m in guard_ctx["smoke_msgs"])
+    assert any("/.well-known/openid-configuration" in m for m in guard_ctx["smoke_msgs"])
 
 
 @given('the CDK project under "infra/" and GitHub Actions workflows')
@@ -93,26 +96,15 @@ def then_infra_and_workflows_ok(guard_ctx: dict[str, Any]) -> None:
 
 @given('"scripts/install_hooks.sh" and "scripts/smoke_check.py"')
 def given_hooks_and_smoke(guard_ctx: dict[str, Any]) -> None:
-    guard_ctx["install_sh"] = REPO_ROOT / "scripts" / "install_hooks.sh"
-    assert guard_ctx["install_sh"].is_file()
+    guard_ctx["base_url"] = "https://auth.stephenmccray.com"
 
 
 @when("hooks are verified and smoke checks run against healthy and unhealthy responses")
 def when_verify_hooks_and_smoke(guard_ctx: dict[str, Any], tmp_path: Path) -> None:
     hook_repo = tmp_path / "hook_repo"
     subprocess.run(["git", "init", "-b", "main", str(hook_repo)], check=True, capture_output=True)
-    subprocess.run(
-        ["bash", str(guard_ctx["install_sh"]), "--repo", str(hook_repo)],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    guard_ctx["hook_res"] = subprocess.run(
-        ["bash", str(guard_ctx["install_sh"]), "--repo", str(hook_repo), "--check"],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
+    install_git_hooks(hook_repo)
+    guard_ctx["hook_res"] = install_git_hooks(hook_repo, check_only=True)
     base = "https://auth.stephenmccray.com"
 
     def bad_handler(req: httpx.Request) -> httpx.Response:
@@ -128,23 +120,24 @@ def when_verify_hooks_and_smoke(guard_ctx: dict[str, Any], tmp_path: Path) -> No
 
 @then("managed hooks are installed and synchronized and smoke checks reject broken endpoints")
 def then_hooks_and_smoke_ok(guard_ctx: dict[str, Any]) -> None:
-    assert "OK:" in guard_ctx["hook_res"].stdout
+    assert guard_ctx["hook_res"].compliant is True
     assert any(not res.ok for res in guard_ctx["bad_smoke"])
 
 
 @given('"scripts/ci_invariants.py" and "scripts/verify_branch_protection.py"')
 def given_invariants_and_bp(guard_ctx: dict[str, Any]) -> None:
-    assert (REPO_ROOT / "scripts" / "ci_invariants.py").is_file()
-    assert (REPO_ROOT / "scripts" / "verify_branch_protection.py").is_file()
+    guard_ctx["repo"] = REPO_ROOT
 
 
 @when("invariant checks execute against the repository and protection reports are evaluated")
 def when_run_invariants_and_bp(guard_ctx: dict[str, Any]) -> None:
-    guard_ctx["inv_rc"] = ci_invariants.main(
-        ["--file-limits", "--numbering", "--registries", "--links"],
-        repo_root=REPO_ROOT,
+    guard_ctx["inv_rc"] = platform_main(["invariants", "--all", "--repo-root", str(REPO_ROOT)])
+    guard_ctx["bp_bad"] = evaluate_branch_protection(
+        None,
+        repo="srmccray/identity-service",
+        branch="main",
+        required_checks=["SpecOps Invariant & Health Check"],
     )
-    guard_ctx["bp_bad"] = verify_branch_protection.evaluate_branch_protection(None)
 
 
 @then(

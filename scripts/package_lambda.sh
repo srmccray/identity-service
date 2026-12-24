@@ -70,7 +70,6 @@ REQUIRED_FILES=(
   "${ROOT_DIR}/packages/identity-client/pyproject.toml"
   "${ROOT_DIR}/lambda_handler.py"
   "${ROOT_DIR}/alembic.ini"
-  "${ROOT_DIR}/scripts/lambda_smoke.py"
 )
 
 for required in "${REQUIRED_FILES[@]}"; do
@@ -156,6 +155,6 @@ with zipfile.ZipFile(out_zip, "w", compression=zipfile.ZIP_DEFLATED, compresslev
                     zf.writestr(info, fh.read())
 PY
   if [[ -n "$MAX_ZIP_MB" ]]; then
-    python3 "${ROOT_DIR}/scripts/lambda_smoke.py" --zip "$OUT_ZIP" --max-zip-mb "$MAX_ZIP_MB" --skip-handler
+    uv run platform-ci lambda-smoke --zip "$OUT_ZIP" --max-zip-mb "$MAX_ZIP_MB"
   fi
 fi

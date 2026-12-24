@@ -7,10 +7,9 @@ from pathlib import Path
 
 from hypothesis import given
 from hypothesis import strategies as st
-
-from scripts.supply_chain_invariants import (
-    find_external_portal_cdn_assets,
-    find_supply_chain_violations,
+from platform_ci.core import PlatformCiConfig, SupplyChainConfig
+from platform_ci.supply_chain import (
+    find_external_cdn_assets,
     find_unpinned_docker_images,
     find_unpinned_github_actions,
     find_unpinned_node_deps,
@@ -18,6 +17,7 @@ from scripts.supply_chain_invariants import (
     is_digest_pinned_image,
     is_exact_npm_version,
     is_sha_pinned_action,
+    run_supply_chain_checks,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +26,10 @@ _SYNTH_DIGEST = "sha256:" + ("0" * 64)
 
 
 def test_repo_passes_all_supply_chain_invariants() -> None:
-    assert find_supply_chain_violations(REPO_ROOT) == []
+    cfg = PlatformCiConfig.from_pyproject(REPO_ROOT).supply_chain
+    report = run_supply_chain_checks(REPO_ROOT, cfg)
+    assert report.passed is True
+    assert report.findings == ()
 
 
 @given(st.sampled_from(["v1", "v7", "v10.4.2", "main", "master", "latest"]))
@@ -94,8 +97,9 @@ def test_detects_synthetic_violations_in_temp_repo(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
+    sc_cfg = SupplyChainConfig(node_dirs=("infra",), cdn_html_globs=("portal/**/*.html",))
     assert len(find_unpinned_github_actions(tmp_path)) == 2
     assert len(find_unpinned_docker_images(tmp_path)) == 6
-    assert len(find_unpinned_node_deps(tmp_path)) == 3
+    assert len(find_unpinned_node_deps(tmp_path, sc_cfg)) == 3
     assert len(find_unpinned_uvx_calls(tmp_path)) == 1
-    assert len(find_external_portal_cdn_assets(tmp_path)) == 2
+    assert len(find_external_cdn_assets(tmp_path, sc_cfg)) == 2
