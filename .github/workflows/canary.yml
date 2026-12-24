@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   canary:
-    uses: srmccray/platform-ci/.github/workflows/reusable-canary.yml@53ba406c955abffcc665019fe55b10ad7a3a372b
+    uses: srmccray/platform-ci/.github/workflows/reusable-canary.yml@b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a
     with:
       base-url: https://auth.stephenmccray.com
       enable-smoke-check: ${{ vars.ENABLE_SMOKE_CHECK || 'false' }}
