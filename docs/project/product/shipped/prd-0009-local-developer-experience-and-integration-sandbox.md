@@ -63,3 +63,7 @@ component: devkit
 6. A password-reset request produces a mailbox entry whose link works, and a `user.updated` event reaches a localhost echo receiver with a valid signature without any manual dispatch.
 7. `uv build --package identity-client` emits `0.3.0` wheel and sdist artifacts, and a downstream `pytest` suite using `identity_client.testing` passes with network access disabled.
 8. `uv run spec-ops health --architecture` reports no `devkit` dependents other than `composition`; `src/devkit/guard.py` mutation score is `>= 80%`.
+
+## Implementing Backlog Tasks
+
+- `TASK-0065`–`TASK-0074`
