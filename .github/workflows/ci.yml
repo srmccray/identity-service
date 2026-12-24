@@ -76,7 +76,7 @@ jobs:
 
       - name: Set up Python & uv
         if: steps.filter.outputs.lockfile == 'true' || steps.filter.outputs.artifacts == 'true' || steps.filter.outputs.health == 'true' || steps.filter.outputs.python == 'true' || steps.filter.outputs.e2e == 'true'
-        uses: srmccray/platform-ci/actions/setup-toolchain@53ba406c955abffcc665019fe55b10ad7a3a372b
+        uses: srmccray/platform-ci/actions/setup-toolchain@b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a
         with:
           sync: "false"
 
@@ -150,7 +150,7 @@ jobs:
 
       - name: Run Infra CDK checks and offline synth
         if: steps.filter.outputs.infra_portal == 'true'
-        uses: srmccray/platform-ci/actions/verify-cdk@53ba406c955abffcc665019fe55b10ad7a3a372b
+        uses: srmccray/platform-ci/actions/verify-cdk@b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a
         with:
           working-directory: "infra"
           test-command: "npm test"
@@ -161,7 +161,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: srmccray/platform-ci/actions/setup-toolchain@53ba406c955abffcc665019fe55b10ad7a3a372b
+      - uses: srmccray/platform-ci/actions/setup-toolchain@b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a
         with:
           setup-node: "true"
           node-cache-dependency-path: "infra/package-lock.json"
@@ -170,7 +170,7 @@ jobs:
       - name: Run Portal & Infra Node tests
         run: node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs
       - name: Compile TypeScript, run CDK assertions, and synth offline
-        uses: srmccray/platform-ci/actions/verify-cdk@53ba406c955abffcc665019fe55b10ad7a3a372b
+        uses: srmccray/platform-ci/actions/verify-cdk@b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a
         with:
           working-directory: "infra"
           test-command: "npm run typecheck && npm run test:cdk"
@@ -179,7 +179,7 @@ jobs:
       - name: Verify deterministic OpenAPI export
         run: uv run python scripts/export_openapi.py --out /tmp/openapi.json
       - name: Verify ARM64 Lambda container and Trivy scan
-        uses: srmccray/platform-ci/actions/verify-lambda-container@53ba406c955abffcc665019fe55b10ad7a3a372b
+        uses: srmccray/platform-ci/actions/verify-lambda-container@b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a
         with:
           image-tag: identity-service-lambda:ci
           use-qemu: "false"
@@ -205,7 +205,7 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: srmccray/platform-ci/actions/setup-toolchain@53ba406c955abffcc665019fe55b10ad7a3a372b
+      - uses: srmccray/platform-ci/actions/setup-toolchain@b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a
       - name: Verify Alembic upgrade, downgrade, and re-upgrade on PostgreSQL 16
         env:
           DATABASE_URL: postgresql+asyncpg://identity:identity_ci@localhost:5432/identity_ci

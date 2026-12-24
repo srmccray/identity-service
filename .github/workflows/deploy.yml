@@ -18,7 +18,7 @@ permissions:
 
 jobs:
   deploy:
-    uses: srmccray/platform-ci/.github/workflows/reusable-deploy-serverless.yml@53ba406c955abffcc665019fe55b10ad7a3a372b
+    uses: srmccray/platform-ci/.github/workflows/reusable-deploy-serverless.yml@b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a
     with:
       stack-name: IdentityServiceStack
       ssm-prefix: /identity-service/prod
