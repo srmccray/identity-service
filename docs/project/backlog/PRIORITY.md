@@ -2,7 +2,7 @@
 
 Strict sequential order of execution for engineering tasks.
 
-- **TASK-0078 (Refined)**: [`0078-cut-infra-over-to-sha-pinned-platform-cdk-zero-replac`](refined/0078-cut-infra-over-to-sha-pinned-platform-cdk-zero-replac.md)
+- **TASK-0078 (Complete)**: [`0078-cut-infra-over-to-sha-pinned-platform-cdk-zero-replac`](complete/0078-cut-infra-over-to-sha-pinned-platform-cdk-zero-replac.md)
 - **TASK-0076 (Complete)**: [`0076-migrate-ci-guardrails-and-hooks-onto-sha-pinned-platfo`](complete/0076-migrate-ci-guardrails-and-hooks-onto-sha-pinned-platfo.md)
 - **TASK-0077 (Complete)**: [`0077-migrate-deploy-canary-pages-mutation-and-audit-workflo`](complete/0077-migrate-deploy-canary-pages-mutation-and-audit-workflo.md)
 - **TASK-0075 (Complete)**: [`0075-per-client-allowed-auth-methods-and-idp-hint`](complete/0075-per-client-allowed-auth-methods-and-idp-hint.md)

@@ -1,7 +1,9 @@
 ---
 id: '0078'
 title: "Cut infra over to SHA-pinned platform-cdk with zero replacements"
-status: Refined
+status: Complete
+prs:
+  - 48
 created: 2026-12-24
 target_bc: infra
 governing_adrs:

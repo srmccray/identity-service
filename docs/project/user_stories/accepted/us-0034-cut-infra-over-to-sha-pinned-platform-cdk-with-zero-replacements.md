@@ -15,7 +15,7 @@ scenarios:
 # US-0034 — Cut infra over to SHA-pinned platform-cdk with zero replacements
 
 ## Governing PRD
-- [`PRD-0011: Shared Platform CDK Cutover`](../../product/accepted/prd-0011-shared-platform-cdk-cutover.md)
+- [`PRD-0011: Shared Platform CDK Cutover`](../../product/shipped/prd-0011-shared-platform-cdk-cutover.md)
 
 ## User Story
 
