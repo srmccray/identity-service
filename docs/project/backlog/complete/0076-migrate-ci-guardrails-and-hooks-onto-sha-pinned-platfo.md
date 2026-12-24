@@ -1,7 +1,9 @@
 ---
 id: '0076'
 title: "Migrate CI guardrails, git hooks, and ci.yml onto SHA-pinned platform-ci"
-status: Refined
+status: Complete
+prs:
+  - 43
 created: 2026-12-23
 target_bc: core
 dependencies: []
@@ -18,7 +20,7 @@ governing_stories:
 # TASK-0076: Migrate CI guardrails, git hooks, and ci.yml onto SHA-pinned platform-ci
 
 ## Summary
-Adopt `srmccray/platform-ci` (`13b39205d306fad5299e261498ac5c293a52abe8`) as a dev-only dependency in `identity-service` and switch `ci.yml`, git hooks, and guardrail tests to `platform-ci` public frontdoors (`<400` lines/file):
+Adopt `srmccray/platform-ci` (`b2efc88ccc51e84ec4ea8f92c25a4ccdb97d3c6a`) as a dev-only dependency in `identity-service` and switch `ci.yml`, git hooks, and guardrail tests to `platform-ci` public frontdoors (`<400` lines/file):
 
 1. **Dev-Only SHA Pinning & `[tool.platform_ci.*]` Config (`pyproject.toml`, `uv.lock`)**:
    - Add `"platform-ci"` only to `[dependency-groups] dev` with `[tool.uv.sources]` 40-char SHA `rev`.

@@ -1,7 +1,7 @@
 ---
 id: '0010'
 title: Shared Platform CI Cutover
-status: Accepted
+status: Shipped
 created: 2026-12-23
 target_persona: "Sam, Devon"
 component: infra
@@ -31,5 +31,5 @@ component: infra
 
 ## Implementing Backlog Tasks
 
-- [`TASK-0076`: Migrate CI guardrails, git hooks, and ci.yml onto SHA-pinned platform-ci](../../backlog/refined/0076-migrate-ci-guardrails-and-hooks-onto-sha-pinned-platfo.md)
-- [`TASK-0077`: Migrate deploy, canary, pages, mutation, and dependency-audit workflows to platform-ci](../../backlog/refined/0077-migrate-deploy-canary-pages-mutation-and-audit-workflo.md)
+- [`TASK-0076`: Migrate CI guardrails, git hooks, and ci.yml onto SHA-pinned platform-ci](../../backlog/complete/0076-migrate-ci-guardrails-and-hooks-onto-sha-pinned-platfo.md)
+- [`TASK-0077`: Migrate deploy, canary, pages, mutation, and dependency-audit workflows to platform-ci](../../backlog/complete/0077-migrate-deploy-canary-pages-mutation-and-audit-workflo.md)

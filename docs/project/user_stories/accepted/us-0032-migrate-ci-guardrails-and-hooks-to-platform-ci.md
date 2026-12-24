@@ -15,7 +15,7 @@ scenarios:
 # US-0032 — Migrate CI guardrails, hooks, and ci.yml to SHA-pinned platform-ci
 
 ## Governing PRD
-- [`PRD-0010: Shared Platform CI Cutover`](../../product/accepted/prd-0010-shared-platform-ci-cutover.md)
+- [`PRD-0010: Shared Platform CI Cutover`](../../product/shipped/prd-0010-shared-platform-ci-cutover.md)
 
 ## User Story
 
