@@ -1,7 +1,7 @@
 ---
 id: '0080'
 title: "Isolate git-hook tests from the host repository's GIT_DIR"
-status: Proposed
+status: Refined
 created: 2026-12-24
 target_bc: core
 dependencies: []
@@ -28,7 +28,7 @@ The config was restored by hand. Pushing from the main checkout avoids the probl
 ## Problem Statement & Context
 Reproduce with `GIT_DIR=$(git rev-parse --git-dir) uv run pytest tests/test_git_hooks.py`: 3 tests fail, and the host config is modified. Fix by running every test subprocess with an environment stripped of `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR` and `GIT_OBJECT_DIRECTORY`, for example in a shared helper or an autouse `monkeypatch.delenv` fixture. Then delete the stray `feat/test-branch`. platform-ci has a related task to clear these variables in the generated hooks themselves; this one makes identity's tests safe whatever the hooks do.
 
-## Acceptance Criteria (draft, refine before scheduling)
+## Acceptance Criteria
 ```gherkin
 Scenario: Hook tests never touch the host repository
   Given GIT_DIR points at the host repository, as it does inside a pre-push hook run from a worktree
@@ -36,7 +36,11 @@ Scenario: Hook tests never touch the host repository
   Then all tests pass and the host repository's config, branches, and hooks are byte-for-byte unchanged
 ```
 
-## Definition of Done (Blackbox Frontdoor TDD)
+## Generative Property Invariants & Mutation Testing Scope
+- **Invariant**: For any inherited `GIT_*` environment mapping (`GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE`, `GIT_COMMON_DIR`, `GIT_OBJECT_DIRECTORY`, `GIT_ALTERNATE_OBJECT_DIRECTORIES`, `GIT_QUARANTINE_PATH`), running hook installation and hook execution in a temporary repository leaves the host repository's `.git/config` bytes and branch set invariant.
+- **Mutation Scope**: n/a (test harness and git hook runner; core domain mutation suite unchanged).
+
+## Definition of Done
 1. A regression test runs the hook tests with `GIT_DIR` set and checks that the host `.git/config` and branch list are unchanged.
 2. `git push` from a `spec-ops` worktree runs the pre-push hook cleanly.
 3. The stray `feat/test-branch` is deleted, and the full suite passes.

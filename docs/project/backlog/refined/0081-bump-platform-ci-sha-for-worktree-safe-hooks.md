@@ -1,7 +1,7 @@
 ---
 id: '0081'
 title: "Bump platform-ci SHA for worktree-safe hooks and prune merged remote branches"
-status: Proposed
+status: Refined
 created: 2026-12-24
 target_bc: infra
 dependencies:
@@ -27,7 +27,7 @@ Once `srmccray/platform-ci` lands and pushes `TASK-0021` (`spec-ops worktree fin
 - Four merged Milestone 5 branches remain on `origin` (`feat/m5-p1-seed-tokens-mail-webhooks`, `feat/m5-p2-mock-idp-and-docs-capstone`, `feat/m5-sdk-offline-testing-kit`, `fix/m5-mutmut-devkit-properties`).
 - Modifying `uv.lock` requires explicit human architectural approval per `ADR-0011` and `ADR-0020`.
 
-## Acceptance Criteria (draft, refine before scheduling)
+## Acceptance Criteria
 ```gherkin
 Scenario: Updated platform-ci SHA installs worktree-safe git hooks and passes supply-chain checks
   Given srmccray/platform-ci has merged TASK-0021 and TASK-0022 on main
@@ -37,7 +37,11 @@ Scenario: Updated platform-ci SHA installs worktree-safe git hooks and passes su
   And the stale merged Milestone 5 branches are deleted from origin
 ```
 
-## Definition of Done (Blackbox Frontdoor TDD)
+## Generative Property Invariants & Mutation Testing Scope
+- **Invariant**: Every `srmccray/platform-ci` reference across `pyproject.toml`, `uv.lock`, and `.github/workflows/*.yml` resolves to the identical 40-char lowercase hex commit SHA, and `--no-dev --no-emit-workspace` exports exclude `platform-ci`.
+- **Mutation Scope**: n/a (CI/lockfile pin alignment).
+
+## Definition of Done
 1. `pyproject.toml` (`[tool.uv.sources].platform-ci`), `uv.lock` (with human approval), and all `.github/workflows/*.yml` `srmccray/platform-ci` references point to the new 40-char commit SHA.
 2. `uv run platform-ci hooks install --repo .` and `uv run platform-ci hooks check --repo .` succeed and generated hooks clear inherited `GIT_*` variables.
 3. The 4 stale merged Milestone 5 branches on `origin` are pruned, and all 3 required CI status checks pass.
