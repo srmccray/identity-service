@@ -80,3 +80,5 @@ Strict sequential order of execution for engineering tasks.
 - **TASK-0071 (Complete)**: [`0071-identity-client-offline-testing-kit`](complete/0071-identity-client-offline-testing-kit.md)
 - **TASK-0073 (Complete)**: [`0073-configurable-upstream-idp-endpoints-and-local-mock-idp`](complete/0073-configurable-upstream-idp-endpoints-and-local-mock-idp.md)
 - **TASK-0074 (Complete)**: [`0074-milestone-5-diataxis-docs-and-bdd-capstone`](complete/0074-milestone-5-diataxis-docs-and-bdd-capstone.md)
+- **TASK-0079 (Proposed)**: [`0079-enforce-tls-only-access-on-portalbucket-and-the-al`](proposed/0079-enforce-tls-only-access-on-portalbucket-and-the-al.md)
+- **TASK-0080 (Proposed)**: [`0080-isolate-git-hook-tests-from-the-host-repositorys-g`](proposed/0080-isolate-git-hook-tests-from-the-host-repositorys-g.md)
