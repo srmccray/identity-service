@@ -78,3 +78,7 @@ Make `identity-service` fast to iterate on and safe to prototype new systems aga
 - **Reusable Workflows & Live Verification (`TASK-0077`)**: Relocate required PR checks into `ci.yml`, migrate `deploy.yml`, `canary.yml`, `deploy-pages.yml`, `mutation.yml`, and `dependency-audit.yml` to SHA-pinned reusable workflows, retire extracted scripts, and verify live `https://auth.stephenmccray.com` OIDC/JWKS/DB smoke checks.
 
 - Milestone completion date: 2026-12-23 (Horizon closed for PRD-0010 — Shared Platform CI Cutover — Complete with 100% delivery).
+
+## Milestone 7: Shared Platform CDK Migration (`PRD-0011`, `US-0034`, `TASK-0078`, `ADR-0024`)
+- **Zero-Replacement Infra Swap (`TASK-0078`)**: Compose `IdentityServiceStack` from `@srmccray/platform-cdk` pinned by 40-char SHA, delete the duplicated `infra/lib` constructs, prove identical synth output and a 0-replacement live `cdk diff`, and verify live OIDC/JWKS/DB smoke checks.
+
