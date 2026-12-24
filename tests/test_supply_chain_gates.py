@@ -22,9 +22,10 @@ def test_p1_quality_and_supply_chain_gates_configured() -> None:
     assert "uv run mypy" in ci_yml
     assert "uv run mypy" in pre_push
     assert "pip-audit" in ci_yml
-    assert "verify-lambda-container" in deploy_yml
-    assert "scripts/check_mutation_score.py" in mutation_yml
-    assert "--min-score 80" in mutation_yml
+    assert "verify-lambda-container" in ci_yml
+    assert "reusable-deploy-serverless.yml@" in deploy_yml
+    assert "srmccray/platform-ci/.github/workflows/reusable-mutation.yml@" in mutation_yml
+    assert 'min-score: "80"' in mutation_yml
     assert "cdk-nag" in infra_pkg
 
     for eco in ("github-actions", '"uv"', '"npm"', '"docker"'):

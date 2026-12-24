@@ -5,11 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import httpx
-from platform_ci.scaffold import HOOK_TEMPLATES
+from platform_ci.scaffold import HOOK_TEMPLATES, run_smoke_checks, validate_healthz
+from platform_ci.specops_guard import evaluate_mutation_gate
 from pytest_bdd import given, scenarios, then, when
-
-from scripts.check_mutation_score import evaluate_mutation_gate
-from scripts.smoke_check import run_smoke_checks, validate_healthz
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -22,7 +20,7 @@ def given_m3b_p0() -> dict[str, str]:
         "deploy": (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"),
         "pages": (ROOT / ".github/workflows/deploy-pages.yml").read_text(encoding="utf-8"),
         "infra_bin": (ROOT / "infra/bin/infra.ts").read_text(encoding="utf-8"),
-        "iam_sim": (ROOT / "scripts/simulate_deploy_iam.py").read_text(encoding="utf-8"),
+        "pyproject": (ROOT / "pyproject.toml").read_text(encoding="utf-8"),
     }
 
 
@@ -41,7 +39,7 @@ def then_smoke_checks_default_db() -> None:
         if request.url.path == "/healthz":
             return httpx.Response(200, json={"status": "ok", "db": "ok"})
         if request.url.path == "/.well-known/jwks.json":
-            return httpx.Response(200, json={"keys": [{"kid": "k1"}]})
+            return httpx.Response(200, json={"keys": [{"kty": "OKP", "crv": "Ed25519", "kid": "k1"}]})
         if request.url.path == "/.well-known/openid-configuration":
             return httpx.Response(
                 200,
@@ -52,19 +50,30 @@ def then_smoke_checks_default_db() -> None:
                     "token_endpoint": "https://auth.example.com/oauth/token",
                 },
             )
-        return httpx.Response(200, text="<!doctype html><html><div id='app'></div></html>")
+        return httpx.Response(200, text="<!doctype html><html><body><div id='app'></div></body></html>")
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
-        results = run_smoke_checks("https://auth.example.com", retries=1, retry_delay=0.0, client=client)
-    assert all(r.ok for r in results)
+        ok, results = run_smoke_checks(
+            "https://auth.example.com",
+            check_db=True,
+            check_oidc=True,
+            retries=1,
+            retry_delay=0.0,
+            fetcher=lambda url, t: (
+                (r := client.get(url, timeout=t)).status_code,
+                dict(r.headers),
+                r.text,
+            ),
+        )
+    assert ok is True
+    assert all(r.passed for r in results)
     assert any("check_db=true" in url for url in seen_urls)
-    ok_bad, _ = validate_healthz(200, '{"status":"ok","db":"error"}', require_db=True)
-    assert ok_bad is False
+    assert validate_healthz(200, '{"status":"ok","db":"error"}', require_db=True) is not None
 
 
 @then("deploy workflows scope rollouts by changed paths while preserving manual dispatch")
 def then_deploy_workflows_scoped(m3b_p0: dict[str, str]) -> None:
-    assert "dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d" in m3b_p0["deploy"]
+    assert "reusable-deploy-serverless.yml@" in m3b_p0["deploy"]
     assert "workflow_dispatch" in m3b_p0["deploy"]
     assert "docs/**" in m3b_p0["pages"]
     assert "workflow_dispatch" in m3b_p0["pages"]
@@ -73,9 +82,8 @@ def then_deploy_workflows_scoped(m3b_p0: dict[str, str]) -> None:
 @then("staging CDK synthesis and IAM simulation tooling are present")
 def then_staging_and_iam_sim(m3b_p0: dict[str, str]) -> None:
     assert "stage" in m3b_p0["infra_bin"]
-    assert "aws-preflight" in m3b_p0["deploy"]
     assert "AWS_PREFLIGHT_ROLE_ARN" in m3b_p0["deploy"]
-    assert "simulate_principal_policy" in m3b_p0["iam_sim"] or "simulate-principal-policy" in m3b_p0["iam_sim"]
+    assert "[tool.platform_ci.aws]" in m3b_p0["pyproject"]
 
 
 @given("the repository quality configuration and security workflows", target_fixture="m3b_p1")
@@ -105,7 +113,8 @@ def then_mypy_configured(m3b_p1: dict[str, str]) -> None:
 
 @then("mutation testing enforces an 80 percent minimum kill score")
 def then_mutation_score_enforced(m3b_p1: dict[str, str]) -> None:
-    assert "check_mutation_score.py" in m3b_p1["mutation"]
+    assert "reusable-mutation.yml@" in m3b_p1["mutation"]
+    assert 'min-score: "80"' in m3b_p1["mutation"]
     passing = evaluate_mutation_gate(killed=8, survived=2, timeout=0, min_score=80.0)
     failing = evaluate_mutation_gate(killed=7, survived=3, timeout=0, min_score=80.0)
     assert passing.passed is True
@@ -115,7 +124,7 @@ def then_mutation_score_enforced(m3b_p1: dict[str, str]) -> None:
 @then("pip-audit, Trivy, cdk-nag, and Dependabot are configured")
 def then_supply_chain_gates(m3b_p1: dict[str, str]) -> None:
     assert "pip-audit" in m3b_p1["ci"]
-    assert "trivy" in m3b_p1["deploy"].lower()
+    assert "verify-lambda-container" in m3b_p1["ci"]
     assert "cdk-nag" in m3b_p1["cdk_pkg"]
     for ecosystem in ("github-actions", "uv", "npm", "docker"):
         assert ecosystem in m3b_p1["dependabot"]
@@ -158,9 +167,9 @@ def then_modules_under_320(m3b_p2: dict[str, object]) -> None:
 @then("the synthetic canary runs on a 6-hour schedule against production")
 def then_canary_scheduled(m3b_p2: dict[str, object]) -> None:
     canary = str(m3b_p2["canary"])
-    assert "0 */6 * * *" in canary
+    assert "*/6 * * *" in canary
     assert "workflow_dispatch" in canary
-    assert "scripts/smoke_check.py" in canary
+    assert "reusable-canary.yml@" in canary
     assert "https://auth.stephenmccray.com" in canary
 
 

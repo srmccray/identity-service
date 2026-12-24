@@ -12,7 +12,7 @@ Set up `identity-service` locally, run the API and Hosted Portal (`auth.stephenm
 ## Step 1: Install Locked Dependencies & Git Hooks
 ```bash
 uv sync --locked
-bash scripts/install_hooks.sh
+uv run platform-ci hooks install --repo .
 ```
 
 ## Step 2: Start the Local Sandbox (Recommended)
@@ -38,7 +38,7 @@ uv run uvicorn composition.app:app --app-dir src --reload
 ## Step 3: Verify Quality & Supply-Chain Gates
 ```bash
 uv run spec-ops health --security
-uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain
+uv run platform-ci invariants --all && uv run platform-ci supply-chain
 uv run ruff check src tests scripts packages alembic examples
 uv run mypy src packages/identity-client/src scripts
 uv run pytest --ignore=tests/e2e

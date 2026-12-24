@@ -3,22 +3,17 @@
 from __future__ import annotations
 
 import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
 from platform_ci.cli.main import main as platform_main
-from platform_ci.scaffold import install_git_hooks, verify_lambda_handler
+from platform_ci.scaffold import install_git_hooks, run_smoke_checks, verify_lambda_handler
 from platform_ci.specops_guard import evaluate_branch_protection
 from pytest_bdd import given, scenarios, then, when
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from scripts import smoke_check  # noqa: E402
 
 scenarios("pre_deploy_guardrails.feature")
 
@@ -89,7 +84,8 @@ def when_run_infra_tests(guard_ctx: dict[str, Any]) -> None:
 def then_infra_and_workflows_ok(guard_ctx: dict[str, Any]) -> None:
     assert "fail 0" in guard_ctx["infra_res"].stdout
     assert "cancel-in-progress: false" in guard_ctx["deploy_yml"]
-    assert "postgres:16" in guard_ctx["deploy_yml"]
+    assert "reusable-deploy-serverless.yml@" in guard_ctx["deploy_yml"]
+    assert "postgres:16" in guard_ctx["ci_yml"]
     assert "infra_portal:" in guard_ctx["ci_yml"]
     assert "uv run ruff check" in guard_ctx["ci_yml"]
 
@@ -113,15 +109,23 @@ def when_verify_hooks_and_smoke(guard_ctx: dict[str, Any], tmp_path: Path) -> No
         return httpx.Response(200, text="<!doctype html><html></html>")
 
     with httpx.Client(transport=httpx.MockTransport(bad_handler)) as client:
-        guard_ctx["bad_smoke"] = smoke_check.run_smoke_checks(
-            base, retries=1, retry_delay=0, client=client
+        _, guard_ctx["bad_smoke"] = run_smoke_checks(
+            base,
+            check_db=True,
+            retries=1,
+            retry_delay=0.0,
+            fetcher=lambda url, t: (
+                (r := client.get(url, timeout=t)).status_code,
+                dict(r.headers),
+                r.text,
+            ),
         )
 
 
 @then("managed hooks are installed and synchronized and smoke checks reject broken endpoints")
 def then_hooks_and_smoke_ok(guard_ctx: dict[str, Any]) -> None:
     assert guard_ctx["hook_res"].compliant is True
-    assert any(not res.ok for res in guard_ctx["bad_smoke"])
+    assert any(not res.passed for res in guard_ctx["bad_smoke"])
 
 
 @given('"scripts/ci_invariants.py" and "scripts/verify_branch_protection.py"')

@@ -9,6 +9,7 @@ from typing import Any
 
 import identity_client
 import pytest
+from platform_ci.scaffold import build_static_site
 from pytest_bdd import given, scenarios, then, when
 
 from authn.keyring import Ed25519Keyring
@@ -17,7 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts import bootstrap_ssm, build_docs, rotate_signing_key, seed_clients  # noqa: E402
+from scripts import bootstrap_ssm, export_openapi, rotate_signing_key, seed_clients  # noqa: E402
 
 scenarios("milestone3.feature")
 
@@ -33,6 +34,9 @@ def given_m3_infra(m3_ctx: dict[str, Any]) -> None:
     m3_ctx["stack"] = (REPO_ROOT / "infra" / "lib" / "identity-service-stack.ts").read_text(
         encoding="utf-8"
     )
+    m3_ctx["ci_yml"] = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(
+        encoding="utf-8"
+    )
     m3_ctx["deploy_yml"] = (REPO_ROOT / ".github" / "workflows" / "deploy.yml").read_text(
         encoding="utf-8"
     )
@@ -44,11 +48,14 @@ def given_m3_infra(m3_ctx: dict[str, Any]) -> None:
 @when("the Dockerfile, CDK stack, workflows, and docs builder are validated")
 def when_validate_m3_infra(m3_ctx: dict[str, Any], tmp_path: Path) -> None:
     m3_ctx["docs_out"] = tmp_path / "site"
-    m3_ctx["docs_summary"] = build_docs.build_docs_site(
-        docs_dir=REPO_ROOT / "docs",
-        out_dir=m3_ctx["docs_out"],
+    openapi_path = tmp_path / "openapi.json"
+    export_openapi.main(["--out", str(openapi_path)])
+    m3_ctx["docs_written"] = build_static_site(
+        REPO_ROOT / "docs",
+        m3_ctx["docs_out"],
         base_url="/identity-service/",
-        export_openapi=True,
+        site_title="Identity Service",
+        openapi_file=openapi_path,
     )
 
 
@@ -58,15 +65,16 @@ def then_infra_invariants_ok(m3_ctx: dict[str, Any]) -> None:
     assert "DockerImageFunction" in m3_ctx["stack"]
     assert "identity-service-api-img" in m3_ctx["stack"]
     assert "EcrRepositoryUri" in m3_ctx["stack"]
-    assert "--provenance=false" in m3_ctx["deploy_yml"]
-    assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in m3_ctx["deploy_yml"]
-    assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in m3_ctx["pages_yml"]
-    assert "scripts/build_docs.py" in m3_ctx["pages_yml"]
+    assert "verify-lambda-container@" in m3_ctx["ci_yml"]
+    assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in m3_ctx["ci_yml"]
+    assert "reusable-deploy-serverless.yml@" in m3_ctx["deploy_yml"]
+    assert "reusable-deploy-pages.yml@" in m3_ctx["pages_yml"]
+    assert "openapi-export-cmd:" in m3_ctx["pages_yml"]
 
 
 @then("the static docs builder produces Diataxis HTML and openapi.json")
 def then_docs_built(m3_ctx: dict[str, Any]) -> None:
-    assert m3_ctx["docs_summary"]["pages_built"] >= 10
+    assert len(m3_ctx["docs_written"]) >= 10
     assert (m3_ctx["docs_out"] / "index.html").is_file()
     assert (m3_ctx["docs_out"] / "openapi.json").is_file()
 
