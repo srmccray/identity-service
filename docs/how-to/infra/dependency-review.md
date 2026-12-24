@@ -24,13 +24,13 @@ This repository enforces **immutable pinning and human-reviewed dependency upgra
 1. **Generate the current review report and cutoff date locally:**
 
 ```bash
-uv run python scripts/dependency_audit.py --cooldown-days 7 --run-audits
+uv run platform-ci dependency-audit --cooldown-days 7 --run-audits
 ```
 
 2. **Refresh Python dependencies (with explicit human approval per `ADR-0011`):**
 
 ```bash
-# Replace <cutoff> with the UTC timestamp printed by scripts/dependency_audit.py
+# Replace <cutoff> with the UTC timestamp printed by platform-ci dependency-audit
 uv lock --upgrade --exclude-newer <cutoff>
 uv sync --locked
 uv export --frozen --no-editable --no-emit-workspace --no-hashes -o /tmp/audit-reqs.txt \
@@ -63,7 +63,7 @@ Inspect `git diff infra/package.json infra/package-lock.json` and confirm `infra
 5. **Run full verification before opening a standalone dependency-bump PR:**
 
 ```bash
-uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain
+uv run platform-ci invariants --all && uv run platform-ci supply-chain
 uv run ruff check src tests scripts packages alembic examples
 uv run mypy src packages/identity-client/src scripts
 uv run pytest
@@ -74,7 +74,7 @@ node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs
 
 When a `HIGH` or `CRITICAL` advisory affects a pinned package and the fixed version is newer than 7 days:
 
-1. Generate the exception report with `uv run python scripts/dependency_audit.py --cooldown-days 0 --allow-emergency-cve`.
+1. Generate the exception report with `uv run platform-ci dependency-audit --cooldown-days 0 --allow-emergency-cve`.
 2. Upgrade **only** the affected package (and minimum required transitives) in a standalone PR with the advisory ID (`CVE-...` / `GHSA-...`) in the commit message.
 3. Verify `pip-audit`, `npm audit --audit-level=high`, Trivy container scan, and full CI pass cleanly before merging.
 

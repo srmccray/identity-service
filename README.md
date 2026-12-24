@@ -134,7 +134,7 @@ Prerequisites: Python **3.13+**, [`uv`](https://docs.astral.sh/uv/), Docker (for
 
 ```bash
 uv sync --locked
-bash scripts/install_hooks.sh
+uv run platform-ci hooks install --repo .
 uv run python scripts/dev.py up
 ```
 
@@ -158,7 +158,7 @@ Open `http://127.0.0.1:8000` (or the printed worktree port) for the Hosted Porta
 
 ```bash
 uv lock --check
-uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain
+uv run platform-ci invariants --all && uv run platform-ci supply-chain
 uv run spec-ops health --security
 uv run ruff check src tests scripts packages alembic examples
 uv run mypy src packages/identity-client/src scripts
@@ -166,7 +166,7 @@ uv run pytest --ignore=tests/e2e
 uv run pytest tests/e2e/                                           # Playwright Chromium E2E
 node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs
 (cd infra && npm ci --ignore-scripts && npm audit --audit-level=high && npm test && npx cdk synth --quiet)
-uv run python scripts/build_docs.py --out /tmp/site --base-url /identity-service/
+uv run python scripts/export_openapi.py --out /tmp/openapi.json && uv run platform-ci build-docs --docs-dir docs --out /tmp/site --base-url /identity-service/ --openapi-file /tmp/openapi.json
 ```
 
 ---

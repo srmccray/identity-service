@@ -1,20 +1,29 @@
-"""Unit and Hypothesis tests for PR AWS preflight & path-scoped deploys (TASK-0045, TASK-0046)."""
+"""Unit and Hypothesis tests for platform_ci.aws_preflight & deploy caller (TASK-0045..0046, TASK-0077)."""
 
 from __future__ import annotations
 
 import string
-import sys
 from pathlib import Path
 from typing import Any
 
 from hypothesis import given
 from hypothesis import strategies as st
+from platform_ci.aws_preflight import (
+    detect_cdk_diff_replacements,
+    evaluate_simulation_results,
+    simulate_deploy_role,
+)
+from platform_ci.core import AwsPreflightConfig
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from scripts import simulate_deploy_iam  # noqa: E402
+_AWS_CFG = AwsPreflightConfig(
+    stack_prefix="IdentityServiceStack",
+    ssm_prefix="/identity-service/prod",
+    function_name="identity-service-api-img",
+    ecr_repo_name="identity-service-api",
+    bucket_name="portal-bucket",
+    distribution_id="EDIST123",
+)
 
 
 class _FakeIamClient:
@@ -40,21 +49,23 @@ class _FakeIamClient:
 
 
 def test_simulate_deploy_role_detects_missing_permissions() -> None:
-    ok_report = simulate_deploy_iam.simulate_deploy_role(
-        role_arn="arn:aws:iam::111122223333:role/identity-service-deploy",
+    ok_report = simulate_deploy_role(
+        "arn:aws:iam::111122223333:role/identity-service-deploy",
+        _AWS_CFG,
         iam_client=_FakeIamClient(),
     )
     assert ok_report.compliant is True
     assert not ok_report.denied_actions
-    assert "ecr:SetRepositoryPolicy" in ok_report.allowed_actions
-    assert "lambda:UpdateFunctionCode" in ok_report.allowed_actions
+    assert "ecr:SetRepositoryPolicy" in ok_report.evaluated_actions
+    assert "lambda:UpdateFunctionCode" in ok_report.evaluated_actions
 
-    bad_report = simulate_deploy_iam.simulate_deploy_role(
-        role_arn="arn:aws:iam::111122223333:role/identity-service-deploy",
+    bad_report = simulate_deploy_role(
+        "arn:aws:iam::111122223333:role/identity-service-deploy",
+        _AWS_CFG,
         iam_client=_FakeIamClient(denied={"ecr:SetRepositoryPolicy"}),
     )
     assert bad_report.compliant is False
-    assert bad_report.denied_actions == ("ecr:SetRepositoryPolicy",)
+    assert [a for a, _ in bad_report.denied_actions] == ["ecr:SetRepositoryPolicy"]
 
 
 def test_detect_cdk_diff_replacements_finds_destructive_lines() -> None:
@@ -66,23 +77,21 @@ def test_detect_cdk_diff_replacements_finds_destructive_lines() -> None:
             "[-] AWS::Lambda::Alias LiveAlias destroy",
         ]
     )
-    hits = simulate_deploy_iam.detect_cdk_diff_replacements(diff)
+    hits = detect_cdk_diff_replacements(diff)
     assert len(hits) == 2
 
 
 def test_deploy_and_pages_workflows_are_path_scoped() -> None:
+    ci_yml = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     deploy_yml = (REPO_ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
     pages_yml = (REPO_ROOT / ".github" / "workflows" / "deploy-pages.yml").read_text(
         encoding="utf-8"
     )
-    assert "should_deploy" in deploy_yml
-    assert "run_cdk" in deploy_yml
-    assert "run_alembic" in deploy_yml
-    assert "run_portal" in deploy_yml
-    assert "run_runtime" in deploy_yml
-    assert "aws-preflight:" in deploy_yml
-    assert "scripts/simulate_deploy_iam.py" in deploy_yml
-    assert "stage=staging" in deploy_yml
+    assert "srmccray/platform-ci/.github/workflows/reusable-deploy-serverless.yml@" in deploy_yml
+    assert "stack-name: IdentityServiceStack" in deploy_yml
+    assert "ssm-prefix: /identity-service/prod" in deploy_yml
+    assert "stage=staging" in ci_yml
+    assert "srmccray/platform-ci/.github/workflows/reusable-deploy-pages.yml@" in pages_yml
     assert "workflow_dispatch" in pages_yml
     assert "paths:" in pages_yml
 
@@ -100,6 +109,10 @@ def test_property_simulation_compliant_iff_all_allowed(
     actions: list[str],
     decision: str,
 ) -> None:
-    results = [{"EvalActionName": a, "EvalDecision": decision} for a in actions]
-    report = simulate_deploy_iam.evaluate_simulation_results(results)
+    decisions = {a: decision for a in actions}
+    report = evaluate_simulation_results(
+        "arn:aws:iam::111122223333:role/identity-service-deploy",
+        decisions,
+        required_actions=actions,
+    )
     assert report.compliant is (decision == "allowed")

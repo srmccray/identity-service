@@ -1,39 +1,18 @@
-name: Production Synthetic Canary
+name: Synthetic Canary Smoke Check
 
 on:
   schedule:
-    - cron: "0 */6 * * *"
-  workflow_dispatch: {}
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   canary:
-    name: Verify Live Production Health
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.9.26"
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.13"
-
-      - name: Install locked dependencies
-        run: uv sync --locked
-
-      - name: Run live production smoke checks
-        run: |
-          uv run python scripts/smoke_check.py \
-            --base-url "https://auth.stephenmccray.com" \
-            --retries 3 \
-            --retry-delay 5 \
-            --timeout 20
+    uses: srmccray/platform-ci/.github/workflows/reusable-canary.yml@53ba406c955abffcc665019fe55b10ad7a3a372b
+    with:
+      base-url: https://auth.stephenmccray.com
+      enable-smoke-check: ${{ vars.ENABLE_SMOKE_CHECK || 'false' }}
+      check-db: true
+      check-oidc: true

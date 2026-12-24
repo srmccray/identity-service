@@ -27,33 +27,30 @@ def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> No
     assert "uv export --frozen" in dockerfile
     assert 'CMD ["lambda_handler.handler"]' in dockerfile
 
+    ci_yml = (repo_root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     deploy_yml = (repo_root / ".github" / "workflows" / "deploy.yml").read_text(
         encoding="utf-8"
     )
     assert "pull_request:" in deploy_yml
     assert "concurrency:" in deploy_yml
     assert "cancel-in-progress: false" in deploy_yml
-    assert "BUILDX_NO_DEFAULT_ATTESTATIONS" in deploy_yml
-    assert "--provenance=false" in deploy_yml
-    assert "uv lock --check" in deploy_yml
-    assert "uv run pytest" in deploy_yml
-    assert "node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs" in deploy_yml
-    assert "npm run typecheck" in deploy_yml
-    assert "npm run test:cdk" in deploy_yml
-    assert "npx cdk synth --quiet" in deploy_yml
-    assert "verify-lambda-container" in deploy_yml
+    assert "srmccray/platform-ci/.github/workflows/reusable-deploy-serverless.yml@" in deploy_yml
+    assert "uv lock --check" in ci_yml
+    assert "uv run pytest" in ci_yml
+    assert "node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs" in ci_yml
+    assert "npm run typecheck" in ci_yml
+    assert "npm run test:cdk" in ci_yml
+    assert "npx cdk synth" in ci_yml
+    assert "verify-lambda-container" in ci_yml
     assert "--max-zip-mb 35" not in deploy_yml
     assert "package_lambda.sh" not in deploy_yml
-    assert "postgres:16" in deploy_yml
-    assert "alembic upgrade head" in deploy_yml
-    assert "alembic downgrade base" in deploy_yml
-    assert "EcrRepositoryUri" in deploy_yml
-    assert "aws lambda update-function-code" in deploy_yml
-    assert "--image-uri" in deploy_yml
-    assert "aws s3 sync portal/" in deploy_yml
+    assert "postgres:16" in ci_yml
+    assert "alembic upgrade head" in ci_yml
+    assert "alembic downgrade base" in ci_yml
+    assert "ecr-uri-output-key: EcrRepositoryUri" in deploy_yml
     assert "AWS_DEPLOY_ROLE_ARN" in deploy_yml
     assert "ENABLE_CDK_DEPLOY" in deploy_yml
-    assert "scripts/smoke_check.py" in deploy_yml
+    assert "smoke-base-url: https://auth.stephenmccray.com" in deploy_yml
 
     stack_ts = (repo_root / "infra" / "lib" / "identity-service-stack.ts").read_text(
         encoding="utf-8"

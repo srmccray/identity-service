@@ -1,55 +1,16 @@
-name: Periodic Dependency Audit (ADR-0020)
+name: Monthly Dependency Vulnerability Audit
 
 on:
   schedule:
     - cron: "0 8 1 * *"
-  workflow_dispatch: {}
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   dependency-audit:
-    name: Read-Only Dependency & Pinning Audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Set up uv
-        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.9.26"
-          enable-cache: true
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.13"
-
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: "22"
-
-      - name: Install locked Python dependencies
-        run: uv sync --locked
-
-      - name: Verify supply-chain pinning invariants
-        run: uv run python scripts/ci_invariants.py --supply-chain
-
-      - name: Audit runtime and dev Python dependencies
-        run: |
-          uv export --frozen --no-editable --no-emit-workspace --no-hashes -o /tmp/audit-reqs.txt
-          uv run pip-audit -r /tmp/audit-reqs.txt --no-deps --disable-pip
-          rm -f /tmp/audit-reqs.txt
-
-      - name: Audit Node/CDK dependencies
-        run: |
-          cd infra
-          npm ci --ignore-scripts
-          npm audit --audit-level=high
-
-      - name: Print periodic review cutoff and refresh commands
-        run: uv run python scripts/dependency_audit.py --cooldown-days 7
+    uses: srmccray/platform-ci/.github/workflows/reusable-dependency-audit.yml@53ba406c955abffcc665019fe55b10ad7a3a372b
+    with:
+      cooldown-days: "7"
+      node-dirs: "infra"

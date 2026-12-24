@@ -24,12 +24,12 @@ Deploy `https://auth.stephenmccray.com` on AWS CloudFront, S3 (OAC), HTTP API Ga
 Install the version-controlled `pre-commit` and `pre-push` hooks so local checks mirror CI before pushing:
 
 ```bash
-bash scripts/install_hooks.sh
-bash scripts/install_hooks.sh --check
+uv run platform-ci hooks install --repo .
+uv run platform-ci hooks check --repo .
 ```
 
 - **`pre-commit`** enforces backlog isolation (ADR-0005), `uv lock --check` + `infra/package-lock.json` sync (ADR-0011, ADR-0020), `bash -n` (plus `shellcheck` if installed) on staged shell scripts, locked `uv run ruff check` on staged Python files, anti-mock test audit (ADR-0003), secret scanning on staged non-lockfile files (ADR-0012), and `uv run spec-ops health` (ADR-0002).
-- **`pre-push`** runs `uv lock --check`, `infra/package-lock.json` presence, `uv run spec-ops health`, `scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain`, locked `uv run mypy src packages/identity-client/src scripts`, `bash -n` on scripts, `uv run pytest`, Node portal/infra tests, and conditional `infra` `tsc --noEmit` + `cdk-template.test.ts` + `cdk synth --quiet` when `infra/` changes (or `FORCE_INFRA_CHECKS=1`).
+- **`pre-push`** runs `uv lock --check`, `infra/package-lock.json` presence, `uv run spec-ops health`, `uv run platform-ci invariants --all && uv run platform-ci supply-chain`, locked `uv run mypy src packages/identity-client/src scripts`, `bash -n` on scripts, `uv run pytest`, Node portal/infra tests, and conditional `infra` `tsc --noEmit` + `cdk-template.test.ts` + `cdk synth --quiet` when `infra/` changes (or `FORCE_INFRA_CHECKS=1`).
 
 ## 3. Choose Custom Domain & ACM TLS Strategy (`infra/lib/domain.ts`)
 
@@ -64,33 +64,33 @@ npx cdk deploy -c hostedZoneId=Z... -c sesSourceEmail=noreply@stephenmccray.com
 Verify or enforce required status checks on `main` (requires GitHub admin permissions for `--apply`):
 
 ```bash
-uv run python scripts/verify_branch_protection.py --check
+uv run platform-ci branch-protection --check
 # To configure required checks:
-uv run python scripts/verify_branch_protection.py --apply
+uv run platform-ci branch-protection --apply
 ```
 
 Required checks:
 - `SpecOps Invariant & Health Check` (`ci.yml`: file limits, numbering, registry completeness, relative links, `ruff`, `pytest`, Node/CDK checks on `infra/**`/`portal/**` changes)
-- `Test & SpecOps Gate` (`deploy.yml`: lockfile check, `pytest --ignore=tests/e2e`, all `portal/tests/*.test.mjs` + infra Node tests, `tsc --noEmit`, `cdk-template.test.ts`, offline `cdk synth`, OpenAPI export, ARM64 `Dockerfile` build with `--provenance=false` + `lambda_smoke.py`)
-- `PostgreSQL Alembic Migration Gate` (`deploy.yml`: Postgres 16 `alembic upgrade head` -> `downgrade base` -> `upgrade head` + revision invariants)
+- `Test & SpecOps Gate` (`ci.yml`: lockfile check, `pytest --ignore=tests/e2e`, all `portal/tests/*.test.mjs` + infra Node tests, `tsc --noEmit`, `cdk-template.test.ts`, offline `cdk synth`, OpenAPI export, ARM64 `Dockerfile` build with `--provenance=false` + `platform-ci lambda-smoke`)
+- `PostgreSQL Alembic Migration Gate` (`ci.yml`: Postgres 16 `alembic upgrade head` -> `downgrade base` -> `upgrade head` + revision invariants)
 
 ## 6. Post-Deploy Smoke Checks, Path-Scoped Deploys, Preflight & Rollback
 
-Milestone 3 migrates Lambda from zip packaging to ARM64 container images (`Dockerfile`, ECR repository `identity-service-api` retaining the latest 10 images) under **ADR-0018**. Because AWS cannot change `PackageType` in-place from `Zip` to `Image`, CDK deploys the container function as `identity-service-api-img` and switches API Gateway cleanly with zero downtime. `deploy.yml` sets `BUILDX_NO_DEFAULT_ATTESTATIONS=1` and `--provenance=false` so pushed images remain Lambda-compatible.
+Milestone 3 migrates Lambda from zip packaging to ARM64 container images (`Dockerfile`, ECR repository `identity-service-api` retaining the latest 10 images) under **ADR-0018**. Because AWS cannot change `PackageType` in-place from `Zip` to `Image`, CDK deploys the container function as `identity-service-api-img` and switches API Gateway cleanly with zero downtime. `deploy.yml` delegates to SHA-pinned `srmccray/platform-ci/.github/workflows/reusable-deploy-serverless.yml` (`BUILDX_NO_DEFAULT_ATTESTATIONS=1` and `--provenance=false`) so pushed images remain Lambda-compatible.
 
 Milestone 3b (**PRD-0006**, **ADR-0019**) hardens delivery and post-deploy verification:
 
-- **Path-scoped deployments**: `deploy.yml` uses `dorny/paths-filter@v4` (`infra`, `alembic`, `portal`, `runtime`) so docs-only merges skip AWS rollout completely (`workflow_dispatch` forces a full deploy). `deploy-pages.yml` triggers only on `docs/**`, `src/**`, `scripts/build_docs.py`, and `.github/workflows/deploy-pages.yml`.
+- **Path-scoped deployments**: `reusable-deploy-serverless.yml` uses `dorny/paths-filter@v4` (`infra`, `alembic`, `portal`, `runtime`) so docs-only merges skip AWS rollout completely (`workflow_dispatch` forces a full deploy). `deploy-pages.yml` triggers only on `docs/**`, `src/**`, `scripts/export_openapi.py`, and `.github/workflows/deploy-pages.yml`.
 - **Deep DB/SSM smoke checks & synthetic canary**: Every rollout and the 6-hourly `.github/workflows/canary.yml` workflow execute:
 
 ```bash
-uv run python scripts/smoke_check.py --base-url "https://auth.stephenmccray.com" --retries 3 --retry-delay 5 --timeout 20
+uv run platform-ci smoke-check --base-url "https://auth.stephenmccray.com" --check-db --check-oidc --retries 3 --retry-delay 5 --timeout 20
 ```
 
-  This verifies `/healthz?check_db=true` (pass `--no-check-db` only to skip the DB check during offline/diagnostic runs), `/.well-known/jwks.json`, `/.well-known/openid-configuration`, and Portal `/` HTML. If any check fails after deploy, `deploy.yml` automatically restores the `live` alias to the previous version and exits non-zero.
+  This verifies `/healthz?check_db=true` (omit `--check-db` only during offline/diagnostic runs), `/.well-known/jwks.json`, `/.well-known/openid-configuration`, and Portal `/` HTML. If any check fails after deploy, `reusable-deploy-serverless.yml` automatically restores the `live` alias to the previous version and exits non-zero.
 - **Staging CDK synthesis & PR AWS preflight**: Synthesize an isolated staging stack with `npx cdk synth -c stage=staging` (`IdentityServiceStack-staging`, leaving `prod` names unchanged). `IdentityServiceStack` provisions a least-privilege read-only `GitHubActionsPreflightRole` (`identity-service-preflight`) and exports `PreflightRoleArn` (Milestone 4, **ADR-0021**). To enable live PR `cdk diff` and IAM simulation on PRs touching `infra/`, set the `AWS_PREFLIGHT_ROLE_ARN` GitHub secret to the `PreflightRoleArn` CloudFormation output. Optional repository variables/env fallbacks `SES_SOURCE_EMAIL` and `ALERT_EMAIL` wire SES sending and CloudWatch alarm email subscriptions without changing defaults when unset.
 - **Acyclic composition root (`src/composition/`)**: FastAPI assembly (`composition.app`), Milestone 2 wiring (`composition.milestone2_wiring`), and offline OpenAPI export (`composition.openapi_export`) live in `src/composition/` rather than `src/core/`, eliminating all `core <-> <bc>` cycles enforced by `uv run spec-ops health --architecture` in `pre-push` and `ci.yml`.
-- **Quality & supply-chain gates**: `ci.yml` runs locked `uv run mypy`, full runtime+dev `uv run pip-audit`, `npm ci --ignore-scripts` + `npm audit --audit-level=high`, and `scripts/ci_invariants.py --supply-chain`; `deploy.yml` runs digest-pinned Trivy container CVE scanning (`CRITICAL`, `--ignore-unfixed`) and `--require-hashes` wheel verification in `Dockerfile`; `infra/tests/cdk-template.test.ts` runs `cdk-nag` `AwsSolutionsChecks`; `.github/workflows/mutation.yml` enforces >=80% `mutmut` kill score weekly/on-demand via `scripts/check_mutation_score.py`. Automated version-bump bot PRs are disabled in `.github/dependabot.yml` (`open-pull-requests-limit: 0`) in favor of periodic human-reviewed updates via `.github/workflows/dependency-audit.yml` — see [Periodic Dependency Review Runbook](dependency-review.md).
+- **Quality & supply-chain gates**: `ci.yml` runs locked `uv run mypy`, full runtime+dev `uv run pip-audit`, `npm ci --ignore-scripts` + `npm audit --audit-level=high`, `uv run platform-ci supply-chain`, and digest-pinned Trivy container CVE scanning (`CRITICAL`, `--ignore-unfixed`) via `verify-lambda-container`; `infra/tests/cdk-template.test.ts` runs `cdk-nag` `AwsSolutionsChecks`; `.github/workflows/mutation.yml` enforces >=80% `mutmut` kill score weekly/on-demand via `platform-ci mutation-gate`. Automated version-bump bot PRs are disabled in `.github/dependabot.yml` (`open-pull-requests-limit: 0`) in favor of periodic human-reviewed updates via `.github/workflows/dependency-audit.yml` — see [Periodic Dependency Review Runbook](dependency-review.md).
 - **Small-PR & isolated infra cutovers**: Keep PRs narrowly scoped to a single milestone slice and isolate breaking AWS infrastructure cutovers into standalone PRs separate from application code changes.
 
 To roll back manually to a known-good version:
@@ -110,7 +110,7 @@ Use `scripts/rotate_signing_key.py` (see [Authentication How-To](../authn/index.
 
 ## 8. GitHub Pages Static Documentation
 
-`.github/workflows/deploy-pages.yml` builds all Diataxis docs and `openapi.json` via `scripts/build_docs.py` (no external `spec-ops` binary required on runners) and publishes to GitHub Pages on every push to `main`.
+`.github/workflows/deploy-pages.yml` delegates to `srmccray/platform-ci/.github/workflows/reusable-deploy-pages.yml` to build all Diataxis docs and `openapi.json` via `platform-ci build-docs` and publish to GitHub Pages on every push to `main`.
 
 ## Specifications & Traceability
 - **Governing PRDs**: [PRD-0003](../../project/product/shipped/prd-0003-auth-domain-go-live-and-cicd.md), [PRD-0004](../../project/product/shipped/prd-0004-pre-deploy-guardrails-and-release-reliability.md), [PRD-0005](../../project/product/shipped/prd-0005-container-lambda-integration-kit-and-admin-ops.md), [PRD-0006](../../project/product/shipped/prd-0006-autonomous-delivery-hardening-and-aws-preflight.md), [PRD-0007](../../project/product/shipped/prd-0007-supply-chain-pinning-and-periodic-dependency-review.md), [PRD-0008](../../project/product/shipped/prd-0008-operational-wiring-clean-architecture-and-modularity.md)

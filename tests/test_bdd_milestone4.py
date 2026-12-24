@@ -39,9 +39,8 @@ def then_scheduled_and_dispatch(m4_ops: dict[str, str]) -> None:
 def then_mutmut3_config(m4_ops: dict[str, str]) -> None:
     assert "[tool.mutmut]" in m4_ops["pyproject"]
     assert "disable_mutation_types" in m4_ops["pyproject"]
-    assert "--all true" in m4_ops["mutation"]
-    assert "--require-mutants" in m4_ops["mutation"]
-    assert "--paths-to-mutate" not in m4_ops["mutation"]
+    assert "reusable-mutation.yml@" in m4_ops["mutation"]
+    assert 'min-score: "80"' in m4_ops["mutation"]
 
 
 @given("the CDK deploy role and stack definitions", target_fixture="m4_cdk")

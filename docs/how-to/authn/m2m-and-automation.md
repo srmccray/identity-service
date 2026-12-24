@@ -127,8 +127,8 @@ Revoked keys fail immediately with HTTP `401`.
 |---|---|---|
 | `scripts/seed_clients.py` | App onboarding / release | Declarative idempotent OIDC client upsert (`--dry-run` / `--apply`) |
 | `scripts/rotate_signing_key.py` | Periodic security ops | Zero-downtime overlapping `Ed25519` keyring rotation & pruning |
-| `scripts/smoke_check.py` | Post-deploy / 6-hourly canary | Deep `/healthz?check_db=true`, JWKS, OIDC discovery, and Portal `/` probe |
-| `scripts/dependency_audit.py` | Monthly review | Cooldown cutoff calculator (`>= 7 days`) & manual refresh command generator |
+| `uv run platform-ci smoke-check` | Post-deploy / 6-hourly canary | Deep `/healthz?check_db=true`, JWKS, OIDC discovery, and Portal `/` probe |
+| `uv run platform-ci dependency-audit` | Monthly review | Cooldown cutoff calculator (`>= 7 days`) & manual refresh command generator |
 | `scripts/export_openapi.py` | Contract checks / SDK codegen | Deterministic offline `openapi.json` export |
 
 ## Specifications & Traceability

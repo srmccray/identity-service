@@ -98,9 +98,9 @@ def then_offline_packaging_verified(go_live_bdd: dict[str, Any]) -> None:
 
 @given('".github/workflows/deploy.yml" and "scripts/bootstrap_ssm.py"')
 def given_workflow_and_bootstrap(go_live_bdd: dict[str, Any]) -> None:
-    go_live_bdd["workflow"] = (
-        REPO_ROOT / ".github" / "workflows" / "deploy.yml"
-    ).read_text(encoding="utf-8")
+    ci_yml = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    deploy_yml = (REPO_ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
+    go_live_bdd["workflow"] = ci_yml + "\n" + deploy_yml
 
 
 @when("CI/CD verification checks and dry-run SSM parameter generation execute")

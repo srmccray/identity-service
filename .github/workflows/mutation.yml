@@ -1,31 +1,15 @@
-name: Mutation Testing Gate (ADR-0009)
+name: Mutation Testing Gate (Weekly / Dispatch)
 
 on:
   schedule:
-    - cron: '0 7 * * 0'
+    - cron: "0 7 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  mutmut-domain:
-    name: Mutmut Core Domain Kill Score (>=80%)
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.9.26"
-          enable-cache: true
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
-        with:
-          python-version: "3.13"
-      - name: Install dependencies
-        run: uv sync --locked
-      - name: Run mutmut on pure domain modules and enforce >=80% score
-        run: |
-          uv run mutmut run
-          uv run mutmut results --all true > /tmp/mutmut-results.txt
-          uv run python scripts/check_mutation_score.py --results-file /tmp/mutmut-results.txt --min-score 80 --require-mutants
+  mutation-gate:
+    uses: srmccray/platform-ci/.github/workflows/reusable-mutation.yml@53ba406c955abffcc665019fe55b10ad7a3a372b
+    with:
+      min-score: "80"

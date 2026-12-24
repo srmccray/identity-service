@@ -42,7 +42,7 @@ def then_infra_locked(m3c_p0: dict[str, str]) -> None:
     sc_cfg = PlatformCiConfig.from_pyproject(ROOT).supply_chain
     assert find_unpinned_node_deps(ROOT, sc_cfg) == []
     assert "npm ci --ignore-scripts" in m3c_p0["ci"] or "verify-cdk@" in m3c_p0["ci"]
-    assert "npm ci --ignore-scripts" in m3c_p0["deploy"]
+    assert "reusable-deploy-serverless.yml@" in m3c_p0["deploy"]
     assert "npm audit --audit-level=high" in m3c_p0["ci"] or "verify-cdk@" in m3c_p0["ci"]
 
 
@@ -106,7 +106,8 @@ def then_monthly_audit_cooldown(m3c_p2: dict[str, str]) -> None:
     assert "0 8 1 * *" in wf
     assert "workflow_dispatch" in wf
     assert "contents: read" in wf
-    assert "scripts/dependency_audit.py" in wf
+    assert "reusable-dependency-audit.yml@" in wf
+    assert 'cooldown-days: "7"' in wf
     now = datetime(2026, 12, 19, 12, 0, tzinfo=timezone.utc)
     cutoff = compute_cooldown_cutoff(now, cooldown_days=MIN_COOLDOWN_DAYS)
     assert (now - cutoff).days >= 7
