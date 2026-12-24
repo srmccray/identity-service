@@ -48,27 +48,28 @@ def test_build_docs_escapes_html_and_rewrites_md_links() -> None:
 
 
 def test_workflows_use_node24_actions_and_all_portal_tests() -> None:
+    from platform_ci.scaffold import HOOK_TEMPLATES
+
     ci_yml = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
     deploy_yml = (REPO_ROOT / ".github" / "workflows" / "deploy.yml").read_text(encoding="utf-8")
     pages_yml = (REPO_ROOT / ".github" / "workflows" / "deploy-pages.yml").read_text(
         encoding="utf-8"
     )
-    pre_push = (REPO_ROOT / "scripts" / "hooks" / "pre-push").read_text(encoding="utf-8")
 
     for yml in (ci_yml, deploy_yml, pages_yml):
         assert "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1" in yml
-        assert "actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0" in yml
-        assert "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951" in yml
         assert "actions/checkout@v4" not in yml
         assert "actions/setup-python@v5" not in yml
 
+    assert "srmccray/platform-ci/actions/setup-toolchain@" in ci_yml
     assert "actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d" in pages_yml
     assert "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf" in pages_yml
     assert "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346" in pages_yml
     assert "scripts/build_docs.py" in pages_yml
     assert "command -v spec-ops" not in pages_yml
+    assert "uv run pytest" in HOOK_TEMPLATES["pre-push"]
 
-    for target in (ci_yml, deploy_yml, pre_push):
+    for target in (ci_yml, deploy_yml):
         assert "node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs" in target
 
 

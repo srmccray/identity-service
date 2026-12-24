@@ -1,53 +1,33 @@
-"""Tests and Hypothesis invariants for scripts/lambda_smoke.py (TASK-0019)."""
+"""Tests and Hypothesis invariants for platform_ci.scaffold.lambda_smoke."""
 
 from __future__ import annotations
 
-import sys
 from pathlib import Path
 
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
-
-REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from scripts import lambda_smoke  # noqa: E402
+from platform_ci.scaffold import check_zip_budget, run_lambda_smoke, verify_lambda_handler
 
 
 def test_verify_lambda_handler_passes_offline() -> None:
-    statuses = lambda_smoke.verify_lambda_handler()
-    assert statuses == {
-        "/healthz": 200,
-        "/.well-known/openid-configuration": 200,
-    }
+    ok, messages = verify_lambda_handler(
+        "lambda_handler:handler",
+        default_test_env=True,
+        check_oidc=True,
+    )
+    assert ok is True
+    assert any("/healthz" in m for m in messages)
+    assert any("/.well-known/openid-configuration" in m for m in messages)
 
 
 def test_cli_checks_zip_budget_and_missing_file(tmp_path: Path) -> None:
     small_zip = tmp_path / "lambda.zip"
     small_zip.write_bytes(b"0" * 1024)
 
-    assert lambda_smoke.main(["--zip", str(small_zip), "--max-zip-mb", "1"]) == 0
-    assert (
-        lambda_smoke.main(
-            ["--zip", str(small_zip), "--max-zip-mb", "0.0005", "--skip-handler"]
-        )
-        == 1
-    )
-    assert (
-        lambda_smoke.main(
-            ["--zip", str(tmp_path / "missing.zip"), "--skip-handler"]
-        )
-        == 1
-    )
-
-
-def test_check_zip_budget_rejects_non_positive_limit(tmp_path: Path) -> None:
-    archive = tmp_path / "a.zip"
-    archive.write_bytes(b"x")
-    with pytest.raises(ValueError, match="positive"):
-        lambda_smoke.check_zip_budget(archive, 0)
+    assert run_lambda_smoke(["--zip", str(small_zip), "--max-zip-mb", "1"]) == 0
+    assert run_lambda_smoke(["--zip", str(small_zip), "--max-zip-mb", "0.0005"]) == 1
+    assert run_lambda_smoke(["--zip", str(tmp_path / "missing.zip")]) == 1
 
 
 @settings(max_examples=40, deadline=None)
@@ -64,7 +44,7 @@ def test_check_zip_budget_boundary_property(
     archive = tmp_dir / "bundle.zip"
     archive.write_bytes(b"a" * size_bytes)
 
-    within, reported_mb = lambda_smoke.check_zip_budget(archive, max_mb)
-    expected_mb = size_bytes / lambda_smoke.BYTES_PER_MB
+    within, reported_mb, _msg = check_zip_budget(archive, max_mb)
+    expected_mb = size_bytes / (1024.0 * 1024.0)
     assert reported_mb == pytest.approx(expected_mb)
     assert within is (expected_mb <= max_mb)

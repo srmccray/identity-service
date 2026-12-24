@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from platform_ci.supply_chain import find_unpinned_docker_images
 
 from composition.app import create_app
 from core.config import Settings
@@ -19,7 +20,6 @@ if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
 from scripts import dev as dev_cli  # noqa: E402
-from scripts.supply_chain_invariants import find_unpinned_docker_images  # noqa: E402
 
 
 def test_compose_dev_passes_supply_chain_digest_check(tmp_path: Path) -> None:
@@ -30,7 +30,7 @@ def test_compose_dev_passes_supply_chain_digest_check(tmp_path: Path) -> None:
     bad_compose.write_text("services:\n  db:\n    image: postgres:16\n", encoding="utf-8")
     violations = find_unpinned_docker_images(tmp_path)
     assert len(violations) == 1
-    assert "unpinned compose image" in violations[0]
+    assert "unpinned compose image" in violations[0].message.lower()
 
 
 def test_resolve_database_config_defaults_to_local_postgres_per_worktree(tmp_path: Path) -> None:

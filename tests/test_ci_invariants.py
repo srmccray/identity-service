@@ -1,28 +1,21 @@
-"""Tests and Hypothesis invariants for standalone scripts/ci_invariants.py (TASK-0025)."""
+"""Tests and Hypothesis invariants for platform_ci.invariants (TASK-0025, TASK-0076)."""
 
 from __future__ import annotations
 
-import sys
+import tempfile
 from pathlib import Path
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from platform_ci.cli.main import main
+from platform_ci.core import InvariantsConfig
+from platform_ci.invariants import check_markdown_links, check_registries_and_priority
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-
-from scripts import ci_invariants  # noqa: E402
 
 
 def test_repo_passes_ci_invariants() -> None:
-    assert (
-        ci_invariants.main(
-            ["--file-limits", "--numbering", "--registries", "--links"],
-            repo_root=REPO_ROOT,
-        )
-        == 0
-    )
+    assert main(["invariants", "--all", "--repo-root", str(REPO_ROOT)]) == 0
 
 
 def test_ci_invariants_detects_oversized_file_and_duplicate_id(tmp_path: Path) -> None:
@@ -36,8 +29,8 @@ def test_ci_invariants_detects_oversized_file_and_duplicate_id(tmp_path: Path) -
     (tasks_dir / "a.md").write_text("---\nid: '0001'\n---\n# A\n", encoding="utf-8")
     (tasks_dir / "b.md").write_text("---\nid: '0001'\n---\n# B\n", encoding="utf-8")
 
-    assert ci_invariants.main(["--file-limits"], repo_root=tmp_path) == 1
-    assert ci_invariants.main(["--numbering"], repo_root=tmp_path) == 1
+    assert main(["invariants", "--all", "--repo-root", str(tmp_path)]) == 1
+    assert main(["invariants", "--ids", "--repo-root", str(tmp_path)]) == 1
 
 
 def test_ci_invariants_detects_missing_registry_entry_and_broken_link(tmp_path: Path) -> None:
@@ -51,26 +44,28 @@ def test_ci_invariants_detects_missing_registry_entry_and_broken_link(tmp_path: 
         encoding="utf-8",
     )
 
-    missing = ci_invariants.find_missing_registry_entries(tmp_path)
-    assert len(missing) == 1
-    assert missing[0][1] == "US-0099"
-    assert ci_invariants.main(["--registries"], repo_root=tmp_path) == 1
+    missing = check_registries_and_priority(tmp_path)
+    assert any("US-0099" in f.message for f in missing)
+    assert main(["invariants", "--registries", "--repo-root", str(tmp_path)]) == 1
 
-    broken = ci_invariants.find_broken_doc_links(tmp_path)
-    assert len(broken) == 1
-    assert broken[0][1] == "../../product/accepted/missing.md"
-    assert ci_invariants.main(["--links"], repo_root=tmp_path) == 1
+    broken = check_markdown_links(tmp_path)
+    assert any("../../product/accepted/missing.md" in f.message for f in broken)
+    assert main(["invariants", "--links", "--repo-root", str(tmp_path)]) == 1
 
 
 @settings(max_examples=40, deadline=None)
 @given(slug=st.from_regex(r"[a-z][a-z0-9-]{2,14}", fullmatch=True))
 def test_extract_markdown_links_skips_fences_and_keeps_inline_links(slug: str) -> None:
-    doc = (
-        f"See [real]({slug}.md) and [ext](https://example.com/{slug}) and [anc](#{slug}).\n"
-        "```md\n"
-        f"[fenced](fenced-{slug}.md)\n"
-        "```\n"
-    )
-    links = ci_invariants.extract_markdown_links(doc)
-    assert f"{slug}.md" in links
-    assert f"fenced-{slug}.md" not in links
+    with tempfile.TemporaryDirectory() as tmp:
+        docs_dir = Path(tmp) / f"doc_{slug}" / "docs"
+        docs_dir.mkdir(parents=True, exist_ok=True)
+        (docs_dir / f"{slug}.md").write_text("# Target\n", encoding="utf-8")
+        (docs_dir / "index.md").write_text(
+            f"See [real]({slug}.md) and [ext](https://example.com/{slug}) and [anc](#{slug}).\n"
+            "```md\n"
+            f"[fenced](fenced-{slug}.md)\n"
+            "```\n",
+            encoding="utf-8",
+        )
+        assert InvariantsConfig().max_lines == 499
+        assert check_markdown_links(docs_dir.parent) == []

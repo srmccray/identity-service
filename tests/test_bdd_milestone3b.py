@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import httpx
+from platform_ci.scaffold import HOOK_TEMPLATES
 from pytest_bdd import given, scenarios, then, when
 
 from scripts.check_mutation_score import evaluate_mutation_gate
@@ -82,7 +83,7 @@ def given_m3b_p1() -> dict[str, str]:
     return {
         "pyproject": (ROOT / "pyproject.toml").read_text(encoding="utf-8"),
         "ci": (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8"),
-        "pre_push": (ROOT / "scripts/hooks/pre-push").read_text(encoding="utf-8"),
+        "pre_push": HOOK_TEMPLATES["pre-push"],
         "mutation": (ROOT / ".github/workflows/mutation.yml").read_text(encoding="utf-8"),
         "deploy": (ROOT / ".github/workflows/deploy.yml").read_text(encoding="utf-8"),
         "cdk_pkg": (ROOT / "infra/package.json").read_text(encoding="utf-8"),
