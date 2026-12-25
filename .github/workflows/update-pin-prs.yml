@@ -1,0 +1,22 @@
+name: Update pin PRs
+
+# ADR-0025 / platform-ci ADR-0016: main requires branches to be up to date, so
+# merge main into open auto-merge platform-pins/* PRs whenever main moves.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-pin-prs
+  cancel-in-progress: true
+
+jobs:
+  update:
+    uses: srmccray/platform-ci/.github/workflows/reusable-update-pin-prs.yml@769c14c3927d59d5cd6a0626f371530230180d38 # v0.2.0
+    secrets:
+      client-id: ${{ secrets.PLATFORM_BOT_CLIENT_ID }}
+      private-key: ${{ secrets.PLATFORM_BOT_PRIVATE_KEY }}
