@@ -1,4 +1,4 @@
-"""Blackbox tests for platform_ci.scaffold.hooks and managed git hooks (TASK-0023, TASK-0076, TASK-0080)."""
+"""Blackbox CLI tests for platform-ci managed git hooks and host isolation (TASK-0080, TASK-0083)."""
 
 from __future__ import annotations
 
@@ -7,8 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-from platform_ci.scaffold import install_git_hooks
+from platform_ci.cli.main import main as platform_main
 
 _GIT_ENV_VARS = (
     "GIT_DIR",
@@ -25,12 +24,6 @@ def _clean_git_env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if k not in _GIT_ENV_VARS}
 
 
-@pytest.fixture(autouse=True)
-def _strip_inherited_git_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for var in _GIT_ENV_VARS:
-        monkeypatch.delenv(var, raising=False)
-
-
 def _init_temp_repo(repo_dir: Path) -> None:
     env = _clean_git_env()
     subprocess.run(["git", "init", "-b", "main", str(repo_dir)], check=True, capture_output=True, env=env)
@@ -42,23 +35,18 @@ def test_install_hooks_installs_and_verifies_temp_repo(tmp_path: Path) -> None:
     repo = tmp_path / "repo"
     _init_temp_repo(repo)
 
-    before = install_git_hooks(repo, check_only=True)
-    assert before.compliant is False
-
-    install = install_git_hooks(repo)
-    assert install.compliant is True
-    assert set(install.installed) == {"pre-commit", "commit-msg", "pre-push"}
-
-    after = install_git_hooks(repo, check_only=True)
-    assert after.compliant is True
-    assert after.drifted == ()
+    assert platform_main(["hooks", "--check", "--repo", str(repo)]) != 0
+    assert platform_main(["hooks", "install", "--repo", str(repo)]) == 0
+    assert platform_main(["hooks", "--check", "--repo", str(repo)]) == 0
+    for hook_name in ("pre-commit", "commit-msg", "pre-push"):
+        assert (repo / ".git" / "hooks" / hook_name).is_file()
 
 
 def test_pre_commit_blocks_invalid_shell_syntax(tmp_path: Path) -> None:
     env = _clean_git_env()
     repo = tmp_path / "repo"
     _init_temp_repo(repo)
-    install_git_hooks(repo)
+    assert platform_main(["hooks", "install", "--repo", str(repo)]) == 0
 
     bad_sh = repo / "broken.sh"
     bad_sh.write_text("#!/usr/bin/env bash\nif true; then\n  echo oops\n", encoding="utf-8")
@@ -74,7 +62,7 @@ def test_pre_commit_blocks_backlog_edit_on_feature_branch(tmp_path: Path) -> Non
     env = _clean_git_env()
     repo = tmp_path / "repo"
     _init_temp_repo(repo)
-    install_git_hooks(repo)
+    assert platform_main(["hooks", "install", "--repo", str(repo)]) == 0
     subprocess.run(
         ["git", "-C", str(repo), "checkout", "-b", "feat/test-branch"],
         check=True,
