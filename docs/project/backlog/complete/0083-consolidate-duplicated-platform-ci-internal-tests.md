@@ -1,7 +1,9 @@
 ---
 id: '0083'
 title: "Consolidate duplicated platform-ci internal tests into thin consumer contract checks"
-status: Refined
+status: Complete
+prs:
+  - '#60'
 created: 2026-12-24
 target_bc: core
 dependencies:

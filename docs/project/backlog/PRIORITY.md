@@ -2,6 +2,12 @@
 
 Strict sequential order of execution for engineering tasks.
 
+- **TASK-0084 (Complete)**: [`0084-sync-diataxis-docs-readme-and-agent-configs`](complete/0084-sync-diataxis-docs-readme-and-agent-configs.md)
+- **TASK-0083 (Complete)**: [`0083-consolidate-duplicated-platform-ci-internal-tests`](complete/0083-consolidate-duplicated-platform-ci-internal-tests.md)
+- **TASK-0082 (Complete)**: [`0082-remove-orphaned-neon-manifest-legacy-zip-bundler`](complete/0082-remove-orphaned-neon-manifest-legacy-zip-bundler.md)
+- **TASK-0081 (Complete)**: [`0081-bump-platform-ci-sha-for-worktree-safe-hooks`](complete/0081-bump-platform-ci-sha-for-worktree-safe-hooks.md)
+- **TASK-0079 (Complete)**: [`0079-enforce-tls-only-access-on-portalbucket-and-the-al`](complete/0079-enforce-tls-only-access-on-portalbucket-and-the-al.md)
+- **TASK-0080 (Complete)**: [`0080-isolate-git-hook-tests-from-the-host-repositorys-g`](complete/0080-isolate-git-hook-tests-from-the-host-repositorys-g.md)
 - **TASK-0078 (Complete)**: [`0078-cut-infra-over-to-sha-pinned-platform-cdk-zero-replac`](complete/0078-cut-infra-over-to-sha-pinned-platform-cdk-zero-replac.md)
 - **TASK-0076 (Complete)**: [`0076-migrate-ci-guardrails-and-hooks-onto-sha-pinned-platfo`](complete/0076-migrate-ci-guardrails-and-hooks-onto-sha-pinned-platfo.md)
 - **TASK-0077 (Complete)**: [`0077-migrate-deploy-canary-pages-mutation-and-audit-workflo`](complete/0077-migrate-deploy-canary-pages-mutation-and-audit-workflo.md)
@@ -80,10 +86,4 @@ Strict sequential order of execution for engineering tasks.
 - **TASK-0071 (Complete)**: [`0071-identity-client-offline-testing-kit`](complete/0071-identity-client-offline-testing-kit.md)
 - **TASK-0073 (Complete)**: [`0073-configurable-upstream-idp-endpoints-and-local-mock-idp`](complete/0073-configurable-upstream-idp-endpoints-and-local-mock-idp.md)
 - **TASK-0074 (Complete)**: [`0074-milestone-5-diataxis-docs-and-bdd-capstone`](complete/0074-milestone-5-diataxis-docs-and-bdd-capstone.md)
-- **TASK-0080 (Refined)**: [`0080-isolate-git-hook-tests-from-the-host-repositorys-g`](refined/0080-isolate-git-hook-tests-from-the-host-repositorys-g.md)
-- **TASK-0079 (Refined)**: [`0079-enforce-tls-only-access-on-portalbucket-and-the-al`](refined/0079-enforce-tls-only-access-on-portalbucket-and-the-al.md)
-- **TASK-0081 (Refined)**: [`0081-bump-platform-ci-sha-for-worktree-safe-hooks`](refined/0081-bump-platform-ci-sha-for-worktree-safe-hooks.md)
-- **TASK-0082 (Refined)**: [`0082-remove-orphaned-neon-manifest-legacy-zip-bundler`](refined/0082-remove-orphaned-neon-manifest-legacy-zip-bundler.md)
-- **TASK-0083 (Refined)**: [`0083-consolidate-duplicated-platform-ci-internal-tests`](refined/0083-consolidate-duplicated-platform-ci-internal-tests.md)
-- **TASK-0084 (Refined)**: [`0084-sync-diataxis-docs-readme-and-agent-configs`](refined/0084-sync-diataxis-docs-readme-and-agent-configs.md)
 - **TASK-0085 (Complete)**: [`0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff`](complete/0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff.md)

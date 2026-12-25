@@ -90,3 +90,5 @@ Make `identity-service` fast to iterate on and safe to prototype new systems aga
 - **TLS-Only S3 & SNS Policies (`TASK-0079`)**: Enable `platform-cdk` default `enforceSSL: true` on `PortalBucket` and `ApiMonitoring` alarm topic with zero replacements and remove obsolete `cdk-nag` suppressions.
 - **Legacy Cleanup, Consumer Contracts & Docs Sync (`TASK-0082`, `TASK-0083`, `TASK-0084`)**: Remove orphaned root `package.json`/`neon.ts`, `scripts/package_lambda.sh`, and `.pre-commit-config.yaml`; consolidate duplicated `platform_ci.*` internal unit tests into thin CLI consumer contracts; synchronize `docs/operating-manual.md`, `README.md`, `infra/README.md`, Diataxis infra docs, and agent rule files.
 
+- Milestone completion date: 2026-12-24 (Horizon closed for Milestone 7b — Post-Extraction Hygiene, Consumer Contracts & TLS Hardening — Complete with 100% delivery).
+

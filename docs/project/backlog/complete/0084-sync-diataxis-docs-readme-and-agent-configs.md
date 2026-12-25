@@ -1,7 +1,9 @@
 ---
 id: '0084'
 title: "Sync Diataxis docs, operating manual, README, and agent configs after platform extractions"
-status: Refined
+status: Complete
+prs:
+  - '#62'
 created: 2026-12-24
 target_bc: infra
 dependencies:
