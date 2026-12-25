@@ -1,0 +1,27 @@
+name: Release (identity-service)
+
+# ADR-0025 / platform-ci ADR-0016: tag every green push to main that
+# carries a feat/fix/perf/revert/breaking commit, then notify consumers.
+
+on:
+  workflow_run:
+    workflows: ["CI Quality Gate (identity-service)"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: first-party-release-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    uses: srmccray/platform-ci/.github/workflows/reusable-release.yml@ca804c493978ec416ba59906e7e1382141767790 # v0.1.0
+    with:
+      ref: ${{ github.event.workflow_run.head_sha }}
+    secrets:
+      client-id: ${{ secrets.PLATFORM_BOT_CLIENT_ID }}
+      private-key: ${{ secrets.PLATFORM_BOT_PRIVATE_KEY }}

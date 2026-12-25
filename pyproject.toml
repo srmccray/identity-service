@@ -47,7 +47,7 @@ members = ["packages/identity-client"]
 
 [tool.uv.sources]
 identity-client = { workspace = true }
-platform-ci = { git = "https://github.com/srmccray/platform-ci.git", rev = "6c37191d2ca2713d7c76039082b2ca6077a15c7a" }
+platform-ci = { git = "https://github.com/srmccray/platform-ci.git", rev = "ca804c493978ec416ba59906e7e1382141767790" } # v0.1.0
 
 [build-system]
 requires = ["hatchling"]
@@ -132,6 +132,9 @@ git_sha_packages = ["platform-ci"]
 
 [tool.platform_ci.specops_guard]
 require_prs_on_complete = false
+# ADR-0025: SHA-pin-only srmccray/* PRs (reusable-bump-pins.yml) pass --verify-pr
+# without a SpecOps-Task trailer.
+first_party_owners = ["srmccray"]
 
 [tool.platform_ci.aws]
 region = "us-east-1"
@@ -148,4 +151,13 @@ required_checks = [
     "SpecOps Invariant & Health Check",
     "Test & SpecOps Gate",
     "PostgreSQL Alembic Migration Gate",
+]
+
+[tool.platform_ci.release]
+# ADR-0025: notified with first-party-release after each tag.
+tag_prefix = "identity-client-v"
+path = "packages/identity-client"
+consumers = [
+    "srmccray/movie-ranking-v2",
+    "srmccray/local-weather",
 ]
