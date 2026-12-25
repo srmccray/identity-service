@@ -26,3 +26,4 @@
 | ADR-0023 | Adopt SHA-Pinned platform-ci Toolkit and Reusable Workflows | Accepted | 2026-12-23 |
 | ADR-0024 | Adopt SHA-Pinned platform-cdk Constructs for Infrastructure | Accepted | 2026-12-24 |
 | ADR-0025 | Adopt Tagged First-Party Releases and Auto-Merged Pin Bumps | Accepted | 2026-12-24 |
+| ADR-0026 | Stateless Cookie BFF and Edge Viewer-Gate SDK in `identity-client` | Accepted | 2026-12-25 |
