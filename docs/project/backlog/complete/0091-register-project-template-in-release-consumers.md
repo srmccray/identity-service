@@ -1,7 +1,8 @@
 ---
 id: '0091'
 title: "Register srmccray/project-template in identity-client release consumers"
-status: Refined
+status: Complete
+prs: ["#85"]
 created: 2026-12-25
 target_bc: infra
 dependencies:
