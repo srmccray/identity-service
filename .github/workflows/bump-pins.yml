@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   bump:
-    uses: srmccray/platform-ci/.github/workflows/reusable-bump-pins.yml@769c14c3927d59d5cd6a0626f371530230180d38 # v0.2.0
+    uses: srmccray/platform-ci/.github/workflows/reusable-bump-pins.yml@7617f733ba93d5972da52cc24438c7835ac32d47 # v0.3.0
     with:
       repo: ${{ github.event.client_payload.repo || inputs.repo }}
       tag: ${{ github.event.client_payload.tag || inputs.tag }}
