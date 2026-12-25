@@ -1,6 +1,7 @@
 {
   "client_manifests": [
-    "config/clients.movie-ranking.json"
+    "config/clients.movie-ranking.json",
+    "config/clients.local-weather.json"
   ],
   "extra_clients": [
     {
