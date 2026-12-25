@@ -86,4 +86,4 @@ Strict sequential order of execution for engineering tasks.
 - **TASK-0082 (Refined)**: [`0082-remove-orphaned-neon-manifest-legacy-zip-bundler`](refined/0082-remove-orphaned-neon-manifest-legacy-zip-bundler.md)
 - **TASK-0083 (Refined)**: [`0083-consolidate-duplicated-platform-ci-internal-tests`](refined/0083-consolidate-duplicated-platform-ci-internal-tests.md)
 - **TASK-0084 (Refined)**: [`0084-sync-diataxis-docs-readme-and-agent-configs`](refined/0084-sync-diataxis-docs-readme-and-agent-configs.md)
-- **TASK-0085 (Refined)**: [`0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff`](refined/0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff.md)
+- **TASK-0085 (Complete)**: [`0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff`](complete/0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff.md)
