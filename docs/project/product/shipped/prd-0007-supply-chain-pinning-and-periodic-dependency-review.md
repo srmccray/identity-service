@@ -61,3 +61,4 @@ component: infra
 
 - `TASK-0056`, `TASK-0057`, `TASK-0058`, `TASK-0059`
 - [`TASK-0087`: Adopt tagged first-party releases and auto-merged pin bumps](../../backlog/complete/0087-adopt-tagged-first-party-releases-and-auto-merged-p.md)
+- [`TASK-0088`: Document release-driving commit messages and automated pin bumps for agents](../../backlog/refined/0088-document-release-driving-commit-messages-and-automa.md)

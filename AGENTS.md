@@ -56,7 +56,17 @@ These security and supply-chain guardrails are non-negotiable across all autonom
    - Inspect `cdk diff` output before merging infrastructure changes; never merge docs-only or application changes bundled with unreviewed CloudFormation replacements.
 5. **Locked Versions & Periodic Human-Reviewed Dependency Updates (ADR-0020)**:
    - Keep all Python (`uv.lock` + locked dev tools), Node/CDK (`infra/package-lock.json` + `infra/.npmrc` `ignore-scripts=true`), GitHub Actions (40-char commit SHAs, no `version: "latest"`), and Docker images (`@sha256:` digests + `--require-hashes` wheels) strictly pinned; zero unpinned `uvx` calls or floating `^`/`~`/`>=` installs in app/infra manifests.
-   - Keep automated version-bump bot PRs disabled (`open-pull-requests-limit: 0`) and refresh dependencies only through periodic human-reviewed updates enforcing a `>= 7 day` release-age cooldown (except documented emergency CVEs).
+   - Keep automated version-bump bot PRs disabled for third-party dependencies (`open-pull-requests-limit: 0`) and refresh them only through periodic human-reviewed updates enforcing a `>= 7 day` release-age cooldown (except documented emergency CVEs). First-party `srmccray/*` pins are bumped automatically (ADR-0025, below).
+6. **Release-Driving Commit Messages (ADR-0025, platform-ci ADR-0016)**:
+   - Every green push to `main` is tagged from the conventional-commit subjects since the last release tag, and the release is pushed into movie-ranking-v2 and local-weather as pin-bump PRs that **auto-merge unless the bump is major**. The subject you write decides what ships:
+     - `feat(...)` → minor; `fix(...)`, `perf(...)`, `revert(...)` → patch; `docs`, `chore`, `ci`, `test`, `refactor`, `build`, `style` → no release.
+     - Any change a consumer could break on (removed or renamed `identity_client` functions, classes, arguments or return fields; changed token or claim handling; changed defaults) **must** be `type(scope)!: ...` or carry a `BREAKING CHANGE: <what consumers must change>` footer. That makes a major release, which leaves auto-merge off downstream. When unsure, mark it breaking.
+     - `spec-ops worktree finish` keeps your branch's first commit subject only when it names the task (`fix(task-0021): ...`, `feat(task-0021)!: ...`); otherwise it writes `feat(task-XXXX): <title>`, which is a minor release. With PR squash-merges the PR title becomes the subject: give it the same type.n     - Only commits touching `packages/identity-client/` count, and tags are `identity-client-vX.Y.Z`. Service-only commits never release.
+   - Before merging, `uv run platform-ci release next-version` shows the release your commits will cut.
+7. **Automated First-Party Pin Bumps (ADR-0025, platform-ci ADR-0016)**:
+   - `platform-pins/<provider>` PRs from `srmccray-platform-pins[bot]` move `srmccray/*` SHA pins (with `# <tag>` comments) and lockfiles, and pass `specops-guard --verify-pr` without a `SpecOps-Task` trailer (`first_party_owners`). Non-major bumps auto-merge once every required check passes, including `pr-aws-preflight`; a major bump waits for review. Read the provider's release notes and the `cdk diff` before merging it.
+   - Don't hand-edit first-party SHAs or add a task just to bump one. To pin a specific release, run the **Bump first-party pins** workflow (`workflow_dispatch`), or locally `uv run platform-ci bump-pins --repo srmccray/<name> --sha <sha> --tag <tag>` followed by `uv lock` and `npm --prefix <dir> install --package-lock-only --ignore-scripts`.
+   - Third-party dependencies are unchanged: `open-pull-requests-limit: 0`, a `>= 7 day` cooldown, human-reviewed updates.
 <!-- END CUSTOM INVARIANTS -->
 
 ---
