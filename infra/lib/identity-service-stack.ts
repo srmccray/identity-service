@@ -51,9 +51,10 @@ export interface IdentityServiceStackProps extends cdk.StackProps {
 
 /**
  * Identity Service stack, composed from SHA-pinned `@srmccray/platform-cdk`
- * factories. The `ids`, logging mode, origin strategy, legacy output keys and
- * `enforceSSL: false` keep construct ids, physical names and outputs identical
- * to the pre-extraction stack, so cutover is zero-replacement.
+ * factories. The `ids`, logging mode, origin strategy and legacy output keys
+ * keep construct ids, physical names and outputs identical to the pre-extraction
+ * stack, while `PortalBucket` and `Monitoring` use platform-cdk's default
+ * TLS-only resource policies (`enforceSSL: true`).
  */
 export class IdentityServiceStack extends cdk.Stack {
   public readonly portalBucket: s3.Bucket;
@@ -69,7 +70,7 @@ export class IdentityServiceStack extends cdk.Stack {
     const stage = (props.stage || "prod").trim().toLowerCase() || "prod";
     const { nameSuffix } = resolveStage(stage);
 
-    this.portalBucket = createSiteBucket(this, { id: "PortalBucket", enforceSSL: false });
+    this.portalBucket = createSiteBucket(this, { id: "PortalBucket" });
     this.apiRepository = createApiRepository(this, {
       serviceName: SERVICE_NAME,
       stage,
@@ -157,7 +158,6 @@ export class IdentityServiceStack extends cdk.Stack {
       apiFunction: fn,
       httpApi: this.httpApi,
       alertEmail: props.alertEmail,
-      enforceSSL: false,
     });
 
     emitStandardOutputs(this, {
