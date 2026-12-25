@@ -19,7 +19,7 @@ concurrency:
 jobs:
   release:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
-    uses: srmccray/platform-ci/.github/workflows/reusable-release.yml@ca804c493978ec416ba59906e7e1382141767790 # v0.1.0
+    uses: srmccray/platform-ci/.github/workflows/reusable-release.yml@769c14c3927d59d5cd6a0626f371530230180d38 # v0.2.0
     with:
       ref: ${{ github.event.workflow_run.head_sha }}
     secrets:
