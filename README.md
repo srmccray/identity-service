@@ -45,7 +45,7 @@ Managed as a UV workspace following Domain-Driven Design (DDD) with hexagonal po
 | `src/audit/` | SHA-256 hash-chained security audit trail (`/v1/audit-events/verify`), transactional webhook outbox, and DLQ replay |
 | `portal/` | Zero-dependency ES-module Hosted Portal SPA (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/account`, `/workspaces`, `/mfa-challenge`, `/admin`) with zero external CDN scripts |
 | `src/devkit/` | Local developer sandbox, production safety guard (`app_env`), `compose.dev.yml` Postgres resolver, declarative seeder, mailbox, webhook auto-dispatch, mock IdP |
-| `packages/identity-client/` | Installable `identity-client` `0.3.0` Python/FastAPI SDK (zero-DB offline JWKS verifier, RBAC dependencies, webhook verifier, `identity_client.testing` kit) |
+| `packages/identity-client/` | Installable `identity-client` `0.4.0` Python/FastAPI SDK (zero-DB offline JWKS verifier, Stateless Cookie BFF router, `viewerGate` edge site-cookie & rotation CLI, RBAC dependencies, webhook verifier, `identity_client.testing` kit) |
 | `infra/` | AWS CDK v2 TypeScript stack (`IdentityServiceStack`, optional `-c stage=staging`) composed from SHA-pinned `@srmccray/platform-cdk` (`ADR-0024`), CloudFront + S3 OAC, HTTP API throttling, ARM64 container Lambda + ECR (`identity-service-api`), Route 53 + ACM TLS, CloudWatch alarms |
 | `config/` | Declarative OIDC client manifests and local seed fixtures (`config/clients.movie-ranking.json`, `config/dev-seed.json`) |
 | `examples/reference-app/` | Standalone FastAPI relying-party template integrating `identity-client` `0.3.0` |
@@ -55,7 +55,7 @@ Managed as a UV workspace following Domain-Driven Design (DDD) with hexagonal po
 
 ## Quickstart Snippets
 
-### 1. FastAPI Resource Server (`identity-client` `0.3.0`)
+### 1. FastAPI Resource Server (`identity-client` `0.4.0`)
 
 Verify `EdDSA` JWTs offline with **zero DB queries per request** and automatic single-flight JWKS refresh on key rotation:
 

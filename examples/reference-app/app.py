@@ -12,11 +12,13 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import RedirectResponse
 from identity_client import (
+    BFFConfig,
     IdentityClientConfig,
     JWKSClient,
     JWTVerifier,
     Principal,
     WebhookVerificationError,
+    build_bff_router,
     create_principal_dependency,
     require_permission,
     verify_webhook_signature,
@@ -46,6 +48,16 @@ def create_reference_app(
     jwks_client = JWKSClient(cfg, transport=identity_transport)
     verifier = JWTVerifier(cfg, jwks_client=jwks_client)
     current_principal = create_principal_dependency(verifier)
+    bff_cfg = BFFConfig(
+        issuer=issuer,
+        client_id=client_id,
+        public_base_url=redirect_uri.removesuffix("/auth/callback"),
+        state_signing_key="reference-app-state-key",
+        cookie_secure=redirect_uri.startswith("https://"),
+    )
+    app.include_router(
+        build_bff_router(bff_cfg, verifier, transport=identity_transport)
+    )
 
     pending_states: dict[str, str] = {}
     deleted_user_ids: set[str] = set()
