@@ -62,4 +62,4 @@ component: infra
 - `TASK-0056`, `TASK-0057`, `TASK-0058`, `TASK-0059`
 - [`TASK-0087`: Adopt tagged first-party releases and auto-merged pin bumps](../../backlog/complete/0087-adopt-tagged-first-party-releases-and-auto-merged-p.md)
 - [`TASK-0088`: Document release-driving commit messages and automated pin bumps for agents](../../backlog/complete/0088-document-release-driving-commit-messages-and-automa.md)
-- [`TASK-0089`: Run pr-aws-preflight on every PR and keep auto-merge pin PRs up to date](../../backlog/refined/0089-run-pr-aws-preflight-on-every-pr-and-keep-auto-merg.md)
+- [`TASK-0089`: Run pr-aws-preflight on every PR and keep auto-merge pin PRs up to date](../../backlog/complete/0089-run-pr-aws-preflight-on-every-pr-and-keep-auto-merg.md)
