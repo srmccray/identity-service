@@ -77,7 +77,10 @@ def when_run_infra_tests(guard_ctx: dict[str, Any]) -> None:
 )
 def then_infra_and_workflows_ok(guard_ctx: dict[str, Any]) -> None:
     assert "fail 0" in guard_ctx["infra_res"].stdout
-    assert "cancel-in-progress: false" in guard_ctx["deploy_yml"]
+    # Only superseded PR preflights may be cancelled; pushes and dispatches (deploys) never are.
+    deploy_yml = guard_ctx["deploy_yml"]
+    assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in deploy_yml
+    assert "|| 'deploy-identity-service' }}" in guard_ctx["deploy_yml"]
     assert "reusable-deploy-serverless.yml@" in guard_ctx["deploy_yml"]
     assert "postgres:16" in guard_ctx["ci_yml"]
     assert "infra_portal:" in guard_ctx["ci_yml"]

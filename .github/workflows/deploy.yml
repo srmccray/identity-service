@@ -8,8 +8,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: deploy-identity-service
-  cancel-in-progress: false
+  # PR preflights get one group per PR, so a queued prod deploy can't cancel a
+  # required check; pushes and dispatches stay serialized in 'deploy-identity-service'.
+  group: ${{ github.event_name == 'pull_request' && format('deploy-identity-service-pr-{0}', github.event.pull_request.number) || 'deploy-identity-service' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

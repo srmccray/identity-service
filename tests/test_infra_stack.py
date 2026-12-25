@@ -33,7 +33,9 @@ def test_infra_stack_has_no_package_lock_and_deploy_workflow_is_ci_gated() -> No
     )
     assert "pull_request:" in deploy_yml
     assert "concurrency:" in deploy_yml
-    assert "cancel-in-progress: false" in deploy_yml
+    # Deploys (push/dispatch) never cancel; only superseded PR preflights do (TASK-0089).
+    assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in deploy_yml
+    assert "|| 'deploy-identity-service' }}" in deploy_yml
     assert "srmccray/platform-ci/.github/workflows/reusable-deploy-serverless.yml@" in deploy_yml
     assert "uv lock --check" in ci_yml
     assert "uv run pytest" in ci_yml
