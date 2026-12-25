@@ -1,7 +1,8 @@
 ---
 id: '0090'
 title: "Extract Stateless Cookie BFF and Edge Viewer-Gate SDK into identity-client 0.4.0"
-status: Refined
+status: Complete
+prs: ["#81"]
 created: 2026-12-25
 target_bc: sdk
 allows_dependencies: true

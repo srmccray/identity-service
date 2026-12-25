@@ -13,4 +13,4 @@
 | [PRD-0009](shipped/prd-0009-local-developer-experience-and-integration-sandbox.md) | Local Developer Experience & Integration Sandbox | Shipped |
 | [PRD-0010](shipped/prd-0010-shared-platform-ci-cutover.md) | Shared Platform CI Cutover | Shipped |
 | [PRD-0011](shipped/prd-0011-shared-platform-cdk-cutover.md) | Shared Platform CDK Cutover | Shipped |
-| [PRD-0012](accepted/prd-0012-upstream-stateless-cookie-bff-and-edge-gate-sdk.md) | Upstream Stateless Cookie BFF & Edge Viewer-Gate SDK in identity-client | Accepted |
+| [PRD-0012](shipped/prd-0012-upstream-stateless-cookie-bff-and-edge-gate-sdk.md) | Upstream Stateless Cookie BFF & Edge Viewer-Gate SDK in identity-client | Shipped |
