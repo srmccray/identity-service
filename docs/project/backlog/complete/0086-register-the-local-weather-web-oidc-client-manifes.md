@@ -1,7 +1,7 @@
 ---
 id: 0086
 title: Register the local-weather-web OIDC client manifest
-status: Refined
+status: Complete
 dependencies:
 - TASK-0036
 - TASK-0075
@@ -64,3 +64,11 @@ Scenario: Every client manifest is valid and safe
 1. `uv run pytest` passes, including both scenarios through the public seed CLI functions and HTTP frontdoor (ADR-0003).
 2. `uv run spec-ops health`, `uv lock --check`, `uv run platform-ci invariants --all` and `supply-chain` pass.
 3. The integration guide lists the local-weather manifest beside movie-ranking's.
+
+## Completion Evidence
+- **Merged:** spec #64 (`e04ac03`) and feature #65 (`d9d11ff`), which add `config/clients.local-weather.json` (`local-weather-web`, Google-only, public PKCE client) and the `config/dev-seed.json` entry.
+- **Tests:** `uv run pytest` 225 passed, 1 skipped. `tests/client_manifests.feature` covers the idempotent seed, a check across every manifest (unique IDs, https for non-loopback redirects), and a Hypothesis property over the public `load_client_manifest`.
+- **Deployed:** the `main` deploy run for `d9d11ff` succeeded.
+- **Seeded in production:** `scripts/seed_clients.py --config config/clients.local-weather.json --base-url https://auth.stephenmccray.com`. The dry run planned one `create`, `--apply` created it, and a rerun reports `unchanged`. `GET /v1/admin/clients` lists the three redirect URIs.
+- **Live check:** `/oauth/authorize?client_id=local-weather-web&…&idp_hint=google` answers `302` to Google.
+- **Allowlist:** the owner is already on the service-wide `ALLOWED_EMAILS`, which is unchanged. local-weather enforces its own `OWNER_EMAILS` on top.
