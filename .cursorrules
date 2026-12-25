@@ -21,9 +21,11 @@ You are an expert AI software engineer operating within **identity-service**, ma
 - Verify dependencies: `uv lock --check`
 
 ## Preflight Checklist Before Handoff
-1. `uv run spec-ops health` (0 violations, 0 warnings, priority sync OK)
-2. `uv run pytest` (100% pass rate)
-3. `uv lock --check` (lockfile clean)
-4. Reference governing task in commit messages (`SpecOps-Task: TASK-XXXX`)
+1. `uv lock --check` (lockfile clean)
+2. `uv run spec-ops health && uv run spec-ops health --architecture` (0 violations, 0 warnings, priority sync OK)
+3. `uv run platform-ci invariants --all && uv run platform-ci supply-chain && uv run platform-ci specops-guard --check-graph` (0 errors)
+4. `uv run ruff check src tests scripts packages alembic examples` and `uv run mypy src packages/identity-client/src scripts`
+5. `uv run pytest` and `node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs` (100% pass rate)
+6. Reference governing task in commit messages (`SpecOps-Task: TASK-XXXX`)
 
 Refer to `AGENTS.md` and `docs/project/` for architecture context.

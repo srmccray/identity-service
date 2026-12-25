@@ -21,7 +21,7 @@ These rules are non-negotiable. Autonomous agents and human contributors must fo
    - Shared backlog files (`docs/project/backlog/`) must never be modified directly on feature branches; transitions are synchronized upon integration.
    - Governed by ADR-0005.
 4. **UV Workspace Package Management**:
-   - All Python tools and dependencies are managed through root UV workspace (`uv run pytest`, `uv lock --check`, `uv run spec-ops health`, `uv run spec-ops health --architecture`, `uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain`, `uv run ruff check src tests scripts packages alembic examples`, `uv run mypy src packages/identity-client/src scripts`, `uv run node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs`, `uv run spec-ops ...`). Never invoke bare `pip` or create ad-hoc virtual environments.
+   - All Python tools and dependencies are managed through root UV workspace (`uv run pytest`, `uv lock --check`, `uv run spec-ops health`, `uv run spec-ops health --architecture`, `uv run platform-ci invariants --all`, `uv run platform-ci supply-chain`, `uv run platform-ci specops-guard --check-graph`, `uv run ruff check src tests scripts packages alembic examples`, `uv run mypy src packages/identity-client/src scripts`, `uv run node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs`, `uv run spec-ops ...`). Never invoke bare `pip` or create ad-hoc virtual environments.
 5. **Specification as Code (PMaC)**:
    - Every requirement, persona, architectural decision, and work item lives under `docs/project/` as Markdown with YAML frontmatter.
    - Governed by ADR-0001.
@@ -142,7 +142,9 @@ When picking up engineering work:
    - Run `uv lock --check` (verify quality preflight passes).
    - Run `uv run spec-ops health` (verify quality preflight passes).
    - Run `uv run spec-ops health --architecture` (verify quality preflight passes).
-   - Run `uv run python scripts/ci_invariants.py --file-limits --numbering --registries --links --supply-chain` (verify quality preflight passes).
+   - Run `uv run platform-ci invariants --all` (verify quality preflight passes).
+   - Run `uv run platform-ci supply-chain` (verify quality preflight passes).
+   - Run `uv run platform-ci specops-guard --check-graph` (verify quality preflight passes).
    - Run `uv run ruff check src tests scripts packages alembic examples` (verify quality preflight passes).
    - Run `uv run mypy src packages/identity-client/src scripts` (verify quality preflight passes).
    - Run `uv run node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs` (verify quality preflight passes).
