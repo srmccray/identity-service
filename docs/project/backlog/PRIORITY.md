@@ -87,3 +87,4 @@ Strict sequential order of execution for engineering tasks.
 - **TASK-0073 (Complete)**: [`0073-configurable-upstream-idp-endpoints-and-local-mock-idp`](complete/0073-configurable-upstream-idp-endpoints-and-local-mock-idp.md)
 - **TASK-0074 (Complete)**: [`0074-milestone-5-diataxis-docs-and-bdd-capstone`](complete/0074-milestone-5-diataxis-docs-and-bdd-capstone.md)
 - **TASK-0085 (Complete)**: [`0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff`](complete/0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff.md)
+- **TASK-0086 (Refined)**: [`0086-register-the-local-weather-web-oidc-client-manifes`](refined/0086-register-the-local-weather-web-oidc-client-manifes.md)
