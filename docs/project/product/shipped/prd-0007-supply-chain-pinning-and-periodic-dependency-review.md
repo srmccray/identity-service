@@ -60,3 +60,4 @@ component: infra
 ## Implementing Backlog Tasks
 
 - `TASK-0056`, `TASK-0057`, `TASK-0058`, `TASK-0059`
+- [`TASK-0087`: Adopt tagged first-party releases and auto-merged pin bumps](../../backlog/refined/0087-adopt-tagged-first-party-releases-and-auto-merged-p.md)
