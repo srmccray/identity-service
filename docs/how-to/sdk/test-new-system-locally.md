@@ -8,7 +8,7 @@ diataxis_type: how-to
 Build and verify a brand-new FastAPI or web application against `identity-service` before registering it in production.
 
 ## 1. Fast Offline Unit Tests (`identity_client.testing`)
-Use `LocalIssuer` and `sign_test_webhook` from `identity-client` `0.3.0` to test JWT verification, RBAC permissions, key rotation, and webhooks with zero running server or network calls:
+Use `LocalIssuer`, `TestPrincipal`, `create_test_principal_dependency`, and `sign_test_webhook` from `identity-client` `0.4.0` to test JWT verification, OIDC PKCE + rotating refresh BFF flows, RBAC permissions, key rotation, and webhooks with zero running server or network calls:
 
 ```python
 from identity_client.testing import LocalIssuer, sign_test_webhook

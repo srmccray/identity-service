@@ -1,6 +1,6 @@
-# `identity-client` (`0.3.0`)
+# `identity-client` (`0.4.0`)
 
-Zero-DB Python & FastAPI verifier SDK for [`identity-service`](https://auth.stephenmccray.com). Verifies `EdDSA` (`Ed25519`) JWTs offline via CloudFront-cached `/.well-known/jwks.json`, enforces RBAC permissions/roles/scopes, and validates `HMAC-SHA256` lifecycle webhooks.
+Zero-DB Python & FastAPI verifier, Stateless Cookie BFF, and CloudFront `viewerGate` SDK for [`identity-service`](https://auth.stephenmccray.com). Verifies `EdDSA` (`Ed25519`) JWTs offline via CloudFront-cached `/.well-known/jwks.json`, mounts `/api/v1/auth/*` OIDC PKCE Cookie BFF routes, mints/rotates HS256 edge site cookies, enforces RBAC permissions/roles/scopes, and validates `HMAC-SHA256` lifecycle webhooks.
 
 ## Build & Install
 
@@ -70,8 +70,10 @@ async def on_webhook(
 ## Key Exports
 - `IdentityClientConfig`, `JWKSClient`, `JWTVerifier`, `Principal`, `TokenVerificationError`
 - `create_principal_dependency(verifier, cookie_name=None, csrf_cookie_name="csrf_token", csrf_header_name="X-CSRF-Token")`
+- `BFFConfig`, `BFFUserResponse`, `build_bff_router`, `create_bff_principal_dependency`, `set_bff_session_cookies`, `clear_bff_session_cookies`
+- `SiteKeyRing`, `ReloadingKeyRing`, `build_site_key_ring_source`, `mint_site_token`, `verify_site_token` + `python -m identity_client.site_key_ops`
 - `require_permission(*perms, principal_dep=...)`, `require_roles(*roles, principal_dep=...)`, `require_scopes(*scopes, principal_dep=...)`
 - `sign_webhook_payload`, `verify_webhook_signature`, `LifecycleWebhookEvent`, `WebhookVerificationError`
-- `identity_client.testing`: `LocalIssuer`, `create_test_issuer`, `sign_test_webhook` (offline JWT & webhook test kit)
+- `identity_client.testing`: `LocalIssuer`, `TestPrincipal`, `create_test_issuer`, `create_test_principal_dependency`, `sign_test_webhook` (offline JWT, OIDC PKCE/refresh BFF, & webhook test kit)
 
 See the [End-to-End Integration Guide](../../docs/how-to/sdk/integration-guide.md), [Local Testing Guide](../../docs/how-to/sdk/test-new-system-locally.md), and [`examples/reference-app/`](../../examples/reference-app/README.md).

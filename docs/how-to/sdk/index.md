@@ -81,7 +81,7 @@ Even before `movie-ranking` v2 exists, the full integration kit is ready:
      --admin-key "$IDENTITY_ADMIN_API_KEY" \
      --dry-run
    ```
-2. **Build `identity-client` `0.3.0`**:
+2. **Build `identity-client` `0.4.0`**:
    ```bash
    uv build --package identity-client
    ```

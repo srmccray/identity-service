@@ -38,7 +38,7 @@ def _load_reference_app_module():
 
 
 def test_identity_client_version_and_uv_build(tmp_path: Path) -> None:
-    assert identity_client.__version__ == "0.3.0"
+    assert identity_client.__version__ == "0.4.0"
     dist_dir = tmp_path / "dist"
     res = subprocess.run(
         ["uv", "build", "--package", "identity-client", "--out-dir", str(dist_dir)],
@@ -48,8 +48,8 @@ def test_identity_client_version_and_uv_build(tmp_path: Path) -> None:
         text=True,
     )
     assert res.returncode == 0
-    wheels = list(dist_dir.glob("identity_client-0.3.0-*.whl"))
-    sdists = list(dist_dir.glob("identity_client-0.3.0.tar.gz"))
+    wheels = list(dist_dir.glob("identity_client-0.4.0-*.whl"))
+    sdists = list(dist_dir.glob("identity_client-0.4.0.tar.gz"))
     assert len(wheels) == 1
     assert len(sdists) == 1
 
@@ -184,6 +184,31 @@ def test_reference_app_full_oidc_rbac_and_webhook_contract(tmp_path: Path) -> No
             assert good_wh.status_code == 200
             after_del = await rp_cli.get("/api/me", headers={"Authorization": f"Bearer {token}"})
             assert after_del.status_code == 404
+
+            # Mounted BFF /api/v1/auth/login -> /callback -> /me against real identity-service
+            reg_bff = await id_cli.patch(
+                f"/v1/admin/clients/{client_id}",
+                headers={"X-Admin-Key": admin_key},
+                json={"redirect_uris": [redirect_uri, "https://movies.example.test/api/v1/auth/callback"]},
+            )
+            assert reg_bff.status_code == 200
+            bff_login = await rp_cli.get("/api/v1/auth/login?return_to=/library", follow_redirects=False)
+            assert bff_login.status_code == 302
+            bff_auth_url = bff_login.headers["location"]
+            bff_auth_path = urlparse(bff_auth_url).path + "?" + urlparse(bff_auth_url).query
+            bff_auth = await id_cli.get(bff_auth_path, follow_redirects=False)
+            assert bff_auth.status_code == 302
+            bff_qs = parse_qs(urlparse(bff_auth.headers["location"]).query)
+            bff_cb = await rp_cli.get(
+                "/api/v1/auth/callback",
+                params={"code": bff_qs["code"][0], "state": bff_qs["state"][0]},
+                follow_redirects=False,
+            )
+            assert bff_cb.status_code == 302
+            assert bff_cb.headers["location"] == "/library"
+            bff_me = await rp_cli.get("/api/v1/auth/me")
+            assert bff_me.status_code == 200
+            assert bff_me.json()["email"] == "priya@example.com"
 
         await id_app.state.engine.dispose()
 

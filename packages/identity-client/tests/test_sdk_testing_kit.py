@@ -17,7 +17,13 @@ from identity_client import (
     require_permission,
     verify_webhook_signature,
 )
-from identity_client.testing import LocalIssuer, create_test_issuer, sign_test_webhook
+from identity_client.testing import (
+    LocalIssuer,
+    TestPrincipal,
+    create_test_issuer,
+    create_test_principal_dependency,
+    sign_test_webhook,
+)
 
 
 def _build_protected_app(issuer: LocalIssuer) -> FastAPI:
@@ -122,3 +128,24 @@ async def test_property_mint_and_verify_round_trip(sub: str, perm: str) -> None:
     tampered = token[:-1] + ("A" if token[-1] != "A" else "B")
     with pytest.raises(TokenVerificationError):
         await verifier.verify_token(tampered)
+
+
+def test_test_principal_dependency_override() -> None:
+    issuer = LocalIssuer()
+    app = _build_protected_app(issuer)
+    # Re-create with explicit dependency override
+    verifier = issuer.verifier()
+    dep = create_principal_dependency(verifier)
+    app2 = FastAPI()
+
+    @app2.get("/me")
+    async def read_me(p: Principal = Depends(dep)) -> dict[str, object]:
+        return {"sub": p.sub, "perms": p.perms}
+
+    app2.dependency_overrides[dep] = create_test_principal_dependency(
+        TestPrincipal(sub="usr_override", perms=["items:write"])
+    )
+    resp = TestClient(app2).get("/me")
+    assert resp.status_code == 200
+    assert resp.json() == {"sub": "usr_override", "perms": ["items:write"]}
+    assert app is not None
