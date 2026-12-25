@@ -17,7 +17,7 @@ For a complete runnable Python example, see `examples/reference-app/app.py`.
 
 ## 1. Register Your OIDC Client
 
-Define your application in a declarative JSON manifest (modeled on `config/clients.movie-ranking.json`):
+Define your application in a declarative JSON manifest, modeled on `config/clients.movie-ranking.json` or `config/clients.local-weather.json` (a Google-only BFF client whose callback is `/api/v1/auth/callback`). Every `config/clients.*.json` must use a unique `client_id`, and HTTPS for every non-loopback redirect; `tests/test_client_manifests_bdd.py` enforces both:
 
 ```json
 {
