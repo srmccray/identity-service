@@ -1110,7 +1110,7 @@ dev = [
     { name = "mutmut", specifier = "==3.10.0" },
     { name = "mypy", specifier = "==2.5.0" },
     { name = "pip-audit", specifier = "==2.10.1" },
-    { name = "platform-ci", git = "https://github.com/srmccray/platform-ci.git?rev=a31639336d3f3ac0d453952fefdbeeabdc69d306" },
+    { name = "platform-ci", git = "https://github.com/srmccray/platform-ci.git?rev=0a5310cde6cfabc4aa26bc11b1091486c53a3d47" },
     { name = "playwright", specifier = "==1.66.1" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "pytest-asyncio", specifier = "==1.5.0" },
@@ -1721,7 +1721,7 @@ wheels = [
 [[package]]
 name = "platform-ci"
 version = "0.1.0"
-source = { git = "https://github.com/srmccray/platform-ci.git?rev=a31639336d3f3ac0d453952fefdbeeabdc69d306#a31639336d3f3ac0d453952fefdbeeabdc69d306" }
+source = { git = "https://github.com/srmccray/platform-ci.git?rev=0a5310cde6cfabc4aa26bc11b1091486c53a3d47#0a5310cde6cfabc4aa26bc11b1091486c53a3d47" }
 
 [[package]]
 name = "platformdirs"
