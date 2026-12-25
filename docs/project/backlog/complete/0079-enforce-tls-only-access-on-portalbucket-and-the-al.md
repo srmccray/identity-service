@@ -1,7 +1,9 @@
 ---
 id: '0079'
 title: "Enforce TLS-only access on PortalBucket and the alarm topic"
-status: Refined
+status: Complete
+prs:
+  - '#54'
 created: 2026-12-24
 target_bc: infra
 dependencies:

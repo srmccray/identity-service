@@ -1,7 +1,9 @@
 ---
 id: '0082'
 title: "Remove orphaned root Neon manifest, legacy zip bundler, and stale pre-commit config"
-status: Refined
+status: Complete
+prs:
+  - '#56'
 created: 2026-12-24
 target_bc: infra
 dependencies:

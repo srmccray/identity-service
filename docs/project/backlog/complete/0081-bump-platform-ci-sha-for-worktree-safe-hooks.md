@@ -1,7 +1,10 @@
 ---
 id: '0081'
 title: "Bump platform-ci SHA for worktree-safe hooks and prune merged remote branches"
-status: Refined
+status: Complete
+prs:
+  - '#55'
+  - '#57'
 created: 2026-12-24
 target_bc: infra
 dependencies:

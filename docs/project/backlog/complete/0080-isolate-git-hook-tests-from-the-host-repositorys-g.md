@@ -1,7 +1,9 @@
 ---
 id: '0080'
 title: "Isolate git-hook tests from the host repository's GIT_DIR"
-status: Refined
+status: Complete
+prs:
+  - '#53'
 created: 2026-12-24
 target_bc: core
 dependencies: []
