@@ -276,6 +276,39 @@ test("GitHubActionsPreflightRole grants strictly read-only permissions and expor
   assertPreflightRoleReadOnly(defaultTemplate);
 });
 
+test("PortalBucket and Monitoring alarm topic enforce TLS-only resource policies", () => {
+  const hasSecureTransportDeny = (
+    resources: Record<string, Record<string, unknown>>
+  ): boolean => {
+    for (const res of Object.values(resources)) {
+      const props = res.Properties as Record<string, unknown> | undefined;
+      const doc = props?.PolicyDocument as Record<string, unknown> | undefined;
+      const stmts = (doc?.Statement ?? []) as Array<Record<string, unknown>>;
+      for (const stmt of stmts) {
+        const cond = stmt.Condition as Record<string, Record<string, unknown>> | undefined;
+        if (
+          stmt.Effect === "Deny" &&
+          String(cond?.Bool?.["aws:SecureTransport"]) === "false"
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  };
+
+  assert.equal(
+    hasSecureTransportDeny(defaultTemplate.findResources("AWS::S3::BucketPolicy")),
+    true,
+    "PortalBucket policy must deny non-TLS (aws:SecureTransport=false) requests"
+  );
+  assert.equal(
+    hasSecureTransportDeny(defaultTemplate.findResources("AWS::SNS::TopicPolicy")),
+    true,
+    "Monitoring alarm topic policy must deny non-TLS (aws:SecureTransport=false) requests"
+  );
+});
+
 test("cdk-nag AwsSolutionsChecks reports zero unsuppressed errors", () => {
   const app = new cdk.App();
   const stack = new IdentityServiceStack(app, "NagIdentityServiceStack", {
@@ -288,7 +321,6 @@ test("cdk-nag AwsSolutionsChecks reports zero unsuppressed errors", () => {
   });
   NagSuppressions.addStackSuppressions(stack, [
     { id: "AwsSolutions-S1", reason: "Low-cost static SPA bucket fronted by CloudFront OAC." },
-    { id: "AwsSolutions-S10", reason: "CloudFront OAC enforces HTTPS-only viewer access." },
     { id: "AwsSolutions-IAM4", reason: "AWS managed basic Lambda execution role is standard." },
     { id: "AwsSolutions-IAM5", reason: "Scoped prefix wildcards required for SSM path, SES identities, and CDK/ECR actions." },
     { id: "AwsSolutions-APIG4", reason: "Public OIDC/auth HTTP API handles auth at the application layer." },
@@ -298,7 +330,6 @@ test("cdk-nag AwsSolutionsChecks reports zero unsuppressed errors", () => {
     { id: "AwsSolutions-CFR3", reason: "CloudFront access logging omitted to keep near-$0 serverless baseline." },
     { id: "AwsSolutions-CFR4", reason: "Default CloudFront cert applies only when custom ACM certificateArn is omitted." },
     { id: "AwsSolutions-SNS2", reason: "Alarms topic carries non-sensitive operational alerts only." },
-    { id: "AwsSolutions-SNS3", reason: "Alarms topic is AWS CloudWatch internal only." },
     { id: "AwsSolutions-L1", reason: "CDK custom resource provider runtimes (logRetention/autoDeleteObjects) are CDK-managed." },
   ]);
   cdk.Aspects.of(stack).add(new AwsSolutionsChecks({ verbose: true }));
