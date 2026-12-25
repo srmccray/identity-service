@@ -89,4 +89,4 @@ Strict sequential order of execution for engineering tasks.
 - **TASK-0085 (Complete)**: [`0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff`](complete/0085-bump-platform-ci-sha-to-6c37191-for-real-pr-cdk-diff.md)
 - **TASK-0086 (Complete)**: [`0086-register-the-local-weather-web-oidc-client-manifes`](complete/0086-register-the-local-weather-web-oidc-client-manifes.md)
 - **TASK-0087 (Complete)**: [`0087-adopt-tagged-first-party-releases-and-auto-merged-p`](complete/0087-adopt-tagged-first-party-releases-and-auto-merged-p.md)
-- **TASK-0088 (Refined)**: [`0088-document-release-driving-commit-messages-and-automa`](refined/0088-document-release-driving-commit-messages-and-automa.md)
+- **TASK-0088 (Complete)**: [`0088-document-release-driving-commit-messages-and-automa`](complete/0088-document-release-driving-commit-messages-and-automa.md)
