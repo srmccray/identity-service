@@ -25,3 +25,4 @@
 | ADR-0022 | Local Dev Profile, `devkit` Sandbox Bounded Context, and Production Safety Guard | Accepted | 2026-12-20 |
 | ADR-0023 | Adopt SHA-Pinned platform-ci Toolkit and Reusable Workflows | Accepted | 2026-12-23 |
 | ADR-0024 | Adopt SHA-Pinned platform-cdk Constructs for Infrastructure | Accepted | 2026-12-24 |
+| ADR-0025 | Adopt Tagged First-Party Releases and Auto-Merged Pin Bumps | Accepted | 2026-12-24 |
