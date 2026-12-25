@@ -1,8 +1,8 @@
 Feature: Pre-deploy guardrails, hooks, rollback safety, and SpecOps hygiene
 
   Scenario: Verify Lambda container smoke check and archive size budget configuration
-    Given the Lambda packaging and smoke scripts in the repository
-    When "scripts/package_lambda.sh --check" and "scripts/lambda_smoke.py" execute
+    Given "Dockerfile" and "lambda_handler.py" in the repository
+    When "Dockerfile" packaging and "platform-ci lambda-smoke" execute
     Then packaging checks pass and lambda_handler serves /healthz and OIDC discovery with status 200
 
   Scenario: Verify CDK TypeScript compile, CloudFormation assertions, and workflow concurrency

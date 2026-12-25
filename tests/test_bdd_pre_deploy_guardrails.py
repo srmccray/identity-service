@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 import pytest
 from platform_ci.cli.main import main as platform_main
-from platform_ci.scaffold import install_git_hooks, run_smoke_checks, verify_lambda_handler
+from platform_ci.scaffold import install_git_hooks, run_smoke_checks
 from platform_ci.specops_guard import evaluate_branch_protection
 from pytest_bdd import given, scenarios, then, when
 
@@ -23,31 +23,25 @@ def guard_ctx() -> dict[str, Any]:
     return {}
 
 
-@given("the Lambda packaging and smoke scripts in the repository")
+@given('"Dockerfile" and "lambda_handler.py" in the repository')
 def given_packaging_scripts(guard_ctx: dict[str, Any]) -> None:
-    guard_ctx["pkg"] = REPO_ROOT / "scripts" / "package_lambda.sh"
-    assert guard_ctx["pkg"].is_file()
+    guard_ctx["dockerfile"] = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+    assert (REPO_ROOT / "lambda_handler.py").is_file()
 
 
-@when('"scripts/package_lambda.sh --check" and "scripts/lambda_smoke.py" execute')
+@when('"Dockerfile" packaging and "platform-ci lambda-smoke" execute')
 def when_run_packaging_and_smoke(guard_ctx: dict[str, Any]) -> None:
-    guard_ctx["pkg_res"] = subprocess.run(
-        ["bash", str(guard_ctx["pkg"]), "--check"],
-        check=True,
-        capture_output=True,
-        text=True,
+    rc = platform_main(
+        ["lambda-smoke", "--handler-module", "lambda_handler:handler", "--default-test-env", "--check-oidc"]
     )
-    ok, msgs = verify_lambda_handler("lambda_handler:handler", default_test_env=True, check_oidc=True)
-    guard_ctx["smoke_ok"] = ok
-    guard_ctx["smoke_msgs"] = msgs
+    guard_ctx["smoke_rc"] = rc
 
 
 @then("packaging checks pass and lambda_handler serves /healthz and OIDC discovery with status 200")
 def then_packaging_and_smoke_ok(guard_ctx: dict[str, Any]) -> None:
-    assert "OK:" in guard_ctx["pkg_res"].stdout
-    assert guard_ctx["smoke_ok"] is True
-    assert any("/healthz" in m for m in guard_ctx["smoke_msgs"])
-    assert any("/.well-known/openid-configuration" in m for m in guard_ctx["smoke_msgs"])
+    assert "uv export --frozen" in guard_ctx["dockerfile"]
+    assert "--require-hashes" in guard_ctx["dockerfile"]
+    assert guard_ctx["smoke_rc"] == 0
 
 
 @given('the CDK project under "infra/" and GitHub Actions workflows')

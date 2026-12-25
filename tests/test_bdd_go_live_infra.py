@@ -66,20 +66,22 @@ def then_cdk_custom_domain_verified(go_live_bdd: dict[str, Any]) -> None:
 def given_workspace_files(go_live_bdd: dict[str, Any]) -> None:
     assert (REPO_ROOT / "packages" / "identity-client" / "pyproject.toml").is_file()
     assert (REPO_ROOT / "lambda_handler.py").is_file()
-    go_live_bdd["pkg_sh"] = (REPO_ROOT / "scripts" / "package_lambda.sh").read_text(
-        encoding="utf-8"
-    )
+    go_live_bdd["dockerfile"] = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
 
 
-@when('"scripts/package_lambda.sh --check" validates the packaging configuration')
+@when('"Dockerfile" and locked UV workspace configuration are validated')
 def when_package_check(go_live_bdd: dict[str, Any]) -> None:
+    pyproject = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "identity-client" in pyproject
+    assert "workspace = true" in pyproject
     res = subprocess.run(
-        ["bash", str(REPO_ROOT / "scripts" / "package_lambda.sh"), "--check"],
+        ["uv", "export", "--frozen", "--no-dev", "--no-editable", "--no-emit-workspace"],
+        cwd=REPO_ROOT,
         check=True,
         capture_output=True,
         text=True,
     )
-    go_live_bdd["pkg_out"] = res.stdout
+    go_live_bdd["exported_reqs"] = res.stdout
 
 
 @then(
@@ -87,9 +89,11 @@ def when_package_check(go_live_bdd: dict[str, Any]) -> None:
     'and workspace wheels are flagged for offline "--no-deps" installation without PyPI resolution'
 )
 def then_offline_packaging_verified(go_live_bdd: dict[str, Any]) -> None:
-    assert "OK:" in go_live_bdd["pkg_out"]
-    assert "--no-emit-workspace" in go_live_bdd["pkg_sh"]
-    assert "--no-deps" in go_live_bdd["pkg_sh"]
+    dockerfile: str = go_live_bdd["dockerfile"]
+    assert "--no-emit-workspace" in dockerfile
+    assert "--require-hashes" in dockerfile
+    assert "--no-deps ./packages/identity-client" in dockerfile
+    assert "identity-client @ file://" not in go_live_bdd["exported_reqs"]
 
 
 @given('".github/workflows/deploy.yml" and "scripts/bootstrap_ssm.py"')
