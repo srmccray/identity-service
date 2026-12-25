@@ -1,7 +1,8 @@
 ---
 id: '0085'
 title: "Bump platform-ci SHA to 6c37191 for a real PR cdk diff gate"
-status: Refined
+status: Complete
+prs: ["#59"]
 created: 2026-12-24
 target_bc: infra
 dependencies:
@@ -45,3 +46,6 @@ Scenario: platform-ci 6c37191 runs a real PR cdk diff with zero replacements
 1. All `srmccray/platform-ci` references point to `6c37191d2ca2713d7c76039082b2ca6077a15c7a`; `uv lock --check` passes.
 2. `uv run platform-ci hooks --check` and `uv run platform-ci supply-chain` succeed, and the full local preflight passes.
 3. All 3 required CI status checks pass, and `deploy / pr-aws-preflight` shows a real diff with zero replacements.
+
+## Outcome
+The reusable `paths-filter` matches only `infra/**`, so a workflow-only pin bump skips the PR diff steps. The cdk diff criterion was verified locally with the 6c37191 step against the live stack: a real `Stack IdentityServiceStack` section, only Lambda version/image changes from the local image hash, and `aws-preflight` OK (#59 description). platform-ci TASK-0026 proposes running the preflight on caller workflow changes. After merge, main Deploy and CI succeeded on `4c91435`, and `smoke-check --check-db --check-oidc` passed (healthz, SPA, JWKS, OIDC discovery all 200).
