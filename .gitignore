@@ -19,9 +19,4 @@ HANDOVER.md
 .env
 .env.local
 .env.*.local
-requirements-lambda.txt
-package/
-lambda.zip
 infra/node_modules/
-.neon
-node_modules/

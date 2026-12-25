@@ -7,7 +7,7 @@ Feature: Custom Domain TLS, Offline Workspace Packaging, and Automated CI/CD Go-
 
   Scenario: Package ARM64 Lambda bundle resolving local identity-client workspace package without PyPI lookup
     Given the repository workspace with "packages/identity-client" and "lambda_handler.py"
-    When "scripts/package_lambda.sh --check" validates the packaging configuration
+    When "Dockerfile" and locked UV workspace configuration are validated
     Then third-party requirements are exported cleanly from the locked UV graph and workspace wheels are flagged for offline "--no-deps" installation without PyPI resolution
 
   Scenario: Gate CI/CD workflow on tests, SpecOps health, CDK deploy, and Alembic migrations before Lambda rollout
