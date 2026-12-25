@@ -92,4 +92,4 @@ Strict sequential order of execution for engineering tasks.
 - **TASK-0088 (Complete)**: [`0088-document-release-driving-commit-messages-and-automa`](complete/0088-document-release-driving-commit-messages-and-automa.md)
 - **TASK-0089 (Complete)**: [`0089-run-pr-aws-preflight-on-every-pr-and-keep-auto-merg`](complete/0089-run-pr-aws-preflight-on-every-pr-and-keep-auto-merg.md)
 - **TASK-0090 (Complete)**: [`0090-extract-stateless-cookie-bff-and-edge-viewer-gate-into-identity-client`](complete/0090-extract-stateless-cookie-bff-and-edge-viewer-gate-into-identity-client.md)
-- **TASK-0091 (Refined)**: [`0091-register-project-template-in-release-consumers`](refined/0091-register-project-template-in-release-consumers.md)
+- **TASK-0091 (Complete)**: [`0091-register-project-template-in-release-consumers`](complete/0091-register-project-template-in-release-consumers.md)
