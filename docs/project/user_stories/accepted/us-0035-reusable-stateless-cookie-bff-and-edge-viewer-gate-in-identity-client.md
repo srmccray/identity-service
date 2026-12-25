@@ -16,7 +16,7 @@ scenarios:
 # US-0035 — Reusable Stateless Cookie BFF, Edge Viewer-Gate, and Offline BFF Testing in `identity-client`
 
 ## Governing PRD
-- [`PRD-0012: Upstream Stateless Cookie BFF & Edge Viewer-Gate SDK in identity-client`](../../product/accepted/prd-0012-upstream-stateless-cookie-bff-and-edge-gate-sdk.md)
+- [`PRD-0012: Upstream Stateless Cookie BFF & Edge Viewer-Gate SDK in identity-client`](../../product/shipped/prd-0012-upstream-stateless-cookie-bff-and-edge-gate-sdk.md)
 
 ## User Story
 

@@ -1,7 +1,8 @@
 ---
 id: '0012'
 title: Upstream Stateless Cookie BFF & Edge Viewer-Gate SDK in identity-client
-status: Accepted
+status: Shipped
+shipped_date: 2026-12-25
 created: 2026-12-25
 target_persona: Priya, Nina
 component: sdk
@@ -38,4 +39,4 @@ component: sdk
 
 ## Implementing Backlog Tasks
 
-- [`TASK-0090`: Extract Stateless Cookie BFF and Edge Viewer-Gate SDK into identity-client 0.4.0](../../backlog/refined/0090-extract-stateless-cookie-bff-and-edge-viewer-gate-into-identity-client.md)
+- [`TASK-0090`: Extract Stateless Cookie BFF and Edge Viewer-Gate SDK into identity-client 0.4.0](../../backlog/complete/0090-extract-stateless-cookie-bff-and-edge-viewer-gate-into-identity-client.md)
