@@ -160,4 +160,5 @@ path = "packages/identity-client"
 consumers = [
     "srmccray/movie-ranking-v2",
     "srmccray/local-weather",
+    "srmccray/project-template",
 ]
