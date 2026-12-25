@@ -20,8 +20,12 @@ Welcome to **identity-service**, governed by **SpecOps** Project Management as C
 
 ## Preflight Verification
 Always run before concluding work:
-- `uv run spec-ops health`
-- `uv run pytest`
 - `uv lock --check`
+- `uv run spec-ops health && uv run spec-ops health --architecture`
+- `uv run platform-ci invariants --all && uv run platform-ci supply-chain && uv run platform-ci specops-guard --check-graph`
+- `uv run ruff check src tests scripts packages alembic examples`
+- `uv run mypy src packages/identity-client/src scripts`
+- `uv run pytest`
+- `node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs`
 
 Consult `AGENTS.md` for the full system constitution and definition of done.

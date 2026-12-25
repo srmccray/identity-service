@@ -31,9 +31,11 @@ Specifications, user stories, tasks, and architectural decisions are version-loc
 ## Definition of Ready (DoR) & Definition of Done (DoD)
 - Tasks in `docs/project/backlog/refined/` must meet DoR before development begins.
 - Before completing any task, ensure:
-  1. `uv run spec-ops health` reports 0 file limit violations and PRIORITY.md is synchronized.
-  2. `uv run pytest` passes 100% blackbox verification tests.
-  3. `uv lock --check` passes cleanly.
-  4. Commits follow conventional commits with `SpecOps-Task: TASK-XXXX` git trailers.
+  1. `uv lock --check` passes cleanly.
+  2. `uv run spec-ops health` and `uv run spec-ops health --architecture` report 0 violations and `PRIORITY.md` is synchronized.
+  3. `uv run platform-ci invariants --all`, `uv run platform-ci supply-chain`, and `uv run platform-ci specops-guard --check-graph` pass with 0 errors.
+  4. `uv run ruff check src tests scripts packages alembic examples` and `uv run mypy src packages/identity-client/src scripts` pass.
+  5. `uv run pytest` and `node --test portal/tests/*.test.mjs infra/tests/stack.test.mjs` pass 100%.
+  6. Commits follow conventional commits with `SpecOps-Task: TASK-XXXX` git trailers.
 
 Consult `AGENTS.md` for the full system constitution and definition of done.

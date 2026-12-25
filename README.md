@@ -36,7 +36,8 @@ Managed as a UV workspace following Domain-Driven Design (DDD) with hexagonal po
 
 | Directory | Bounded Context / Role |
 |---|---|
-| `src/core/` | Settings (env + `.env.local` + AWS SSM overlay), async SQLAlchemy 2.0 (`NullPool` on Lambda), RFC 7807 Problem Details, `X-Request-ID` JSON logs, access policy, FastAPI app (`create_app`) |
+| `src/core/` | Settings (env + `.env.local` + AWS SSM overlay), async SQLAlchemy 2.0 (`NullPool` on Lambda), RFC 7807 Problem Details, `X-Request-ID` JSON logs, access policy |
+| `src/composition/` | Acyclic FastAPI composition root (`create_app`), Milestone 2 router wiring, and deterministic offline OpenAPI export (`ADR-0021`) |
 | `src/identity/` | Global users, Argon2id + transparent legacy `bcrypt` upgrade, password lifecycle, SES email port, bulk v1 migration, account deletion |
 | `src/authn/` | `Ed25519` (`EdDSA`) JWKS keyring & `kid` rotation, OIDC Discovery, Auth Code + `S256` PKCE, rotating refresh families, Google OAuth login/link, TOTP MFA, WebAuthn passkeys, M2M service accounts, upstream enterprise OIDC |
 | `src/authz/` | Default-deny workspace & app RBAC (`owner`, `admin`, `editor`, `viewer`, custom `resource:action` roles, wildcard matching), workspace-scoped JWT minting |
@@ -45,7 +46,7 @@ Managed as a UV workspace following Domain-Driven Design (DDD) with hexagonal po
 | `portal/` | Zero-dependency ES-module Hosted Portal SPA (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/account`, `/workspaces`, `/mfa-challenge`, `/admin`) with zero external CDN scripts |
 | `src/devkit/` | Local developer sandbox, production safety guard (`app_env`), `compose.dev.yml` Postgres resolver, declarative seeder, mailbox, webhook auto-dispatch, mock IdP |
 | `packages/identity-client/` | Installable `identity-client` `0.3.0` Python/FastAPI SDK (zero-DB offline JWKS verifier, RBAC dependencies, webhook verifier, `identity_client.testing` kit) |
-| `infra/` | AWS CDK v2 TypeScript stack (`IdentityServiceStack`, optional `-c stage=staging`), CloudFront + S3 OAC, HTTP API throttling, ARM64 container Lambda + ECR (`identity-service-api`), Route 53 + ACM TLS, CloudWatch alarms |
+| `infra/` | AWS CDK v2 TypeScript stack (`IdentityServiceStack`, optional `-c stage=staging`) composed from SHA-pinned `@srmccray/platform-cdk` (`ADR-0024`), CloudFront + S3 OAC, HTTP API throttling, ARM64 container Lambda + ECR (`identity-service-api`), Route 53 + ACM TLS, CloudWatch alarms |
 | `config/` | Declarative OIDC client manifests and local seed fixtures (`config/clients.movie-ranking.json`, `config/dev-seed.json`) |
 | `examples/reference-app/` | Standalone FastAPI relying-party template integrating `identity-client` `0.3.0` |
 | `docs/` | Diataxis documentation (`tutorials/`, `how-to/`, `reference/`, `explanation/`) and SpecOps PMaC artifacts (`docs/project/`) |
@@ -199,7 +200,8 @@ uv run python scripts/export_openapi.py --out /tmp/openapi.json && uv run platfo
 
 ## CI/CD, Operations & Supply-Chain Security
 
-- **Containerized Serverless Deploy (`deploy.yml`)**: Path-scoped (`dorny/paths-filter`) rollouts deploy only affected layers (docs-only merges skip AWS rollout completely). Builds ARM64 Lambda container images with `--provenance=false` and `--require-hashes`, scans with Trivy (`CRITICAL`, `--ignore-unfixed`), runs PostgreSQL 16 Alembic round-trips, promotes the Lambda `live` alias, invalidates CloudFront, and runs `/healthz?check_db=true` smoke checks with **automatic rollback**.
+- **Containerized Serverless Deploy (`deploy.yml`)**: Thin caller to SHA-pinned `srmccray/platform-ci` (`ADR-0023`) with path-scoped (`dorny/paths-filter`) rollouts so docs-only merges skip AWS rollout completely. Builds ARM64 Lambda container images with `--provenance=false` and `--require-hashes`, scans with Trivy (`CRITICAL`, `--ignore-unfixed`), runs PostgreSQL 16 Alembic round-trips, promotes the Lambda `live` alias, invalidates CloudFront, and runs `/healthz?check_db=true` smoke checks with **automatic rollback**.
+- **Shared Platform CDK & CI Guardrails (`ADR-0023`, `ADR-0024`)**: `IdentityServiceStack` composes SHA-pinned `@srmccray/platform-cdk` factories with TLS-only `PortalBucket` and `ApiMonitoring` policies, while CI guardrails, hooks, and reusable workflows run via dev-only SHA-pinned `srmccray/platform-ci`.
 - **Continuous Canary & Docs (`canary.yml`, `deploy-pages.yml`)**: Probes live production every 6 hours and publishes Diataxis docs + `openapi.json` to GitHub Pages.
 - **Immutable Pinning & Periodic Updates (`ADR-0020`)**: Exact pins in `pyproject.toml` and `infra/package.json`, committed `uv.lock` (including `ruff`, `mypy`, `pip-audit`) and `infra/package-lock.json`, `infra/.npmrc` (`ignore-scripts=true`), zero unpinned `uvx` calls, 40-char GitHub Action commit SHAs, `@sha256:` Docker digests, and automated bot PRs disabled (`open-pull-requests-limit: 0`) in favor of monthly read-only `dependency-audit.yml` enforcing a `>= 7 day` release-age cooldown.
 - **Engineering Constitution & Specs**: See [AGENTS.md](AGENTS.md), [API Reference](docs/reference/api-endpoints.md), and [docs/index.md](docs/index.md).
