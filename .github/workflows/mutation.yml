@@ -10,6 +10,6 @@ permissions:
 
 jobs:
   mutation-gate:
-    uses: srmccray/platform-ci/.github/workflows/reusable-mutation.yml@797c87968f240e4f8a393cfeb2e69fcae67f8e3e
+    uses: srmccray/platform-ci/.github/workflows/reusable-mutation.yml@6c37191d2ca2713d7c76039082b2ca6077a15c7a
     with:
       min-score: "80"
