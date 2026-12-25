@@ -47,7 +47,7 @@ members = ["packages/identity-client"]
 
 [tool.uv.sources]
 identity-client = { workspace = true }
-platform-ci = { git = "https://github.com/srmccray/platform-ci.git", rev = "7617f733ba93d5972da52cc24438c7835ac32d47" } # v0.3.0
+platform-ci = { git = "https://github.com/srmccray/platform-ci.git", rev = "a31639336d3f3ac0d453952fefdbeeabdc69d306" } # v0.4.0
 
 [build-system]
 requires = ["hatchling"]
