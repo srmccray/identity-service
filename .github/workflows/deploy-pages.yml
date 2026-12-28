@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   deploy-pages:
-    uses: srmccray/platform-ci/.github/workflows/reusable-deploy-pages.yml@0a5310cde6cfabc4aa26bc11b1091486c53a3d47 # v0.5.0
+    uses: srmccray/platform-ci/.github/workflows/reusable-deploy-pages.yml@9cfeb0efaf3af5789a66cc17976f6e37a2e2a0eb # v0.6.0
     with:
       site-title: "Identity Service — Documentation"
       base-url: "/identity-service/"
